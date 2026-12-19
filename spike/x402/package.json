@@ -1,0 +1,26 @@
+{
+  "name": "orbitguard-x402-spike",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Day-0 spike: one standard x402 payment on Stellar Testnet, with wire-level evidence",
+  "engines": {
+    "node": ">=22.23.4"
+  },
+  "scripts": {
+    "setup": "node src/setup.mjs",
+    "buy-usdc": "node src/buy-usdc.mjs",
+    "server": "node src/server.mjs",
+    "client": "node src/client.mjs",
+    "facilitator": "node src/facilitator.mjs",
+    "spike": "node src/run.mjs"
+  },
+  "dependencies": {
+    "@stellar/stellar-sdk": "17.5.0",
+    "@x402/core": "2.34.0",
+    "@x402/express": "2.34.0",
+    "@x402/fetch": "2.34.0",
+    "@x402/stellar": "2.34.0",
+    "express": "5.3.0"
+  }
+}
