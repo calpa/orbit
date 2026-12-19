@@ -66,7 +66,7 @@ export async function cli(args: string[], orbit = new Orbit()) {
 			return ledger.stats();
 	}
 	throw Error(
-		"Use channels, reconcile, serve --backend URL, inspect URL, pay URL --max-cost N, infer --budget N, run --task TEXT --budget N, job show ID, receipt ID, settle ID, release ID [--force] or stats",
+		"Use channels, reconcile, serve --backend URL, inspect URL, pay URL --max-cost N, infer [--task TEXT] --budget N, run --task TEXT --budget N, job show ID, receipt ID, settle ID, release ID [--force] or stats",
 	);
 }
 if (import.meta.main)
