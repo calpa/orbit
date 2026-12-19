@@ -1,0 +1,421 @@
+import { createHash, randomUUID } from "node:crypto";
+import { setTimeout as sleep } from "node:timers/promises";
+import { Keypair } from "@stellar/stellar-sdk";
+import { z } from "zod";
+import { channelClose, voucher } from "../channel/index.ts";
+import { events } from "../channel/stream.ts";
+import { Ledger } from "../core/index.ts";
+import {
+	checkTransfer,
+	FailedPayment,
+	hire,
+	server,
+	verify,
+} from "../rails/escrow.ts";
+import { decode, encode, inspect, sign } from "../rails/index.ts";
+import { draft, locate } from "../rails/recovery.ts";
+import { asset, hash, parse, USDC, units, XLM } from "../schemas/index.ts";
+export function config(source: NodeJS.ProcessEnv = process.env) {
+	const environment = { ...source };
+	function required(name: string) {
+		const value = environment[name];
+		if (!value) throw Error(`Set ${name}`);
+		return value;
+	}
+	const sim = environment.ORBIT_SIMULATE === "1",
+		token = asset.parse(environment.ORBIT_ASSET ?? USDC);
+	const policy = {
+		transaction: parse(environment.ORBIT_TX_CAP ?? "0.1"),
+		daily: parse(environment.ORBIT_DAY_CAP ?? "1"),
+		providers: environment.ORBIT_PROVIDERS?.split(",") ?? [],
+		stop: environment.ORBIT_STOP === "1",
+	};
+	const ledger = new Ledger(
+		environment.ORBIT_DB ?? (sim ? "demo.sqlite" : "orbit.sqlite"),
+		policy,
+		(sim ? "simulated:" : "testnet:") + token,
+	);
+	return {
+		ledger,
+		token,
+		sim,
+		required,
+		client: server(environment.ORBIT_RPC_URL),
+		channel: environment.ORBIT_CHANNEL,
+		port: Number(environment.PORT ?? 4020),
+		backendKey: environment.ORBIT_BACKEND_KEY,
+		model: environment.ORBIT_MODEL ?? "local",
+		hirePrice: environment.ORBIT_HIRE_PRICE ?? "0.0000001",
+		payee: environment.ORBIT_PAY_TO,
+		escrow: environment.ORBIT_ESCROW,
+		buyer: () =>
+			environment.ORBIT_BUYER ??
+			(environment.ORBIT_SECRET_KEY
+				? Keypair.fromSecret(environment.ORBIT_SECRET_KEY).publicKey()
+				: undefined),
+		base: environment.ORBIT_URL ?? "http://127.0.0.1:4020",
+	};
+}
+export class Orbit {
+	constructor(readonly options = config()) {}
+	async pay(
+		job: string,
+		url: string,
+		init: RequestInit = {},
+		kind = "api",
+		remaining = Infinity,
+	) {
+		const { ledger, token, sim } = this.options;
+		ledger.assertNoPendingDraft(job);
+		const terms = await inspect(url, init);
+		if (terms.asset !== token) throw Error("Asset mismatch");
+		const amount = units.parse(Number(terms.amount));
+		if (amount > remaining) return;
+		// A signature can be redeemed even when the HTTP response is lost.
+		const id = ledger.reserve(job, kind, terms.payTo, amount);
+		let payload: unknown;
+		try {
+			if (sim) payload = { accepted: terms, simulated: randomUUID() };
+			else {
+				const key = this.options.required("ORBIT_SECRET_KEY");
+				const first = (await this.options.client.getLatestLedger()).sequence;
+				const signed = await sign(terms, key);
+				payload = signed;
+				const encoded = z.string().parse(signed.payload.transaction);
+				ledger.saveDraft(id, Keypair.fromSecret(key).publicKey(), {
+					encoded,
+					first,
+					signed: draft(encoded).signed,
+					started: Date.now(),
+					hint: null,
+				});
+			}
+		} catch (error) {
+			// No signature has left the process.
+			ledger.abandon(id, undefined);
+			throw error;
+		}
+		let response: Response, ref: string;
+		try {
+			response = await fetch(url, {
+				...init,
+				redirect: "error",
+				headers: { ...init.headers, "payment-signature": encode(payload) },
+			});
+			const header = response.headers.get("payment-response");
+			if (!header) throw Error("Missing payment-response");
+			const receipt = decode(header);
+			if (receipt.success !== true || receipt.network !== terms.network)
+				throw Error("Unconfirmed payment-response");
+			ref = sim
+				? `simulated:${z.string().parse(receipt.transaction)}`
+				: hash.parse(receipt.transaction);
+			if (sim) ledger.record(id, ref);
+			else
+				ledger.db
+					.prepare("UPDATE submissions SET hint=? WHERE line=?")
+					.run(ref, id);
+		} catch {
+			if (sim) {
+				ledger.abandon(id, undefined);
+				throw Error(`Invalid simulated payment-response for ${id}`);
+			}
+			throw Error(
+				`Missing or invalid payment-response or lost connection. Run orbit settle ${id} or orbit release ${id} after expiry.`,
+			);
+		}
+		const output = await response.json().catch(() => null);
+		const tokens = z
+			.int()
+			.nonnegative()
+			.catch(0)
+			.parse(output?.usage?.completion_tokens);
+		if (sim) ledger.finish(id, amount, [ref], tokens, output);
+		else {
+			ledger.stagePayment(
+				id,
+				Keypair.fromSecret(
+					this.options.required("ORBIT_SECRET_KEY"),
+				).publicKey(),
+				tokens,
+				output,
+			);
+			try {
+				const result = await this.settle(id, 30000);
+				if (result.status === "pending")
+					throw Error("Transfer not yet visible on chain");
+			} catch (error) {
+				throw Error(
+					`${error instanceof Error ? error.message : "Unconfirmed payment"}. Check with orbit settle ${id}`,
+				);
+			}
+		}
+		if (!response.ok) throw Error("Paid but provider failed");
+		return { output, amount };
+	}
+	async settle(id: string, waitMs = 0) {
+		return this.resolvePayment(id, waitMs, false, false);
+	}
+	async release(id: string, force = false) {
+		return this.resolvePayment(id, 0, true, force);
+	}
+	private async resolvePayment(
+		id: string,
+		waitMs: number,
+		release: boolean,
+		force: boolean,
+	) {
+		const { ledger, token, sim, client, buyer } = this.options;
+		const line = ledger.line(id);
+		if (!line) throw Error("Unknown receipt");
+		if (sim || !["api", "inference"].includes(String(line.kind)))
+			throw Error("Requires a Testnet x402 receipt");
+		if (line.actual !== null)
+			return { id, status: line.actual === 0 ? "released" : "settled" };
+		const refs = ledger.refs(id);
+		const payment = ledger.submission(id);
+		if (!refs.length && !payment && release) {
+			const risk = "The signature could still be redeemed.";
+			if (!force)
+				throw Error(
+					`${risk} Use orbit release ${id} --force for this legacy reservation.`,
+				);
+			console.error(risk);
+			ledger.abandon(id, undefined);
+			return { id, status: "released" };
+		}
+		if (refs.length !== 1) throw Error("Requires one x402 proof");
+		const payer = line.payer ?? buyer();
+		if (!payer) throw Error("Set ORBIT_BUYER for legacy receipts");
+		const amount = units.parse(line.reserved);
+		const deadline = Date.now() + waitMs;
+		let delay = 500;
+		const failed = new Set<string>();
+		for (;;) {
+			const result = payment
+				? await locate(client, payment, failed)
+				: { ref: refs[0] };
+			if (result.ref) {
+				let confirmed: boolean;
+				try {
+					confirmed = await checkTransfer(
+						result.ref,
+						token,
+						String(payer),
+						String(line.provider),
+						amount,
+						client,
+						Math.max(0, deadline - Date.now()),
+					);
+				} catch (error) {
+					if (!payment || !(error instanceof FailedPayment)) throw error;
+					failed.add(result.ref);
+					continue;
+				}
+				if (confirmed) {
+					ledger.finish(
+						id,
+						amount,
+						[result.ref],
+						Number(line.tokens),
+						JSON.parse(String(line.output)),
+					);
+					return { id, status: "settled" };
+				}
+			}
+			if (payment && result.absent) {
+				const reason = result.failed
+					? `Payment failed on chain (${result.failed}).`
+					: null;
+				if (!release)
+					return {
+						id,
+						status: "pending",
+						reason: `${reason ?? "No confirmed transfer."} Run orbit release ${id}.`,
+					};
+				ledger.abandon(id, payment.signed, reason);
+				return { id, status: "released" };
+			}
+			const remaining = deadline - Date.now();
+			if (remaining <= 0)
+				return {
+					id,
+					status: "pending",
+					reason:
+						"No confirmed transfer. Release requires complete RPC history, expired authorization and a 30-second retry window.",
+				};
+			await sleep(Math.min(remaining, delay));
+			delay = Math.min(delay * 2, 4000);
+		}
+	}
+	chat(task: string, answer = "", max_tokens = 1) {
+		return {
+			method: "POST",
+			headers: { "content-type": "application/json" },
+			body: JSON.stringify({
+				model: this.options.model,
+				messages: [
+					{ role: "user", content: task },
+					...(answer ? [{ role: "assistant", content: answer }] : []),
+				],
+				max_tokens,
+			}),
+		};
+	}
+	async infer(task: string, budget: number, emit: (s: string) => void) {
+		const { ledger, base, sim, token } = this.options,
+			job = ledger.job(task, budget);
+		if (!sim) {
+			if (token !== XLM) throw Error("Use a dedicated Testnet XLM channel");
+			const price = parse(this.options.required("ORBIT_CHUNK_PRICE"));
+			const limit = Math.min(4096, Math.floor(budget / price));
+			if (!limit) return ledger.show(job);
+			const channel = this.options.required("ORBIT_CHANNEL");
+			const buy = async (path: string, init: RequestInit) => {
+				const id = ledger.reserve(job, "voucher", channel, price);
+				const paid = await voucher(
+					ledger,
+					channel,
+					this.options.required("ORBIT_COMMITMENT_SECRET"),
+					price,
+					base + path,
+					init,
+				);
+				ledger.record(id, paid.ref);
+				return { id, ...paid };
+			};
+			let current = await buy("/channel", this.chat(task, "", limit));
+			const stream = current.response;
+			// One paid claim permits one delta. A second claim cannot replace an unused one.
+			let pending = true;
+			let count = 0;
+			let completionTokens: number | undefined;
+			for await (const event of events(stream)) {
+				if (event.claim) {
+					if (pending || count >= limit) throw Error("Unexpected claim");
+					current = await buy(`/claim/${z.uuid().parse(event.claim)}`, {
+						method: "POST",
+					});
+					await current.response.body?.cancel();
+					pending = true;
+				} else if (event.usage) {
+					completionTokens = z
+						.int()
+						.min(0)
+						.max(limit)
+						.parse(event.usage.completion_tokens);
+				} else {
+					if (!pending) throw Error("Unexpected delta");
+					const text = z.string().min(1).parse(event.text);
+					ledger.finish(current.id, price, [current.ref], 1, { text });
+					pending = false;
+					count++;
+					emit(text);
+				}
+			}
+			if (pending) ledger.finish(current.id, price, [current.ref], 0);
+			return {
+				...ledger.show(job),
+				chunks: count,
+				completionTokens: completionTokens ?? null,
+			};
+		}
+		let answer = "",
+			left = budget;
+		while (left > 0) {
+			const init = this.chat(task, answer);
+			const paid = await this.pay(
+				job,
+				`${base}/v1/chat/completions`,
+				init,
+				"inference",
+				left,
+			);
+			if (!paid) break;
+			const output = paid.output;
+			left -= paid.amount;
+			const choice = z
+				.object({
+					choices: z
+						.array(
+							z.object({
+								message: z.object({ content: z.string() }),
+								finish_reason: z.string().nullable(),
+							}),
+						)
+						.min(1),
+				})
+				.parse(output).choices[0];
+			const text = z.string().parse(choice.message.content);
+			answer += text;
+			emit(text);
+			if (!text || choice.finish_reason !== "length") break;
+		}
+		return ledger.show(job);
+	}
+	async run(task: string, budget: number) {
+		const { ledger, base, token, sim } = this.options;
+		const job = ledger.job(task, budget);
+		await this.pay(
+			job,
+			`${base}/v1/chat/completions`,
+			this.chat(task),
+			"inference",
+		);
+		await this.pay(job, `${base}/api?task=${encodeURIComponent(task)}`);
+		const amount = parse(this.options.hirePrice);
+		const provider = sim
+			? null
+			: Keypair.fromSecret(this.options.required("ORBIT_PROVIDER_SECRET"));
+		const id = ledger.reserve(
+			job,
+			"hire",
+			provider?.publicKey() ?? "scripted",
+			amount,
+		);
+		const key = createHash("sha256").update(id).digest();
+		const result = provider
+			? await hire(
+					task,
+					amount,
+					token,
+					Keypair.fromSecret(this.options.required("ORBIT_SECRET_KEY")),
+					provider,
+					this.options.required("ORBIT_ESCROW"),
+					(ref) => ledger.record(id, ref),
+					key,
+					"accept",
+					this.options.client,
+				)
+			: {
+					output: "Simulated specialist review",
+					refs: ["fund", "deliver", "accept"].map(
+						(op) => `simulated:${op}:${id}`,
+					),
+				};
+		ledger.finish(id, amount, result.refs, 0, result.output);
+		return ledger.show(job);
+	}
+	async receipt(id: string) {
+		const ledger = this.options.ledger;
+		const line = ledger.line(id);
+		if (!line) throw Error("Unknown receipt");
+		const close =
+			line.kind === "voucher"
+				? await channelClose(ledger, String(line.provider))
+				: null;
+		return {
+			line: ledger.line(id),
+			proofs: await Promise.all(
+				[...ledger.refs(id), ...(close ? [close] : [])].map((ref) =>
+					ref.includes(":")
+						? {
+								ref,
+								status: ref.startsWith("voucher:") ? "off-chain" : "simulated",
+							}
+						: verify(ref, this.options.client),
+				),
+			),
+		};
+	}
+}

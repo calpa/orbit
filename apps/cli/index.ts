@@ -1,0 +1,78 @@
+#!/usr/bin/env -S node --import tsx
+import { once } from "node:events";
+import { parseArgs } from "node:util";
+import { inspect } from "../../packages/rails/index.ts";
+import { parse } from "../../packages/schemas/index.ts";
+import { channels, reconcile } from "../../packages/sdk/audit.ts";
+import { Orbit } from "../../packages/sdk/index.ts";
+import { serve } from "../providers/start.ts";
+export async function cli(args: string[], orbit = new Orbit()) {
+	const {
+		positionals: [cmd, argument, jobId],
+		values: flags,
+	} = parseArgs({
+		args,
+		allowPositionals: true,
+		options: {
+			backend: { type: "string" },
+			task: { type: "string" },
+			budget: { type: "string" },
+			"max-cost": { type: "string" },
+			force: { type: "boolean" },
+			json: { type: "boolean" },
+		},
+	});
+	const ledger = orbit.options.ledger;
+	switch (cmd) {
+		case "channels":
+			return channels(orbit.options);
+		case "reconcile":
+			return reconcile(orbit.options);
+		case "serve": {
+			if (!flags.backend)
+				throw Error("Use channels, reconcile, serve --backend URL");
+			const server = serve(flags.backend, orbit.options);
+			await once(server, "listening");
+			return { listening: orbit.options.port };
+		}
+		case "inspect":
+			return inspect(argument, {});
+		case "pay": {
+			const job = ledger.job(argument, parse(flags["max-cost"] ?? ""));
+			await orbit.pay(job, argument);
+			return ledger.show(job);
+		}
+		case "infer":
+			return orbit.infer(
+				flags.task ?? "Hello",
+				parse(flags.budget ?? ""),
+				(s) => process.stderr.write(s),
+			);
+		case "run":
+			if (flags.task) return orbit.run(flags.task, parse(flags.budget ?? ""));
+			break;
+		case "job":
+			if (argument === "show" && jobId) return ledger.show(jobId);
+			break;
+		case "release":
+			if (argument) return orbit.release(argument, flags.force);
+			break;
+		case "settle":
+			if (argument) return orbit.settle(argument);
+			break;
+		case "receipt":
+			return orbit.receipt(argument);
+		case "stats":
+			return ledger.stats();
+	}
+	throw Error(
+		"Use channels, reconcile, serve --backend URL, inspect URL, pay URL --max-cost N, infer --budget N, run --task TEXT --budget N, job show ID, receipt ID, settle ID, release ID [--force] or stats",
+	);
+}
+if (import.meta.main)
+	cli(process.argv.slice(2))
+		.then((x) => console.log(JSON.stringify(x, null, 2)))
+		.catch((e) => {
+			console.error(e.message);
+			process.exitCode = 1;
+		});

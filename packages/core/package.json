@@ -1,0 +1,9 @@
+{
+	"name": "@orbit/core",
+	"private": true,
+	"type": "module",
+	"exports": "./index.ts",
+	"dependencies": {
+		"@orbit/schemas": "workspace:*"
+	}
+}

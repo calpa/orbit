@@ -1,0 +1,14 @@
+{
+	"name": "@orbit/sdk",
+	"private": true,
+	"type": "module",
+	"exports": "./index.ts",
+	"dependencies": {
+		"@stellar/stellar-sdk": "^17.5.0",
+		"zod": "^4.6.7",
+		"@orbit/channel": "workspace:*",
+		"@orbit/core": "workspace:*",
+		"@orbit/rails": "workspace:*",
+		"@orbit/schemas": "workspace:*"
+	}
+}

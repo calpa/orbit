@@ -1,0 +1,15 @@
+{
+	"name": "@orbit/cli",
+	"private": true,
+	"type": "module",
+	"exports": "./index.ts",
+	"dependencies": {
+		"@orbit/sdk": "workspace:*",
+		"@orbit/providers": "workspace:*",
+		"@orbit/rails": "workspace:*",
+		"@orbit/schemas": "workspace:*"
+	},
+	"bin": {
+		"orbit": "./index.ts"
+	}
+}

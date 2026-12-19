@@ -1,0 +1,13 @@
+{
+	"name": "@orbit/channel",
+	"type": "module",
+	"private": true,
+	"dependencies": {
+		"@stellar/mpp": "git+https://github.com/stellar/stellar-mpp-sdk.git#59a6c8d9d0e46db58bc2e3cdbbd2332fbf3756b1",
+		"mppx": "0.13.6",
+		"@stellar/stellar-sdk": "^17.4.0",
+		"@orbit/core": "workspace:*",
+		"@orbit/schemas": "workspace:*",
+		"viem": "2.57.3"
+	}
+}

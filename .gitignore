@@ -4,3 +4,5 @@ target/
 *.sqlite*
 .stellar/
 test_snapshots/
+
+!.env.example

@@ -1,0 +1,31 @@
+{
+	"name": "orbit-workspace",
+	"private": true,
+	"type": "module",
+	"packageManager": "pnpm@12.29.0",
+	"scripts": {
+		"orbit": "tsx apps/cli/index.ts",
+		"demo": "tsx apps/cli/demo.ts",
+		"test": "vitest run",
+		"check": "tsc --noEmit",
+		"provider": "tsx apps/providers/start.ts",
+		"lint": "biome check packages apps scripts tests",
+		"close": "tsx apps/providers/close.ts",
+		"smoke": "tsx scripts/smoke.ts",
+		"verify": "pnpm check && pnpm lint && pnpm test && cargo test --locked -j1 && tsx scripts/verify.ts"
+	},
+	"devDependencies": {
+		"@biomejs/biome": "^2.6.11",
+		"@stellar/stellar-sdk": "^17.5.0",
+		"@types/node": "^24.19.5",
+		"@x402/core": "^2.34.0",
+		"@x402/stellar": "^2.34.0",
+		"tsx": "^4.23.16",
+		"typescript": "^7.1.2",
+		"vitest": "^5.1.2",
+		"zod": "^4.6.7"
+	},
+	"engines": {
+		"node": "24.x"
+	}
+}

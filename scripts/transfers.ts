@@ -1,0 +1,172 @@
+import { USDC, XLM } from "../packages/schemas/index.ts";
+
+const streamChannel =
+	"CASSE3RFML77C5ZPYHELYXH7RQHENMDNL57GIWSFYLOTYM7JTPF2FDGW";
+const upstreamChannel =
+	"CB4VLCWNVISY432K657WKYOEY2WZDHGEMUQVTOVU2QFJSC6J6O6K6MZT";
+const baselineChannel =
+	"CC22AMHHA3EBPC6BA2D5335KKBNLYLBFZCTOLDI2AKYLWAG4XTYY74VP";
+const escrow = "CDJXXCUOSKDMA24B6BWH67GOOALQOGJ3NEMR3XI3MX6ZYLXKQ7H6EWBF";
+const typedEscrow = "CCFJUMGXFC4D2Q6TVAQBWPCZEPMJMT7EH7WHYCNVRAJ7UYAV3KKXHQ6P";
+const previousEscrow =
+	"CCPLJ23JT4F4AUX4KEHGJLBU54XOB6PQUG5SB727EGYKTLWZFVEYFJ54";
+const scriptedChannel =
+	"CDVQD5PFR35HDXZJLUVBHXGY4HXGRSGCUWJ5EML5BFKROFTCIMEFCPKX";
+const upstreamProvider =
+	"GADGK65BW6DYXWGTTRTYPRE3ARVRLNX24DIXRJ7UQ473GIPLCMX6C6VF";
+const buyer = "GAN7A7TQTENHW45T6LS7565OHNXQV24WVRV3OMFDM4NMN4Y5DLRADEI6";
+const provider = "GCFH7SVY4MXPGYHVHLKMJDUHYBWS3QTDJP2BINK3OLLY7LSV3IC5VJLF";
+const firstProvider =
+	"GCGJ47GGPVWRCJT4VQQ7OZ5YX5KUSTEAP2APPVQO5CF7JZPPQKP4PUZF";
+const upstreamBuyer =
+	"GD5R73W4QMDFWAUDFRHMXQJ7XFZSFYXTCXIVZIUOWZZRZSJIVVKJO7CR";
+const firstBuyer = "GDHKEVRLZ3GWMJTH6HXRTBO22WEROU44S7RC6FVHB3T6I7VPNQRPUE76";
+const pool = "LBGND5W67ORDP3WLYX7P4JM7RHV4JNPN2SIRNPVVKNWEANH4JDLD7Q7I";
+// Public Testnet evidence in log order. Empty arrays explicitly require no transfers.
+export type Transfer = readonly [
+	payer: string,
+	payee: string,
+	asset: string,
+	amount: bigint,
+];
+export const expected: Record<string, Transfer[]> = {
+	"3cf778bbc68383d53d7c2bccd4f7db558454ca8f7a26a9b82a7a4696f61e9336": [],
+	"78ef968c5dbad875b7dce1bf53cca797779b1c59c4124c7c7cc4daef2dd18973": [
+		[firstBuyer, firstProvider, XLM, 1n],
+	],
+	"274febaf0cffb81cae8c4797d463cfa16eb44030ac8a7853642c061f7bdbbd76": [],
+	"334f211e8a5d13ffe46fbd113f736460c89c330f65a0cc6e00dc0e30eaffeb47": [
+		[upstreamBuyer, upstreamChannel, XLM, 10000000n],
+	],
+	ada1b68194fecb2e0224c29a65f399736122b7dd8e477196caa6a43f0e3282ed: [
+		[upstreamChannel, upstreamProvider, XLM, 3000000n],
+		[upstreamChannel, upstreamBuyer, XLM, 7000000n],
+	],
+	"2811f70d329d69836f831d7fe8f906051813be7f8dcf7b2c97f2f20bde1dd7b2": [
+		[firstBuyer, firstProvider, XLM, 1n],
+	],
+	"131c5431e1c4d238005e07528509cd5dff1ed8eb8c8b9a0a3bc126cc6838ed29": [
+		[firstBuyer, firstProvider, XLM, 1n],
+	],
+	"7fd728a7eceea5154046d7656fc996560db358e0f80014127e86b01abb74eeab": [
+		[firstBuyer, previousEscrow, XLM, 1n],
+	],
+	"3f34025bd4df6d178404920444e2a611fdb6c105bb13d92773a0ce69dc4d98c2": [],
+	"716087f9217117e2b9c36067b2902308e18b1ed3c7b0cd31bf25372e2cad97c2": [
+		[previousEscrow, firstProvider, XLM, 1n],
+	],
+	"8dd33457644cccb88e2f39b6cececd7e83b6160025cdb215291ff4281b5ea5f8": [
+		[firstBuyer, scriptedChannel, XLM, 10n],
+	],
+	"902315562ad9e33935cc7573a1077b9e00844b03459c1b52a825dc307a59e5a7": [
+		[scriptedChannel, firstProvider, XLM, 2n],
+		[scriptedChannel, firstBuyer, XLM, 8n],
+	],
+	"52164cb3975b91707d37374e9d6ddc9249fc506c7dd6584a07df246f7f92bd77": [
+		[firstBuyer, previousEscrow, XLM, 1n],
+	],
+	"33cd806a5b5c85413e50dbdf6f3cf228c66a71c864435a757f5b158955cc1ddc": [
+		[previousEscrow, firstBuyer, XLM, 1n],
+	],
+	e75f8ddef6edcb2453361f10b024fa309d795776bb05b89523e2b9a3457cf4a4: [
+		[buyer, baselineChannel, XLM, 100n],
+	],
+	f361c34338ee59717be69674a815eb0c36cf00c6c55ffdf98d115d69f7760c5f: [
+		[baselineChannel, provider, XLM, 2n],
+		[baselineChannel, buyer, XLM, 98n],
+	],
+	"8439e590b2804be36b69e50a96c4a5a97945672dc732efdb4649dddb5453527d": [],
+	afca4660b536bde66ca73a5d215e6876ccb37de1286a027e12e201d0c888dc3a: [
+		[buyer, pool, XLM, 4501n],
+		[pool, buyer, USDC, 10000n],
+		[buyer, buyer, USDC, 10000n],
+	],
+	"24b2c5a891a2afe6c854da9ed143f5eb7ee55c80c3db5700219bd9a67873bf45": [
+		[buyer, provider, USDC, 1n],
+	],
+	"5b000b4330de4150f04647c728f4cf4c18ca28b4e53f43ccef7f73fb1dd24026": [
+		[buyer, provider, USDC, 1n],
+	],
+	cde798167480baec0c9cb231de77fe8be8fa155f527c5593dbcd47149249f260: [
+		[buyer, previousEscrow, USDC, 1n],
+	],
+	"2c886b8da64ec3cb320c5ba8b95900d55a3737f18d2f70c0eb49d4b5f253c37f": [],
+	d3c54206814980f8bd3e4a982152b49552b5e1f36cc87633a4c29277b3ed92b8: [
+		[previousEscrow, provider, USDC, 1n],
+	],
+	"8b446cd54aaee188bf6c57175b2e4fd4052394b62feb097d09a5785607aa01bc": [
+		[buyer, streamChannel, XLM, 100n],
+	],
+	be49991ab8bdc635cff5362a37d7ea240bb939b85a2bf753d01971b6d82dbca6: [
+		[streamChannel, provider, XLM, 4n],
+		[streamChannel, buyer, XLM, 96n],
+	],
+	"9bb7fd8470ecff55eacb35221e4d8c8b5e6660f73115fc5fb67a4fda63cde929": [
+		[buyer, previousEscrow, USDC, 1n],
+	],
+	"938d08b7354c7f68b5dc581381c9c0119a2f02d7a09b07142441cdc505619aca": [],
+	"4e97b3c4105cad9714bd98d7b0f999b91772c694951f4c05e539a91bd5a3189d": [
+		[previousEscrow, buyer, USDC, 1n],
+	],
+	"7c77ce7dabe5f26b4522f9eb593eb471fb25a4f58e0ea2d6b18fb6bd64d4c1d2": [],
+	"091d7f17340208e011ad3a7750f59bf5b784cf4d34ac99599d4fc93ae6fd493f": [],
+	"84c8f524700b9e0c9a6fbe1d17f2fa7b7d641f560ca6eaaf591fb14508d90c6e": [
+		[buyer, typedEscrow, USDC, 1n],
+	],
+	"83febfbbf8dbd2ce555adabe626548301fb1e6848bc831e7f2e4254c5592ce1c": [],
+	"528df7423b3812df8774ea21ed9a8d391f9347e1bfe6919dfb89442a182d2916": [
+		[typedEscrow, buyer, USDC, 1n],
+	],
+	"89800c1dc4f723787b776df2f9c463c8cfabd527a2c3fa8c3ade10877d4d7129": [
+		[buyer, provider, USDC, 1n],
+	],
+	"65e2734c81d8bf9817cdcb05fe1f47a74b60e054b9b787337f33818ab63ba93f": [
+		[buyer, provider, USDC, 1n],
+	],
+	"8aa3b52be7e6a9566c18f521a5b691be1af235897158944288f392a04f8fbdaf": [
+		[buyer, typedEscrow, USDC, 1n],
+	],
+	"68e96f4a759413de903ec3d31946dc42a43cc8d1f14a04e2892087266d782d12": [],
+	a1c484ab45814cf7ebec9a8d9c4464bf7a724cbcf88edf671c106c6fd9a03435: [
+		[typedEscrow, provider, USDC, 1n],
+	],
+	"1cd9686c7206b81d8fb39c8d1a8d894269dd0cce56fb0b9f79dc920e7a44cdbc": [
+		[buyer, provider, XLM, 1n],
+	],
+	da86177956fbfeab51d0d7438d502a2aecdfac17173fda6449847fe9038d4cc2: [
+		[buyer, provider, XLM, 1n],
+	],
+	"8e61d9fcf3b0e348c2d756a156b48816d2ed74108e7f8f7f80f0b18e2101b2b2": [
+		[buyer, typedEscrow, XLM, 1n],
+	],
+	"2430e20d415b46833d5c4e3eceb6be5d0bfa0470f9a7f5f45cf677dd0ad38207": [],
+	f8b74f7f77be9e64728676ec6da96ae21464ed76f648d85c092c08df60ab5804: [
+		[typedEscrow, provider, XLM, 1n],
+	],
+	f35d1d3b9048550de4ee153d5938c62f8d67e4d23e68700cd0370c52ac08c6f2: [
+		[buyer, typedEscrow, XLM, 1n],
+	],
+	"793a0ea2250c0cfe81992951edd3fcc38db88e4a99ce41394bc1db026b2da780": [
+		[typedEscrow, buyer, XLM, 1n],
+	],
+	"17911cf918d6d4940d07414e16d33c2f26e07fe0f87e387040e38de6bf1801ff": [],
+	"9161dfead4ce0ae0f3067a4946e2bfcbb3300853aa7e16df921cb63961988777": [],
+	"82ee254fcb920f72bfca5fd7b200ca71e023c13a83982acf4ef7cf560faf8330": [
+		[buyer, escrow, XLM, 1n],
+	],
+	"3cf62bce1a43a4dbc03f1184f74fe40acf883a899f09e71627daf1d608b8d021": [
+		[escrow, buyer, XLM, 1n],
+	],
+	"14484fc0d0c981c2d3432b37c46665a8844e6549fb5c17c83f0cc2a61c39cfc6": [
+		[buyer, provider, XLM, 1n],
+	],
+	a71346847b1bf6be82bb85191e02b9dfcdf7d5bcdf1f31d721324620df9913b0: [
+		[buyer, provider, XLM, 1n],
+	],
+	"09d0f4e1c759fc47364fbf7d0e60399a9c002b833e02478553c17e390a50515f": [
+		[buyer, provider, XLM, 1n],
+	],
+	"088978d25fbc84e4ae897c872a668429784f9745704d39ad22a74ecfe046e1e6": [
+		[buyer, provider, XLM, 1n],
+	],
+};
