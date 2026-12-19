@@ -1,6 +1,18 @@
 # Orbit
 
+**Give an agent a task and a spending limit.** Every payment settles on Stellar, and anyone can verify it.
+
 Orbit lets agent developers give a TypeScript agent a task and a spending limit. The CLI buys inference, queries a paid word-count API and hires a scripted specialist through Soroban escrow. Every purchase has a local receipt. You can also pay a known x402 URL or stream a live model through a Stellar MPP channel.
+
+## Three commands
+
+| Command | What it needs | What you get |
+|---|---|---|
+| `pnpm demo` | Nothing: no keys, no model, no network after the install | A simulated job that reserves and spends one atomic unit per line |
+| `pnpm verify` | Node, pnpm, Rust and network access to the Testnet RPC | Every transaction and transfer recorded in the build log re-checked against the chain; the last line says how many were verified and matched |
+| `pnpm orbit infer --task "Count to ten" --budget 0.0000004` | A funded Testnet channel and a local model server | A live stream paid per token (see [Testnet purchases](#testnet-purchases)) |
+
+The escrow contract lives on Testnet and every transaction hash is in the build log: [docs/progress.md](docs/progress.md).
 
 ## How to run
 
