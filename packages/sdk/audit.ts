@@ -1,12 +1,18 @@
 import { createHash } from "node:crypto";
 import {
 	Contract,
+	Keypair,
 	Networks,
 	rpc,
 	StrKey,
 	scValToNative,
 	TransactionBuilder,
 } from "@stellar/stellar-sdk";
+import {
+	type ChannelAdminMethod,
+	invokeChannelAdmin,
+	rememberChannelCall,
+} from "../channel/index.ts";
 import type { Ledger } from "../core/index.ts";
 import { server } from "../rails/escrow.ts";
 import { hash } from "../schemas/index.ts";
@@ -23,6 +29,76 @@ export function warning(
 		? "Funder can reclaim now"
 		: `Settle before ledger ${deadline} (${deadline - latest} ledgers left)`;
 }
+
+export type ChannelAdminState = {
+	balance: string;
+	deadline: number | null;
+	latestLedger: number;
+};
+
+export function channelAdminPlan(
+	method: ChannelAdminMethod,
+	state: ChannelAdminState,
+) {
+	const balance = BigInt(state.balance);
+	if (balance === 0n) return "already-empty";
+	if (method === "close_start") {
+		if (state.deadline === null) return "send";
+		return state.latestLedger >= state.deadline
+			? "reclaim-ready"
+			: "already-closing";
+	}
+	if (state.deadline === null)
+		throw Error("Channel close has not started; use close-start first");
+	const left = state.deadline - state.latestLedger;
+	if (left > 0)
+		throw Error(
+			`Reclaim available after ledger ${state.deadline} (${left} ledgers left)`,
+		);
+	return "send";
+}
+
+export async function administerChannel(
+	ledger: Ledger,
+	client: ReturnType<typeof server>,
+	channel: string,
+	method: ChannelAdminMethod,
+	envelopeSigner: string,
+	read: typeof channelState = channelState,
+	invoke: typeof invokeChannelAdmin = invokeChannelAdmin,
+) {
+	const state = await read(channel, client);
+	if (state.from !== Keypair.fromSecret(envelopeSigner).publicKey())
+		throw Error("ORBIT_SECRET_KEY is not the channel funder");
+	const plan = channelAdminPlan(method, state);
+	if (plan !== "send")
+		return {
+			channel,
+			method,
+			status: plan,
+			transaction: null,
+			balance: state.balance,
+			deadline: state.deadline,
+			latestLedger: state.latestLedger,
+		};
+	const transaction = await invoke(
+		channel,
+		method,
+		envelopeSigner,
+		client,
+		(ref) => rememberChannelCall(ledger, channel, method, ref),
+	);
+	return {
+		channel,
+		method,
+		status: "confirmed",
+		transaction,
+		balance: state.balance,
+		deadline: state.deadline,
+		latestLedger: state.latestLedger,
+	};
+}
+
 export async function channelState(id: string, client = server()) {
 	const contract = new Contract(id);
 	const { entries, latestLedger } = await client.getLedgerEntries(
@@ -77,11 +153,14 @@ function keys(ledger: Ledger) {
 		return [];
 	return ledger.db
 		.prepare(
-			"SELECT k,v FROM kv WHERE k LIKE 'close:%' OR k LIKE 'stellar:channel:cumulative:%'",
+			"SELECT k,v FROM kv WHERE k LIKE 'close:%' OR k LIKE 'stellar:channel:cumulative:%' OR k LIKE 'channelcall:%'",
 		)
 		.all();
 }
-export async function channels({ ledger, sim, channel, client }: Options) {
+export async function channels(
+	{ ledger, sim, channel, client }: Options,
+	read: typeof channelState = channelState,
+) {
 	if (sim) return { simulated: true, channels: [] };
 	const ids = new Set(
 		ledger.db
@@ -89,13 +168,15 @@ export async function channels({ ledger, sim, channel, client }: Options) {
 			.all()
 			.map((r) => String(r.provider)),
 	);
-	for (const row of keys(ledger))
-		ids.add(String(row.k).split(":").pop() as string);
+	for (const row of keys(ledger)) {
+		const parts = String(row.k).split(":");
+		ids.add(parts[0] === "channelcall" ? parts[2] : (parts.pop() as string));
+	}
 	if (channel) ids.add(channel);
 	const result = [];
 	for (const id of ids) {
 		try {
-			result.push(await channelState(id, client));
+			result.push(await read(id, client));
 		} catch {
 			result.push({ id, error: "Channel state unavailable" });
 		}

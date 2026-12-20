@@ -1,6 +1,6 @@
 # Orbit
 
-**Give an agent a task and a spending limit.** Every payment settles on Stellar, and anyone can verify it.
+**Give an agent a task and a spending limit.** Real purchases settle on Stellar Testnet, and anyone can verify the recorded evidence.
 
 Orbit lets agent developers give a TypeScript agent a task and a spending limit. The CLI buys inference, queries a paid word-count API and hires a scripted specialist through Soroban escrow. Every purchase has a local receipt. You can also pay a known x402 URL or stream a live model through a Stellar MPP channel.
 
@@ -44,11 +44,11 @@ The last command requires stable Rust and Cargo. It runs TypeScript, Biome, Vite
 | Escrow | Testnet XLM and USDC fund, deliver and accept. XLM missed-delivery refund and USDC review-timeout refund |
 | MPP | One MLX stream, four reported tokens, four cumulative XLM vouchers, [Testnet close](https://stellar.expert/explorer/testnet/tx/be49991ab8bdc635cff5362a37d7ea240bb939b85a2bf753d01971b6d82dbca6) |
 | Local ledger and caps | SQLite, Vitest and CLI demo |
-| Operations | Read-only reconciliation and channel snapshots checked on Testnet. Reclaim warnings tested locally |
+| Operations | Read-only reconciliation, channel snapshots, recipient close monitoring and buyer close-start/reclaim checked on Testnet |
 | Service discovery | Inspect a supplied URL. No registry |
-| Production operations | No Mainnet, automatic dispute response or independent specialist deployment |
+| Production operations | No Mainnet, hosted watcher or independent specialist deployment |
 
-Escrow contract [CDJXXCUOSKDMA24B6BWH67GOOALQOGJ3NEMR3XI3MX6ZYLXKQ7H6EWBF](https://stellar.expert/explorer/testnet/contract/CDJXXCUOSKDMA24B6BWH67GOOALQOGJ3NEMR3XI3MX6ZYLXKQ7H6EWBF). Inspect the [inference payment](https://stellar.expert/explorer/testnet/tx/2811f70d329d69836f831d7fe8f906051813be7f8dcf7b2c97f2f20bde1dd7b2), [previous escrow release](https://stellar.expert/explorer/testnet/tx/f8b74f7f77be9e64728676ec6da96ae21464ed76f648d85c092c08df60ab5804) and [channel close](https://stellar.expert/explorer/testnet/tx/902315562ad9e33935cc7573a1077b9e00844b03459c1b52a825dc307a59e5a7).
+Escrow contract [CDJXXCUOSKDMA24B6BWH67GOOALQOGJ3NEMR3XI3MX6ZYLXKQ7H6EWBF](https://stellar.expert/explorer/testnet/contract/CDJXXCUOSKDMA24B6BWH67GOOALQOGJ3NEMR3XI3MX6ZYLXKQ7H6EWBF). Inspect the [inference payment](https://stellar.expert/explorer/testnet/tx/2811f70d329d69836f831d7fe8f906051813be7f8dcf7b2c97f2f20bde1dd7b2), [previous escrow release](https://stellar.expert/explorer/testnet/tx/f8b74f7f77be9e64728676ec6da96ae21464ed76f648d85c092c08df60ab5804), [channel close](https://stellar.expert/explorer/testnet/tx/902315562ad9e33935cc7573a1077b9e00844b03459c1b52a825dc307a59e5a7), [buyer reclaim](https://stellar.expert/explorer/testnet/tx/8f83c09f59534f67b56dec16764b1277005df14476150e4f9465039b6b21b561) and [automatic dispute close](https://stellar.expert/explorer/testnet/tx/789ab9744af4bf1597d7aa99a997db75c3879ffaca527c39a0e79a6f5f286541).
 
 ## Testnet purchases
 
@@ -56,7 +56,7 @@ Use two separate Friendbot-funded Testnet accounts. See [.env.example](.env.exam
 
 | Environment names | Meaning |
 |---|---|
-| ORBIT_SECRET_KEY, ORBIT_PROVIDER_SECRET | Buyer and scripted specialist signing keys. The live job demo controls both |
+| ORBIT_SECRET_KEY, ORBIT_PROVIDER_SECRET | Buyer and provider/specialist signing keys. The buyer key administers its channel; the provider key closes voucher channels |
 | ORBIT_PROVIDERS | Comma-separated allowed payment addresses and channel IDs. Empty denies all. For smoke tests put the specialist address first |
 | ORBIT_ASSET, ORBIT_ESCROW | Token contract and deployed task contract. Select the native XLM contract below to reproduce the run |
 | ORBIT_TX_CAP, ORBIT_DAY_CAP, ORBIT_STOP | Per-item and UTC daily principal limits, default 0.1 and 1. Emergency stop when set to 1 |
@@ -88,6 +88,8 @@ pnpm orbit receipt LINE_ID
 pnpm orbit stats
 ```
 
+`JOB_ID` is the job identifier printed at the top of the `pay`, `run` or demo output. `LINE_ID` is the `id` field of an entry under `lines` in `pnpm orbit job show JOB_ID`; use that line identifier, not one of its transaction refs, for `receipt`, `settle` and `release`.
+
 ### Recover a pending x402 purchase
 
 Orbit polls for about 30 seconds after a receipt. If the transfer is still missing, use the printed line ID with the same Testnet database and asset. For older receipts, set ORBIT_BUYER to the original buyer address or use the original signing configuration.
@@ -116,7 +118,7 @@ Start an OpenAI-compatible backend with streaming chat completions. On Apple sil
 mlx_lm.server --model Qwen/Qwen3-0.6B --chat-template-args '{"enable_thinking":false}'
 ```
 
-In another terminal, with the settings above exported, run the live demo. This spends Testnet XLM. Substitute your Ollama, MLX or vLLM base URL and model name as needed. Only MLX was tested.
+In another terminal, with the settings above exported, run the live demo. This spends Testnet XLM. Substitute your Ollama, MLX or vLLM base URL and model name as needed. Only MLX was tested as a real model server; a scripted SSE backend was used for monitor verification.
 
 ```sh
 scripts/demo.sh http://127.0.0.1:8080/v1 "Count to ten" 0.0000004
@@ -125,13 +127,26 @@ pnpm orbit channels
 pnpm orbit reconcile
 ```
 
-The script starts and stops Orbit’s provider. Stop the model separately. To run manually, use `pnpm orbit serve --backend http://127.0.0.1:8080/v1` and `pnpm orbit infer --task "Count to ten" --budget 0.0000004` in separate terminals. Stop serving before closing with the provider database and signing key. Use a fresh channel after close.
+The script starts and stops Orbit’s provider. Stop the model separately. To run manually, use `pnpm orbit serve --backend http://127.0.0.1:8080/v1` and `pnpm orbit infer --task "Count to ten" --budget 0.0000004` in separate terminals. While serving, the recipient watcher follows channel close events and automatically submits the latest cumulative voucher. Startup retries initial watcher state reads up to ten times, fifteen seconds apart, and does not open paid routes until the watcher is initialized; exhausted retries fail startup. Close submissions use the same retry count. ORBIT_PROVIDER_SECRET is therefore required whenever ORBIT_CHANNEL is set. Stop serving before manually closing with `pnpm close`. If the buyer has invoked close-start, keep serving until the automatic close is confirmed. Use a fresh channel after close.
+
+If a close lands but confirmation is lost, the next automatic or manual `pnpm close` attempt reads channel state and scans Testnet channel events for the final close payout. A verified payout restores the income entry and close receipt in one idempotent SQLite transaction. This recovery needs the local cumulative voucher record and, when no confirmed close hash was stored, RPC event history that still covers the close.
 
 One SSE stream carries text to stderr. Each additional delta needs a separate signed MPP request. Only the aggregate close settles on chain. The job budget caps max_tokens at the number of affordable chunks, up to 4096. The first voucher pays for startup even on empty output. Voucher line tokens count nonempty deltas. Compare chunks and completionTokens in the job summary. Token grouping can vary, and a backend without usage returns a null count. The backend must accept stream_options.include_usage and end with [DONE].
 
+### Close or reclaim a channel
+
+These buyer commands administer the channel named in ORBIT_CHANNEL, or the supplied channel ID. ORBIT_SECRET_KEY must belong to the channel funder.
+
+```sh
+pnpm orbit close-start [CHANNEL]
+pnpm orbit reclaim [CHANNEL]
+```
+
+`close-start` invokes the contract’s waiting period. It moves no tokens and, once a deadline is already visible, exits without another transaction. `reclaim` invokes `refund` after the deadline and returns every remaining unit to the buyer. Before the deadline it exits with the deadline and remaining ledgers. Reclaim is a last resort because it removes unsettled funds that the recipient might otherwise claim; a live recipient watcher is the protection against that outcome. Both commands record submitted or successful transaction refs in the local ledger. Testnet only.
+
 ### Inspect and reproduce settlement
 
-`pnpm orbit channels` reads configured and locally recorded channels, including closed ones. Balances and withdrawals are atomic units. A warning appears once a funded channel has a reclaim deadline. Run this periodically. There is no background watcher.
+`pnpm orbit channels` reads configured and locally recorded channels, including closed channels and channels known only from a close-start or reclaim administration record. Balances and withdrawals are atomic units. A warning appears once a funded channel has a reclaim deadline. Run this periodically: the recipient watcher exists only inside a live `pnpm orbit serve` process. There is no hosted background watcher.
 
 `pnpm orbit reconcile` checks all local spending lines and income against RPC. Use ORBIT_BUYER or the buyer signing key, ORBIT_PAY_TO for income and ORBIT_ESCROW for hires. Missing evidence, pending reservations, simulated entries and unsettled channel totals are reported for investigation. No balances are changed. Check chain history before retrying.
 

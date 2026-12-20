@@ -14,6 +14,10 @@ const scriptedChannel =
 	"CDVQD5PFR35HDXZJLUVBHXGY4HXGRSGCUWJ5EML5BFKROFTCIMEFCPKX";
 const walkthroughChannel =
 	"CAI2QVN3TGFDTLUQFPRHGMQLIZDMIBXKQJGWWWWN6SPWNKJD67QMBAYJ";
+const reclaimChannel =
+	"CAA743WRLMJ33B3SIS3SLX4R4XTWEJEF6PKW3QOWSTED47Q4KELJ6B4Y";
+const watchedChannel =
+	"CB5HRYGLYXQE26K4SUL4CKJXCCWH3RNREDEPRA2VVPN24H2PXLV5POT3";
 const upstreamProvider =
 	"GADGK65BW6DYXWGTTRTYPRE3ARVRLNX24DIXRJ7UQ473GIPLCMX6C6VF";
 const buyer = "GAN7A7TQTENHW45T6LS7565OHNXQV24WVRV3OMFDM4NMN4Y5DLRADEI6";
@@ -23,6 +27,10 @@ const firstProvider =
 const upstreamBuyer =
 	"GD5R73W4QMDFWAUDFRHMXQJ7XFZSFYXTCXIVZIUOWZZRZSJIVVKJO7CR";
 const firstBuyer = "GDHKEVRLZ3GWMJTH6HXRTBO22WEROU44S7RC6FVHB3T6I7VPNQRPUE76";
+const submissionBuyer =
+	"GA62R272GPRDTF532CC2VIC2QUV6FVNIU3FBZWXHZO2KJ36WT7GXUAYU";
+const submissionProvider =
+	"GCRI2AMCPKZF5VX5QI4FRKCBEQAETTRS25MDWE7NJGMLO54EBFNGXPDB";
 const pool = "LBGND5W67ORDP3WLYX7P4JM7RHV4JNPN2SIRNPVVKNWEANH4JDLD7Q7I";
 // Public Testnet evidence in log order. Empty arrays explicitly require no transfers.
 export type Transfer = readonly [
@@ -177,5 +185,20 @@ export const expected: Record<string, Transfer[]> = {
 	a9bc5f296b2bcb444c382070d41e8f46e7d33c8a5e91a590e5f0698e748395b2: [
 		[walkthroughChannel, provider, XLM, 4n],
 		[walkthroughChannel, buyer, XLM, 96n],
+	],
+	"0e1c32874b3c46a04f12f3f70ff10e1b1e7cd1fee30b33ff4b534720a948bcaa": [
+		[submissionBuyer, reclaimChannel, XLM, 100n],
+	],
+	"93a163bac88d85aeb92edd512d12ccd08d4c0c6520d170388ff6205e6a464b32": [],
+	"8f83c09f59534f67b56dec16764b1277005df14476150e4f9465039b6b21b561": [
+		[reclaimChannel, submissionBuyer, XLM, 100n],
+	],
+	"7b1c2bf49e014f7398cbb1f819a71cb846147ad735e0c90477ad6ff5d320bc26": [
+		[submissionBuyer, watchedChannel, XLM, 100n],
+	],
+	"793db4b6c1c2977b53646d769e377ea3e41b356d7fbbb96dc602faa8bccae03f": [],
+	"789ab9744af4bf1597d7aa99a997db75c3879ffaca527c39a0e79a6f5f286541": [
+		[watchedChannel, submissionProvider, XLM, 2n],
+		[watchedChannel, submissionBuyer, XLM, 98n],
 	],
 };

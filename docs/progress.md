@@ -90,7 +90,7 @@ Added contributor rules, MIT license, empty environment template, CI and a two-t
 
 ## Verification handoff
 
-Cloned the pushed feature branch into a clean directory, enabled Corepack, installed with the frozen lockfile and ran the README demo. It spent 1+1+1 simulated units and the two-unit simulated infer emitted HiHi. A second clean clone with a fresh project store downloaded all 109 workspace packages and passed install, demo, typecheck, lint and tests. The upstream prepare step reused nested dependencies.
+Cloned the pushed feature branch into a clean directory, enabled Corepack, installed with the frozen lockfile and ran the README demo. It spent 1+1+1 simulated units and the two-unit simulated infer emitted HiHi. A second clean clone with a fresh project store downloaded workspace packages and passed install, demo, typecheck, lint and tests. The upstream prepare step reused nested dependencies.
 
 Final local checks passed with scripts included in typechecking, clean Biome output, 14 Vitest tests (including simulated overproduction) and one Rust lifecycle matrix. `pnpm verify` returned SUCCESS for 28 transactions and matched four x402 transfers, both MLX channel payouts and the USDC review refund. The live model and Orbit provider are stopped. Other model servers and a live reclaim warning remain untested.
 
@@ -236,3 +236,71 @@ Recorded the README walkthrough with two terminals on 2026-12-19 from 18:52 to 1
 Channel CAI2QVN3TGFDTLUQFPRHGMQLIZDMIBXKQJGWWWWN6SPWNKJD67QMBAYJ opened with a 100-ledger refund waiting period. `pnpm orbit infer --task "Count to ten" --budget 0.0000004` ran job e02bbbd5-f37b-4e10-9769-d9fe01af0391 as four one-token chunks with four cumulative vouchers. Each voucher reserved and spent one stroop, so chunks=4, completionTokens=4 and cap=4 stroops. `pnpm orbit stats` showed spend 4 and pending 0. The provider then closed the channel once at ledger 6330798. `pnpm orbit channels` showed balance 0 and withdrawn 4, and `pnpm orbit reconcile` checked five entries, the four vouchers and the close, with no mismatches.
 
 RPC events checked after the recording show the open moving 100 stroops from the buyer to the channel, and the close moving 4 stroops to the provider and 96 back to the buyer. `pnpm verify` in the recording passed with 53 successful transactions and 46 of 46 transfers matched, before these two were added to the evidence table. In the video the keystrokes were typed by a script at human pace; every command and its output came from that live session.
+
+## Clean archive rehearsal
+
+On 2026-12-21 HKT, exported `origin/main` at e2a93e397cf7c566f808a00caef4242fc862b45f with `git archive` into a fresh directory and followed the README path with Node 24.24.0 and pnpm 12.29.0. Timings were: `corepack enable` 0.070 s, `pnpm install --frozen-lockfile` 1.591 s, `pnpm demo` 2.266 s, `pnpm demo stats` 0.901 s, `pnpm demo job show JOB_ID` 0.909 s, `pnpm demo receipt LINE_ID` 0.903 s, `pnpm demo infer --task "Hello" --budget 0.0000002` 0.945 s and `pnpm verify` 126.114 s. Installation reused workspace packages from the local pnpm store, so it is not a cold-network download measurement.
+
+Every step exited zero. The simulated run created job 8b0697a2-f959-42a4-a6ed-6f81eb1bad89 and spent three one-unit lines. The simulated infer run emitted `HiHi`. Verification passed TypeScript, Biome, 34 Vitest tests and the Rust lifecycle matrix, then reported **55 successful transactions verified plus one expected failure, 49 of 49 transfers matched**. Next implement and prove channel dispute monitoring and reclaim.
+
+## Channel administration and live dispute monitoring
+
+On 2026-12-21 HKT, tested buyer administration and recipient monitoring against fresh Testnet one-way channels built from the pinned upstream commit. Both channels used a 100-stroop native XLM deposit. No production keys were used.
+
+### Buyer reclaim path
+
+Channel CAA743WRLMJ33B3SIS3SLX4R4XTWEJEF6PKW3QOWSTED47Q4KELJ6B4Y used a five-ledger refund waiting period. Repeating `close-start` after the deadline was visible printed `already-closing` and sent no transaction. Calling `reclaim` before deadline ledger 6356236 exited nonzero with the remaining ledgers. After the deadline it recovered all 100 remaining stroops and the channel reached balance 0, withdrawn 0.
+
+| Operation | Testnet hash |
+|---|---|
+| Channel open | 0e1c32874b3c46a04f12f3f70ff10e1b1e7cd1fee30b33ff4b534720a948bcaa |
+| Buyer close-start | 93a163bac88d85aeb92edd512d12ccd08d4c0c6520d170388ff6205e6a464b32 |
+| Buyer reclaim refund | 8f83c09f59534f67b56dec16764b1277005df14476150e4f9465039b6b21b561 |
+
+### Recipient monitor during dispute
+
+Channel CB5HRYGLYXQE26K4SUL4CKJXCCWH3RNREDEPRA2VVPN24H2PXLV5POT3 used a twenty-ledger refund waiting period. A live `pnpm orbit serve` process was connected to a scripted SSE backend, not a real model. The buyer ran one inference job that produced two chunks and two cumulative one-stroop vouchers. While the provider was still serving, the buyer invoked close-start. The recipient watcher saw the close event at ledger 6356280 and automatically submitted the latest cumulative voucher. The close transferred 2 stroops to the provider and returned 98 stroops to the buyer. `pnpm orbit reconcile` checked three entries with no mismatches.
+
+| Operation | Testnet hash |
+|---|---|
+| Channel open | 7b1c2bf49e014f7398cbb1f819a71cb846147ad735e0c90477ad6ff5d320bc26 |
+| Buyer close-start | 793db4b6c1c2977b53646d769e377ea3e41b356d7fbbb96dc602faa8bccae03f |
+| Automatic recipient close | 789ab9744af4bf1597d7aa99a997db75c3879ffaca527c39a0e79a6f5f286541 |
+
+The monitor is real but narrow: it protects only the configured channel while `pnpm orbit serve` remains running. There is no hosted watcher, independent deployment or Mainnet operation. The scripted backend proves payment handling and settlement timing, not model quality.
+
+Local `pnpm verify` passed TypeScript, Biome, 41 Vitest tests and the Rust lifecycle matrix. Testnet RPC verified **61 successful transactions plus one expected failure, with 54 of 54 transfers matched**. Next open the pull request and prepare the submission text and timed demo script.
+
+## Submission package draft
+
+On 2026-12-21 HKT, drafted `docs/submission.md` in the first person plural with the verified counts, representative contract and transaction evidence, simulation boundaries and next steps copied from this log. Revised `docs/demo-script.md` into a three-minute two-terminal shot list whose live path uses a real local MLX server and buyer close-start followed by automatic recipient close. The script labels jump cuts, prohibits cached output and ties each shot to a judging question. No new chain claim was added in this step. Next perform final consistency review, rerun required checks and update the pull request.
+
+## Hosted CI remains blocked
+
+Pull request 6 at commit 9dea7d7108877eb8f77060f47e999a75119f39a3 triggered hosted runs 50688293845 and 50688299435. Both failed within seconds before any runner name or test step was assigned. This is consistent with the earlier account billing or spending-limit blocker, not with a test failure. Local `pnpm check`, `pnpm lint`, `pnpm test` and `cargo test --locked -j1` passed immediately before the commit. No evidence table change was made. Next leave hosted CI as an owner account decision and perform the final repository consistency review.
+
+## Pull-request review hardening
+
+On 2026-12-21 HKT, addressed the first review of pull request 6. The serving path now initializes the channel monitor before opening paid routes. Initial channel-state reads retry up to ten times, fifteen seconds apart; if they stay unavailable, startup fails instead of accepting unprotected vouchers. A unit test covers a rejected first read, recovery, watcher startup and a later close event, while another proves the listener is not opened when initialization fails.
+
+Close recovery now treats a null retry result as ambiguous. If the upstream helper cannot return a hash because the close already landed, Orbit reads channel state and uses a stored confirmed close hash when available. Otherwise it scans channel contract events for a withdraw correlated with the final close event, falling back to verifying that an ambiguous withdraw transaction invoked `close` on the same channel. Income and the close receipt are written together in one idempotent SQLite transaction. Against the already closed watched Testnet channel CB5HRYGLYXQE26K4SUL4CKJXCCWH3RNREDEPRA2VVPN24H2PXLV5POT3, the recovery scan returned automatic close `789ab9744af4bf1597d7aa99a997db75c3879ffaca527c39a0e79a6f5f286541`, amount 2 stroops, ledger 6356282. This was a read-only chain proof using a scratch in-memory ledger with a manually seeded two-stroop cumulative record; it created no new transaction. Automatic recovery still requires local cumulative state and, when no confirmed hash was stored, RPC event retention covering the close.
+
+The review's smaller correctness items are also pinned: `close-start` and `reclaim` command mapping, the simulation guard, administration hash persistence before broadcast, rejection of non-PENDING broadcast status, reclaim exactly one ledger early, listing channels known only from administration records, the default ten close retries and receipt recovery for a zero-balance closed channel and zero-payout close receipt recording without income. Mutation checks were run locally by temporarily reversing each named review defect: the watcher-startup, close-recovery, CLI-mapping, hash-ordering and reclaim-boundary mutations each made its targeted test fail, and the restored tree then passed.
+
+Local `pnpm verify` passed TypeScript, Biome, 58 Vitest tests and the Rust lifecycle matrix. Testnet RPC verified **61 successful transactions plus one expected failure, with 54 of 54 transfers matched**. No evidence table change or new Testnet spend was needed. Next update the pull-request description and final submission result.
+
+## Second review hardening
+
+On 2026-12-21 HKT, addressed the second pull-request review and the automated follow-up findings at head 5a712964770829721f1a5ebf591164ba24b38195. Close-payout recovery now walks bounded 10,000-ledger event windows because a short or empty sparse RPC page is not proof that the requested range ended. The scan also includes the latest ledger by using an exclusive end bound one ledger after it. Provider startup validates pricing before watcher startup and stops the watcher if listener construction or an asynchronous bind fails, so a failed provider does not keep polling without a listener.
+
+New regression tests pin two mutation survivors named by the reviewer: a FAILED channel-administration transaction rejects instead of being treated as landed, and separate monitor tests show that a non-close channel event does not start settlement while a close event does. The administration test preserves the intentional pre-broadcast hash audit record but requires the error path rather than a returned confirmation. The monitor retry defaults now come from exported constants rather than duplicated literals, and the default-attempt test uses the same constant. The architecture notes record the intended behavior after retry exhaustion and after about 60 seconds of administration polling: the monitor stops spending and waits for another close event or operator action, while administration reports `Check pending` rather than guessing either chain outcome.
+
+Mutation checks were run locally by temporarily reversing each named defect. The FAILED-is-landed mutation, close-on-any-event mutation, stop-after-first-event-window mutation and missing listener-error cleanup mutation each made its targeted test fail; the restored tree then passed. The read-only Testnet recovery scan was repeated against channel CB5HRYGLYXQE26K4SUL4CKJXCCWH3RNREDEPRA2VVPN24H2PXLV5POT3 and again returned `789ab9744af4bf1597d7aa99a997db75c3879ffaca527c39a0e79a6f5f286541`, amount 2 stroops, ledger 6356282. No new Testnet transaction or spend was created.
+
+Local `pnpm verify` passed TypeScript, Biome, 64 Vitest tests and the Rust lifecycle matrix. Testnet RPC verified **61 successful transactions plus one expected failure, with 54 of 54 transfers matched**. No evidence table change was needed. Next update the pull request and final result for the second review.
+
+## Provider bind failure hardening
+
+On 2026-12-21 HKT, addressed the automated review finding that a channel-enabled standalone provider could stop its watcher after an occupied-port error yet still exit successfully because `serve` resolved before Node finished binding. `serve` now resolves only after the listener emits `listening`. A synchronous listener setup failure or asynchronous startup error stops the watcher and rejects, so the command failure handler prints the error and sets a nonzero status. The CLI no longer performs a redundant second listening wait.
+
+The regression test `serve stops its monitor when the listener fails during startup` now requires both rejection and watcher cleanup. Temporarily replacing the bind wait with a no-op made that test fail with exit 1; restoring the wait made it pass. Local `pnpm verify` then passed TypeScript, Biome, 64 Vitest tests and the Rust lifecycle matrix. Testnet RPC verified **61 successful transactions plus one expected failure, with 54 of 54 transfers matched**. No new transaction, evidence table change or spend was needed. Next push the fix and check the automated re-review.

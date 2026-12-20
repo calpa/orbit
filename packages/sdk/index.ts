@@ -41,6 +41,7 @@ export function config(source: NodeJS.ProcessEnv = process.env) {
 		sim,
 		required,
 		client: server(environment.ORBIT_RPC_URL),
+		rpcUrl: environment.ORBIT_RPC_URL,
 		channel: environment.ORBIT_CHANNEL,
 		port: Number(environment.PORT ?? 4020),
 		backendKey: environment.ORBIT_BACKEND_KEY,

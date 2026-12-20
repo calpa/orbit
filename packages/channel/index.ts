@@ -1,8 +1,19 @@
+import { setTimeout as sleep } from "node:timers/promises";
 import { channel as buyer } from "@stellar/mpp/channel/client";
 import {
 	closeWithLatestCommitment,
+	getChannelState,
 	channel as seller,
 } from "@stellar/mpp/channel/server";
+import {
+	Contract,
+	Keypair,
+	Networks,
+	rpc,
+	StrKey,
+	scValToNative,
+	TransactionBuilder,
+} from "@stellar/stellar-sdk";
 import type { Store } from "mppx";
 import { Mppx as Client } from "mppx/client";
 import { Mppx as Server } from "mppx/server";
@@ -41,6 +52,55 @@ function store(ledger: Ledger): Store.AtomicStore {
 		},
 	};
 }
+
+export type ChannelAdminMethod = "close_start" | "refund";
+
+export async function rememberChannelCall(
+	ledger: Ledger,
+	channel: string,
+	method: ChannelAdminMethod,
+	ref: string,
+) {
+	await store(ledger).put(`channelcall:${method}:${channel}:${ref}`, {
+		at: new Date().toISOString(),
+	});
+}
+
+export async function invokeChannelAdmin(
+	channel: string,
+	method: ChannelAdminMethod,
+	envelopeSigner: string,
+	client: rpc.Server,
+	record: (ref: string) => void | Promise<void>,
+) {
+	const keypair = Keypair.fromSecret(envelopeSigner);
+	const tx = new TransactionBuilder(
+		await client.getAccount(keypair.publicKey()),
+		{
+			fee: "10000",
+			networkPassphrase: Networks.TESTNET,
+		},
+	)
+		.addOperation(new Contract(channel).call(method))
+		.setTimeout(90)
+		.build();
+	const prepared = await client.prepareTransaction(tx);
+	prepared.sign(keypair);
+	const ref = Buffer.from(prepared.hash()).toString("hex");
+	await record(ref);
+	const sent = await client.sendTransaction(prepared);
+	if (sent.status !== "PENDING")
+		throw Error(`Channel submission ${sent.status} for ${ref}`);
+	for (let attempt = 0; attempt < 40; attempt++) {
+		await sleep(1500);
+		const result = await client.getTransaction(ref);
+		if (result.status === "SUCCESS") return ref;
+		if (result.status === "FAILED")
+			throw Error(`Channel ${method} transaction failed: ${ref}`);
+	}
+	throw Error(`Check pending channel transaction ${ref}`);
+}
+
 export function channelServer(
 	ledger: Ledger,
 	channel: string,
@@ -104,26 +164,226 @@ export async function voucher(
 		throw Error("Missing MPP receipt");
 	return { response, ref };
 }
+
+export type ChannelClosePayout = {
+	ref: string;
+	amount: bigint;
+	ledger: number;
+};
+
+type EventClient = {
+	getLatestLedger(): Promise<{ sequence: number }>;
+	getTransaction(ref: string): Promise<rpc.Api.GetTransactionResponse>;
+	getEvents(
+		request: rpc.Api.GetEventsRequest,
+	): Promise<rpc.Api.GetEventsResponse>;
+};
+
+function withdrawPayouts(events: rpc.Api.EventResponse[]) {
+	const withdrawals = new Map<string, { amount: bigint; ledger: number }>();
+	for (const event of events) {
+		const type = event.topic[0] ? String(scValToNative(event.topic[0])) : "";
+		if (type !== "withdraw") continue;
+		const fields = scValToNative(event.value) as Record<string, unknown>;
+		withdrawals.set(event.txHash, {
+			amount: BigInt(fields.amount as string | number | bigint),
+			ledger: event.ledger,
+		});
+	}
+	return [...withdrawals.entries()].map(([ref, payout]) => ({
+		ref,
+		...payout,
+	}));
+}
+
+export function closePayoutEvents(events: rpc.Api.EventResponse[]) {
+	const closes = new Set<string>();
+	for (const event of events) {
+		const type = event.topic[0] ? String(scValToNative(event.topic[0])) : "";
+		const fields = scValToNative(event.value) as Record<string, unknown>;
+		if (type === "close" && Number(fields.effective_at_ledger) === event.ledger)
+			closes.add(event.txHash);
+	}
+	return withdrawPayouts(events).filter(({ ref }) => closes.has(ref));
+}
+
+export function transactionInvokesChannelClose(
+	tx: rpc.Api.GetTransactionResponse,
+	channel: string,
+) {
+	if (tx.status !== "SUCCESS") return false;
+	const op =
+		tx.envelopeXdr.type === "envelopeTypeTx"
+			? tx.envelopeXdr.v1.tx.operations[0]?.body
+			: null;
+	const host =
+		op?.type === "invokeHostFunction"
+			? op.invokeHostFunctionOp.hostFunction
+			: null;
+	const call =
+		host?.type === "hostFunctionTypeInvokeContract"
+			? host.invokeContract
+			: null;
+	return (
+		call?.contractAddress.type === "scAddressTypeContract" &&
+		StrKey.encodeContract(call.contractAddress.contractId.value) === channel &&
+		Buffer.from(call.functionName.bytes).toString() === "close"
+	);
+}
+
+function largestPayout(payouts: ChannelClosePayout[]) {
+	return payouts.reduce((largest, payout) =>
+		payout.amount > largest.amount ? payout : largest,
+	);
+}
+
+export async function scanChannelClosePayout(
+	channel: string,
+	startLedger: number,
+	endLedger: number,
+	client: EventClient,
+) {
+	const filters: rpc.Api.EventFilter[] = [
+		{
+			type: "contract",
+			contractIds: [channel],
+			topics: [["*"]],
+		},
+	];
+	const events: rpc.Api.EventResponse[] = [];
+	let pages = 0;
+	for (
+		let windowStart = startLedger;
+		windowStart < endLedger;
+		windowStart += 10000
+	) {
+		const windowEnd = Math.min(windowStart + 10000, endLedger);
+		let cursor: string | undefined;
+		for (;;) {
+			if (++pages > 1000)
+				throw Error(`Channel close event scan did not finish for ${channel}`);
+			const response = await client.getEvents(
+				cursor
+					? { filters, cursor, limit: 100 }
+					: {
+							filters,
+							startLedger: windowStart,
+							endLedger: windowEnd,
+							limit: 100,
+						},
+			);
+			events.push(...response.events);
+			if (response.events.length < 100) break;
+			if (!response.cursor || response.cursor === cursor)
+				throw Error(`Channel close event scan did not advance for ${channel}`);
+			cursor = response.cursor;
+		}
+	}
+	const correlated = closePayoutEvents(events);
+	if (correlated.length) return largestPayout(correlated);
+	const verified: ChannelClosePayout[] = [];
+	for (const candidate of withdrawPayouts(events)) {
+		const tx = await client.getTransaction(candidate.ref);
+		if (transactionInvokesChannelClose(tx, channel)) verified.push(candidate);
+	}
+	return verified.length ? largestPayout(verified) : null;
+}
+
+export async function recoverChannelClose(
+	ledger: Ledger,
+	channel: string,
+	rpcUrl?: string,
+	client: EventClient = new rpc.Server(
+		rpcUrl ?? "https://soroban-testnet.stellar.org",
+	),
+	readState: typeof getChannelState = getChannelState,
+): Promise<ChannelClosePayout | null> {
+	const storage = store(ledger);
+	if (typeof (await storage.get(`close:${channel}`)) === "string") return null;
+	const cumulative = (await storage.get(
+		`stellar:channel:cumulative:${channel}`,
+	)) as { amount?: unknown } | null;
+	if (!cumulative || BigInt(String(cumulative.amount ?? 0)) === 0n) return null;
+	const state = await readState({
+		channel,
+		network: "stellar:testnet",
+		rpcUrl,
+	});
+	if (state.closeEffectiveAtLedger === null || state.withdrawn === 0n)
+		return null;
+	const closed = (await storage.get(`stellar:channel:closed:${channel}`)) as {
+		amount?: unknown;
+		txHash?: unknown;
+	} | null;
+	if (
+		closed &&
+		typeof closed.txHash === "string" &&
+		/^[0-9a-f]{64}$/.test(closed.txHash)
+	)
+		return {
+			ref: closed.txHash,
+			amount: BigInt(String(closed.amount ?? state.withdrawn)),
+			ledger: state.closeEffectiveAtLedger,
+		};
+	const latest = await client.getLatestLedger();
+	if (state.closeEffectiveAtLedger > latest.sequence) return null;
+	return scanChannelClosePayout(
+		channel,
+		state.closeEffectiveAtLedger,
+		latest.sequence + 1,
+		client,
+	);
+}
+
+function recordChannelClose(
+	ledger: Ledger,
+	channel: string,
+	ref: string,
+	amount: number,
+) {
+	store(ledger);
+	ledger.atomic(() => {
+		if (amount > 0) ledger.credit(ref, amount);
+		ledger.db
+			.prepare("INSERT OR REPLACE INTO kv VALUES(?,?)")
+			.run(`close:${channel}`, JSON.stringify(ref));
+	});
+}
+
 export async function settle(
 	ledger: Ledger,
 	channel: string,
 	envelopeSigner: string,
+	rpcUrl?: string,
+	close: typeof closeWithLatestCommitment = closeWithLatestCommitment,
+	recover: typeof recoverChannelClose = recoverChannelClose,
 ) {
 	const storage = store(ledger);
-	const ref = await closeWithLatestCommitment({
+	const ref = await close({
 		store: storage,
 		channel,
 		network: "stellar:testnet",
 		feePayer: { envelopeSigner },
+		rpcUrl,
 	});
 	if (ref) {
 		const state = (await storage.get(
 			`stellar:channel:cumulative:${channel}`,
 		)) as { amount: string };
-		ledger.credit(ref, Number(state.amount));
-		await storage.put(`close:${channel}`, ref);
+		recordChannelClose(ledger, channel, ref, Number(state.amount));
+		return ref;
 	}
-	return ref;
+	const recovered = await recover(ledger, channel, rpcUrl);
+	if (recovered) {
+		recordChannelClose(
+			ledger,
+			channel,
+			recovered.ref,
+			Number(recovered.amount),
+		);
+		return recovered.ref;
+	}
+	return null;
 }
 
 export async function channelClose(ledger: Ledger, channel: string) {

@@ -1,12 +1,26 @@
+import { once } from "node:events";
 import { channelServer } from "../../packages/channel/index.ts";
+import type { monitorChannel } from "../../packages/channel/monitor.ts";
 import { parse, XLM } from "../../packages/schemas/index.ts";
 import { config } from "../../packages/sdk/index.ts";
 import { listen, provider } from "./index.ts";
 
-export function serve(backend: string, options = config()) {
+type ServeDependencies = {
+	monitor?: typeof monitorChannel;
+	listen?: typeof listen;
+};
+
+export async function serve(
+	backend: string,
+	options = config(),
+	deps: ServeDependencies = {},
+) {
 	const { ledger, token, sim, required } = options;
 	if (sim) throw Error("Use pnpm demo for simulation");
 	if (options.channel && token !== XLM) throw Error("Channel requires XLM");
+	const closeSigner = options.channel
+		? required("ORBIT_PROVIDER_SECRET")
+		: undefined;
 	const channel = options.channel
 		? channelServer(
 				ledger,
@@ -16,21 +30,47 @@ export function serve(backend: string, options = config()) {
 				required("ORBIT_PAY_TO"),
 			)
 		: undefined;
-	return listen(
-		provider(
+	const channelId = options.channel;
+	const payTo = required("ORBIT_PAY_TO");
+	const price = parse(required("ORBIT_PER_1K"));
+	let stopMonitor: (() => void) | undefined;
+	if (channelId && closeSigner) {
+		const monitor =
+			deps.monitor ??
+			(await import("../../packages/channel/monitor.ts")).monitorChannel;
+		stopMonitor = await monitor(
 			ledger,
-			required("ORBIT_PAY_TO"),
-			token,
-			backend,
-			parse(required("ORBIT_PER_1K")),
-			undefined,
-			channel,
-			{ backendKey: options.backendKey },
-		),
-		options.port,
-	);
+			channelId,
+			closeSigner,
+			options.rpcUrl,
+			(message) => console.error(message),
+		);
+	}
+	let server: ReturnType<typeof listen>;
+	try {
+		server = (deps.listen ?? listen)(
+			provider(ledger, payTo, token, backend, price, undefined, channel, {
+				backendKey: options.backendKey,
+			}),
+			options.port,
+		);
+	} catch (error) {
+		stopMonitor?.();
+		throw error;
+	}
+	try {
+		await once(server, "listening");
+	} catch (error) {
+		stopMonitor?.();
+		throw error;
+	}
+	if (stopMonitor) server.on("close", stopMonitor);
+	return server;
 }
 if (import.meta.main) {
 	const options = config();
-	serve(options.required("ORBIT_BACKEND"), options);
+	serve(options.required("ORBIT_BACKEND"), options).catch((error) => {
+		console.error(error instanceof Error ? error.message : error);
+		process.exitCode = 1;
+	});
 }

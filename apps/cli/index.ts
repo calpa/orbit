@@ -1,11 +1,21 @@
 #!/usr/bin/env -S node --import tsx
-import { once } from "node:events";
 import { parseArgs } from "node:util";
 import { inspect } from "../../packages/rails/index.ts";
 import { parse } from "../../packages/schemas/index.ts";
-import { channels, reconcile } from "../../packages/sdk/audit.ts";
+import {
+	administerChannel,
+	channels,
+	reconcile,
+} from "../../packages/sdk/audit.ts";
 import { Orbit } from "../../packages/sdk/index.ts";
 import { serve } from "../providers/start.ts";
+
+export function channelAdminCommand(command: string) {
+	if (command === "close-start") return "close_start" as const;
+	if (command === "reclaim") return "refund" as const;
+	throw Error(`Unknown channel administration command ${command}`);
+}
+
 export async function cli(args: string[], orbit = new Orbit()) {
 	const {
 		positionals: [cmd, argument, jobId],
@@ -26,13 +36,23 @@ export async function cli(args: string[], orbit = new Orbit()) {
 	switch (cmd) {
 		case "channels":
 			return channels(orbit.options);
+		case "close-start":
+		case "reclaim": {
+			if (orbit.options.sim) throw Error("Requires a live Testnet channel");
+			return administerChannel(
+				ledger,
+				orbit.options.client,
+				argument ?? orbit.options.required("ORBIT_CHANNEL"),
+				channelAdminCommand(cmd),
+				orbit.options.required("ORBIT_SECRET_KEY"),
+			);
+		}
 		case "reconcile":
 			return reconcile(orbit.options);
 		case "serve": {
 			if (!flags.backend)
 				throw Error("Use channels, reconcile, serve --backend URL");
-			const server = serve(flags.backend, orbit.options);
-			await once(server, "listening");
+			await serve(flags.backend, orbit.options);
 			return { listening: orbit.options.port };
 		}
 		case "inspect":
@@ -66,7 +86,7 @@ export async function cli(args: string[], orbit = new Orbit()) {
 			return ledger.stats();
 	}
 	throw Error(
-		"Use channels, reconcile, serve --backend URL, inspect URL, pay URL --max-cost N, infer [--task TEXT] --budget N, run --task TEXT --budget N, job show ID, receipt ID, settle ID, release ID [--force] or stats",
+		"Use channels, close-start [CHANNEL], reclaim [CHANNEL], reconcile, serve --backend URL, inspect URL, pay URL --max-cost N, infer [--task TEXT] --budget N, run --task TEXT --budget N, job show ID, receipt ID, settle ID, release ID [--force] or stats",
 	);
 }
 if (import.meta.main)

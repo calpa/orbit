@@ -1,16 +1,37 @@
-# Two-terminal walkthrough (2 minutes 40 seconds)
+# Two-terminal walkthrough (3 minutes)
 
-Before recording, install dependencies including Rust for verification and start a streaming model in the background. Use a fresh funded Testnet XLM channel, matching environment settings in both terminals and one persistent ledger for this local walkthrough. Use a one-stroop chunk price. Keep keys, shell history and environment output off screen. Have the [Testnet explorer](https://stellar.expert/explorer/testnet) ready.
+## Preparation before recording
 
-| Time | Show | Say |
-|---|---|---|
-| 0:00–0:20 | Terminal A, `pnpm orbit channels` | “An agent has a funded channel. The deposit is its capacity. We’ll give this job a smaller limit of four stroops.” |
-| 0:20–0:40 | A, `pnpm orbit serve --backend http://127.0.0.1:8080/v1` | “This local provider gates one live model stream with Stellar payment vouchers.” |
-| 0:40–1:15 | Terminal B, `pnpm orbit infer --task "Count to ten" --budget 0.0000004` | “Watch the text stop. Each chunk costs one stroop. Compare the number of chunks with the model’s reported completion tokens. The provider can redeem the latest cumulative voucher.” |
-| 1:15–1:40 | B, `pnpm orbit stats`. A, stop the provider with Ctrl-C and run `pnpm close` | “The buyer reserved each payment before signing. Now the provider closes the channel once.” |
-| 1:40–2:10 | B, `pnpm orbit channels` and `pnpm orbit reconcile`. Open the printed close hash in the explorer. | “Check the withdrawal, remaining balance and any mismatches. A pending voucher is an obligation until settlement.” |
-| 2:10–2:40 | A, show the USDC and review-timeout rows in the build log. B, `pnpm verify` | “The same CLI can pay a scripted API through x402 and hire a scripted specialist through escrow. These recorded transactions use Testnet funds. Anyone can check them without signing keys.” |
+Use a fresh funded Testnet XLM channel with about a 100-stroop deposit and a short refund waiting period. The channel must not already be closing. Export the documented environment in both terminals from a file outside the checkout; keep keys, shell history and environment output off screen. Use one persistent ledger for this local two-process walkthrough, a one-stroop chunk price and the native XLM asset. Both terminals start at the repository root.
 
-For an optional recovery shot, use the Testnet x402 ledger in Terminal B. Run `pnpm orbit settle LINE_ID` twice on an API receipt and show `pnpm orbit stats`. Explain that a confirmed receipt cannot increase spending twice. A missing transfer remains pending. Use an actual API line, since channel vouchers settle through the aggregate close.
+Start the real local model server before recording and wait until it answers requests:
 
-If RPC is slow, show the pending state and cut to verified output after confirmation. Never present a cached run as live. Stop the model after recording.
+```sh
+mlx_lm.server --model Qwen/Qwen3-0.6B --chat-template-args '{"enable_thinking":false}'
+```
+
+Have the [Testnet explorer](https://stellar.expert/explorer/testnet) ready in a browser. Confirm with `pnpm orbit channels` that the new channel is funded and has no deadline. Do not record a reused closed channel. If a command fails, show the failure or restart with a fresh channel; never present a cached run as live.
+
+## Shot list
+
+| Final video time | Terminal and exact action | Judging question | Say |
+|---|---|---|---|
+| 0:00–0:15 | Terminal B: `pnpm orbit channels` | Working product | “This is a funded Testnet channel. Its deposit is capacity, while this job will have a smaller four-stroop limit.” |
+| 0:15–0:30 | Terminal A: `pnpm orbit serve --backend http://127.0.0.1:8080/v1`; leave it running | Working product | “The provider gates a real local model stream with Stellar MPP vouchers. The serving process also watches for buyer close-start events.” |
+| 0:30–1:10 | Terminal B: `pnpm orbit infer --task "Count to ten" --budget 0.0000004`; show the stream and job summary | Innovation | “One generation stream is metered as it arrives. Each nonempty chunk creates a new cumulative voucher; these vouchers are not separate on-chain payments. Compare chunks with completion tokens.” |
+| 1:10–1:25 | Terminal B: `pnpm orbit stats`, then `pnpm orbit channels` | Market fit | “The operator can see spend, pending obligations and remaining channel capacity. The budget and receipts are local controls; settlement evidence is public.” |
+| 1:25–1:45 | Terminal B: `pnpm orbit close-start`; keep Terminal A serving and wait for the watcher’s confirmed-close message | Innovation | “Now the buyer starts the dispute path. Because the provider is still serving, its watcher should submit the latest cumulative voucher before the buyer can reclaim the deposit.” |
+| 1:45–2:10 | Terminal B: `pnpm orbit channels`, then `pnpm orbit reconcile`; open the watcher’s printed close hash in the explorer | Working product | “The close is the aggregate settlement. We check the withdrawal, returned balance and local receipts against Testnet instead of trusting the database.” |
+| 2:10–2:35 | Terminal B: `pnpm verify`; use a visible jump cut over the test execution, then show the final verification lines from this same run | Code quality | “Without signing keys, the verifier runs local checks and compares every documented hash with exact chain transfer events.” |
+| 2:35–3:00 | Show the README “Evidence and limitations” table and the channel-administration rows in `docs/progress.md` | Working product and market fit | “The same log separates live Testnet evidence from simulation. The watcher runs only while this provider process runs; there is no hosted watcher, registry, independent specialist deployment or Mainnet claim.” |
+
+After recording, stop Terminal A with Ctrl-C and stop the MLX server. Do not run manual `pnpm close` in this recording because the point is automatic recipient settlement after buyer close-start.
+
+## Editing rules
+
+- Keep the final video at or below three minutes.
+- Jump cuts may remove waiting time inside a single recorded command, including `pnpm verify`, but do not splice output from another run into that command.
+- Do not obscure transaction hashes, job IDs, chunk counts or the final verification count when they are the evidence being discussed.
+- Do not show secrets or the environment file path. If a secret appears, discard the take.
+- Do not claim that individual chunks are on-chain transactions. Only the channel open, close-start, close and refund operations have transaction hashes.
+- If the real model cannot start, do not substitute the scripted SSE backend without saying so on screen; scripted output proves payment timing, not model quality.

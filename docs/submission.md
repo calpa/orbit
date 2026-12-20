@@ -1,0 +1,79 @@
+# Orbit — DoraHacks submission text
+
+## What it is
+
+We built Orbit as open-source economic infrastructure for autonomous TypeScript agents on Stellar. An operator gives an agent a task and a spending limit. Orbit reserves money before each purchase, pays for inference and API calls through x402, streams model output through Stellar MPP payment-channel vouchers, hires a specialist through a Soroban escrow contract, and writes local receipts that can be reconciled against public chain evidence.
+
+Orbit is not a hosted payment service. It is a CLI and SDK that operators run themselves. The buyer controls caps and receipts; the provider controls its own service endpoint. Every real payment in the recorded evidence is on Stellar Testnet.
+
+## Who it is for
+
+Orbit is for TypeScript agent developers who need three things today:
+
+1. a hard local spending limit for an agent task;
+2. task-level cost attribution across model tokens, paid APIs and specialist work; and
+3. settlement evidence that a third party can check without trusting the agent’s database.
+
+The keyless demo is suitable for any evaluator. The live path is still expert-level: it requires Testnet keys, channel deployment, environment configuration and a local OpenAI-compatible model server.
+
+## How to run it
+
+Use Node 24, Corepack, Git and stable Rust for verification. After cloning the repository, the documented evaluation path is:
+
+```sh
+corepack enable
+pnpm install --frozen-lockfile
+pnpm demo
+```
+
+The demo needs no keys, no model and no network after installation. It is fully simulated and spends three one-unit lines. The README then documents:
+
+```sh
+pnpm demo stats
+pnpm demo job show JOB_ID
+pnpm demo receipt LINE_ID
+pnpm demo infer --task "Hello" --budget 0.0000002
+pnpm verify
+```
+
+`pnpm verify` uses network access to Stellar Testnet RPC but no signing keys. It typechecks and lints the workspace, runs the tests, then compares every hash in the build log with the exact transfer events expected in `scripts/transfers.ts`.
+
+In our clean-archive rehearsal, `corepack enable` took 0.070 seconds, installation took 1.591 seconds while reusing the local pnpm store, `pnpm demo` took 2.266 seconds and `pnpm verify` took 126.114 seconds. The installation timing is not a cold-network download measurement.
+
+## What is verified on Testnet
+
+Current verification passes TypeScript, Biome, 64 Vitest tests and the locked Rust escrow lifecycle test. The independent Testnet verifier reports 61 successful transactions plus one expected failure, with 54 of 54 expected transfers matched.
+
+Representative public evidence:
+
+| Claim | Testnet evidence |
+|---|---|
+| Current Soroban escrow contract | `CDJXXCUOSKDMA24B6BWH67GOOALQOGJ3NEMR3XI3MX6ZYLXKQ7H6EWBF`, deployed in `9161dfead4ce0ae0f3067a4946e2bfcbb3300853aa7e16df921cb63961988777` |
+| XLM x402 inference payment | `2811f70d329d69836f831d7fe8f906051813be7f8dcf7b2c97f2f20bde1dd7b2` |
+| USDC x402 chat payment | `24b2c5a891a2afe6c854da9ed143f5eb7ee55c80c3db5700219bd9a67873bf45` |
+| XLM escrow accept | `f8b74f7f77be9e64728676ec6da96ae21464ed76f648d85c092c08df60ab5804` |
+| USDC review-timeout refund | `4e97b3c4105cad9714bd98d7b0f999b91772c694951f4c05e539a91bd5a3189d` |
+| Four-token MLX stream aggregate channel close | `be49991ab8bdc635cff5362a37d7ea240bb939b85a2bf753d01971b6d82dbca6` |
+| Buyer reclaim after close-start deadline | `8f83c09f59534f67b56dec16764b1277005df14476150e4f9465039b6b21b561` |
+| Automatic recipient close during buyer close-start | `789ab9744af4bf1597d7aa99a997db75c3879ffaca527c39a0e79a6f5f286541` |
+
+The four-token MLX stream used one OpenAI-compatible generation request, four reported completion tokens and four cumulative one-stroop vouchers. Only the aggregate close settled on chain. In the automatic-dispute evidence, the buyer started closing a channel while the provider was serving; the recipient watcher detected the close event at ledger 6356280 and settled the latest cumulative voucher, transferring 2 stroops to the provider and 98 stroops back to the buyer. The serving process now refuses to expose paid channel routes before its watcher is initialized. If a close lands but confirmation is lost, recovery scans channel close and withdraw events, then writes income and the close receipt idempotently. A read-only scan of this closed channel recovered the same close hash, amount and ledger from public Testnet events.
+
+## What is simulated or limited
+
+- `pnpm demo` is simulated: its model, facilitator and escrow are local test doubles.
+- The smoke-test backend, word-count API and specialist output are scripted. The specialist is not an independent marketplace participant.
+- Real model quality was tested with MLX and Qwen/Qwen3-0.6B. The channel-dispute monitor test used a scripted SSE backend to make timing deterministic; it proves payment handling and settlement timing, not model quality.
+- Service discovery inspects a supplied URL. There is no registry.
+- The recipient watcher runs only inside a live `pnpm orbit serve` process. There is no hosted watcher or independent specialist deployment.
+- There is no Mainnet deployment, production custody model, distributed identity separation, encrypted prompt handling, service-quality proof or security audit. The upstream one-way channel is explicitly unaudited.
+- Historical evidence depends on Testnet RPC retention. Close recovery without a stored confirmed hash also depends on event retention and local cumulative voucher state. Testnet resets can invalidate old transactions and channel configuration.
+- Hosted GitHub Actions has been blocked by the account billing or spending limit, so verification results are local unless explicitly labelled otherwise.
+
+## Built with
+
+Orbit uses Node 24, TypeScript, pnpm workspaces, SQLite, Stellar Testnet, `@x402/stellar`, the public Coinbase x402 facilitator, a pinned `@stellar/mpp` channel build, the upstream one-way channel contract and a Rust Soroban escrow contract. Model serving uses an OpenAI-compatible streaming endpoint; MLX was the tested real backend.
+
+## What is next
+
+We would first rerun hosted CI when the repository account allows it. After that, the important product work is an independent specialist process, a service registry, a hosted or operator-managed watcher outside the serving process, broader model-backend compatibility tests, security review and a careful decision about whether any Mainnet deployment is appropriate. We are not claiming those items as complete in this submission.
