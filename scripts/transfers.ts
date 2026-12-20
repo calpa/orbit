@@ -12,6 +12,8 @@ const previousEscrow =
 	"CCPLJ23JT4F4AUX4KEHGJLBU54XOB6PQUG5SB727EGYKTLWZFVEYFJ54";
 const scriptedChannel =
 	"CDVQD5PFR35HDXZJLUVBHXGY4HXGRSGCUWJ5EML5BFKROFTCIMEFCPKX";
+const walkthroughChannel =
+	"CAI2QVN3TGFDTLUQFPRHGMQLIZDMIBXKQJGWWWWN6SPWNKJD67QMBAYJ";
 const upstreamProvider =
 	"GADGK65BW6DYXWGTTRTYPRE3ARVRLNX24DIXRJ7UQ473GIPLCMX6C6VF";
 const buyer = "GAN7A7TQTENHW45T6LS7565OHNXQV24WVRV3OMFDM4NMN4Y5DLRADEI6";
@@ -168,5 +170,12 @@ export const expected: Record<string, Transfer[]> = {
 	],
 	"088978d25fbc84e4ae897c872a668429784f9745704d39ad22a74ecfe046e1e6": [
 		[buyer, provider, XLM, 1n],
+	],
+	"5ac1292d22c7ff48361f919cb611193945e1d830c2928239b08f1cdc92f02660": [
+		[buyer, walkthroughChannel, XLM, 100n],
+	],
+	a9bc5f296b2bcb444c382070d41e8f46e7d33c8a5e91a590e5f0698e748395b2: [
+		[walkthroughChannel, provider, XLM, 4n],
+		[walkthroughChannel, buyer, XLM, 96n],
 	],
 };

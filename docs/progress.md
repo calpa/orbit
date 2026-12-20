@@ -223,3 +223,16 @@ All 17 recovery tests passed, including a three-page fake RPC with the same node
 An unlocated pending draft now reports only "draft not yet located". The fake RPC test confirmed zero transaction lookups and zero history scans during reconciliation.
 
 Local `pnpm verify` passed TypeScript, Biome, 34 Vitest tests and the Rust lifecycle matrix. Testnet RPC verified 53 successful transactions and one expected failure, with 46 of 46 transfers matched. No contract change or redeployment. Next check hosted CI availability.
+
+## Two-terminal walkthrough recording
+
+Recorded the README walkthrough with two terminals on 2026-12-19 from 18:52 to 18:55 HKT: a new funded Testnet XLM channel, a separate ledger and a local `mlx_lm.server` serving Qwen/Qwen3-0.6B behind `pnpm orbit serve --backend http://127.0.0.1:8080/v1`. The provider terminal ran `serve` and `pnpm close`. The buyer terminal ran `infer`, `stats`, `channels`, `reconcile` and `pnpm verify`. Every payment was real Testnet XLM.
+
+| Operation | Transaction |
+|---|---|
+| Channel open, 100 stroop deposit | 5ac1292d22c7ff48361f919cb611193945e1d830c2928239b08f1cdc92f02660 |
+| Channel close, cumulative voucher 4 | a9bc5f296b2bcb444c382070d41e8f46e7d33c8a5e91a590e5f0698e748395b2 |
+
+Channel CAI2QVN3TGFDTLUQFPRHGMQLIZDMIBXKQJGWWWWN6SPWNKJD67QMBAYJ opened with a 100-ledger refund waiting period. `pnpm orbit infer --task "Count to ten" --budget 0.0000004` ran job e02bbbd5-f37b-4e10-9769-d9fe01af0391 as four one-token chunks with four cumulative vouchers. Each voucher reserved and spent one stroop, so chunks=4, completionTokens=4 and cap=4 stroops. `pnpm orbit stats` showed spend 4 and pending 0. The provider then closed the channel once at ledger 6330798. `pnpm orbit channels` showed balance 0 and withdrawn 4, and `pnpm orbit reconcile` checked five entries, the four vouchers and the close, with no mismatches.
+
+RPC events checked after the recording show the open moving 100 stroops from the buyer to the channel, and the close moving 4 stroops to the provider and 96 back to the buyer. `pnpm verify` in the recording passed with 53 successful transactions and 46 of 46 transfers matched, before these two were added to the evidence table. In the video the keystrokes were typed by a script at human pace; every command and its output came from that live session.
