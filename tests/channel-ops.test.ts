@@ -751,6 +751,30 @@ test("channel monitor retries initial state reads and handles a close after reco
 	expect(close).toHaveBeenCalledTimes(1);
 });
 
+test("channel monitor rejects when every initial state read fails", async () => {
+	let reads = 0;
+	const state = (async () => {
+		reads++;
+		throw Error("RPC unavailable");
+	}) as unknown as MonitorDependencies["state"];
+	const watch = vi.fn() as unknown as MonitorDependencies["watch"];
+	const close = vi.fn(
+		async () => null,
+	) as unknown as MonitorDependencies["close"];
+	await expect(
+		monitorChannel(ledger(), "channel", "secret", undefined, () => {}, {
+			state,
+			watch,
+			close,
+			retryMs: 1,
+			sleep: async () => {},
+		}),
+	).rejects.toThrow(/RPC unavailable/);
+	expect(reads).toBe(MONITOR_ATTEMPTS);
+	expect(watch).not.toHaveBeenCalled();
+	expect(close).not.toHaveBeenCalled();
+});
+
 test("channel administration rejects a non-pending broadcast status", async () => {
 	const signer = Keypair.random();
 	const channel = StrKey.encodeContract(Buffer.alloc(32, 9));
@@ -1025,6 +1049,45 @@ test("serve stops its monitor when the listener fails during startup", async () 
 	await expect(
 		serve("http://localhost/v1", options, { monitor, listen }),
 	).rejects.toThrow(/EADDRINUSE/);
+	expect(stop).toHaveBeenCalledTimes(1);
+});
+
+test("serve stops its monitor when listener construction throws", async () => {
+	const stop = vi.fn();
+	const monitor = (async () => stop) as unknown as NonNullable<
+		NonNullable<Parameters<typeof serve>[2]>["monitor"]
+	>;
+	const listen = vi.fn(() => {
+		throw Error("listener construction failed");
+	}) as unknown as NonNullable<
+		NonNullable<Parameters<typeof serve>[2]>["listen"]
+	>;
+	const channel = StrKey.encodeContract(Buffer.alloc(32, 15));
+	const values = Object.fromEntries([
+		["ORBIT_CHANNEL", channel],
+		["ORBIT_PAY_TO", Keypair.random().publicKey()],
+		["ORBIT_PER_1K", "0.0001"],
+		["ORBIT_COMMITMENT_PUBLIC", Keypair.random().publicKey()],
+		["ORBIT_MPP_SECRET", Keypair.random().secret()],
+		["ORBIT_PROVIDER_SECRET", Keypair.random().secret()],
+	]);
+	const options = {
+		ledger: ledger(),
+		token: XLM,
+		sim: false,
+		required(name: string) {
+			const value = values[name];
+			if (!value) throw Error(`Set ${name}`);
+			return value;
+		},
+		channel,
+		port: 0,
+		backendKey: undefined,
+		rpcUrl: undefined,
+	} as unknown as Parameters<typeof serve>[1];
+	await expect(
+		serve("http://localhost/v1", options, { monitor, listen }),
+	).rejects.toThrow(/listener construction failed/);
 	expect(stop).toHaveBeenCalledTimes(1);
 });
 
