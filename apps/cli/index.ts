@@ -8,6 +8,7 @@ import {
 	reconcile,
 } from "../../packages/sdk/audit.ts";
 import { Orbit } from "../../packages/sdk/index.ts";
+import { entrypoint } from "../../packages/setup/index.ts";
 import { serve } from "../providers/start.ts";
 
 export function channelAdminCommand(command: string) {
@@ -89,7 +90,7 @@ export async function cli(args: string[], orbit = new Orbit()) {
 		"Use channels, close-start [CHANNEL], reclaim [CHANNEL], reconcile, serve --backend URL, inspect URL, pay URL --max-cost N, infer [--task TEXT] --budget N, run --task TEXT --budget N, job show ID, receipt ID, settle ID, release ID [--force] or stats",
 	);
 }
-if (import.meta.main)
+if (entrypoint(import.meta.url))
 	cli(process.argv.slice(2))
 		.then((x) => console.log(JSON.stringify(x, null, 2)))
 		.catch((e) => {

@@ -12,9 +12,21 @@ import {
 	server,
 	verify,
 } from "../rails/escrow.ts";
-import { decode, encode, inspect, sign } from "../rails/index.ts";
+import {
+	decode,
+	encode,
+	inspect,
+	PROVIDER_BUDGET_MS,
+	sign,
+} from "../rails/index.ts";
 import { draft, locate } from "../rails/recovery.ts";
 import { asset, hash, parse, USDC, units, XLM } from "../schemas/index.ts";
+
+// A paid fetch must outlast the provider: twice the budget the quote declares
+// plus the facilitator and backend deadlines, with headroom for the transport.
+function paidDeadline(maxTimeoutSeconds: number) {
+	return 2 * maxTimeoutSeconds * 1000 + PROVIDER_BUDGET_MS + 60000;
+}
 export function config(source: NodeJS.ProcessEnv = process.env) {
 	const environment = { ...source };
 	function required(name: string) {
@@ -40,8 +52,8 @@ export function config(source: NodeJS.ProcessEnv = process.env) {
 		token,
 		sim,
 		required,
-		client: server(environment.ORBIT_RPC_URL),
-		rpcUrl: environment.ORBIT_RPC_URL,
+		client: server(environment.ORBIT_RPC_URL || undefined),
+		rpcUrl: environment.ORBIT_RPC_URL || undefined,
 		channel: environment.ORBIT_CHANNEL,
 		port: Number(environment.PORT ?? 4020),
 		backendKey: environment.ORBIT_BACKEND_KEY,
@@ -56,6 +68,14 @@ export function config(source: NodeJS.ProcessEnv = process.env) {
 				: undefined),
 		base: environment.ORBIT_URL ?? "http://127.0.0.1:4020",
 	};
+}
+// JSON from a fully read body; null when the body is not JSON.
+function parseJson(text: string) {
+	try {
+		return JSON.parse(text);
+	} catch {
+		return null;
+	}
 }
 export class Orbit {
 	constructor(readonly options = config()) {}
@@ -96,27 +116,31 @@ export class Orbit {
 			ledger.abandon(id, undefined);
 			throw error;
 		}
-		let response: Response, ref: string;
-		try {
-			response = await fetch(url, {
-				...init,
-				redirect: "error",
-				headers: { ...init.headers, "payment-signature": encode(payload) },
-			});
-			const header = response.headers.get("payment-response");
-			if (!header) throw Error("Missing payment-response");
-			const receipt = decode(header);
-			if (receipt.success !== true || receipt.network !== terms.network)
-				throw Error("Unconfirmed payment-response");
-			ref = sim
-				? `simulated:${z.string().parse(receipt.transaction)}`
-				: hash.parse(receipt.transaction);
-			if (sim) ledger.record(id, ref);
-			else
-				ledger.db
-					.prepare("UPDATE submissions SET hint=? WHERE line=?")
-					.run(ref, id);
-		} catch {
+		let response: Response | undefined, ref: string | undefined;
+		for (let attempt = 0; attempt < 2 && !response; attempt++) {
+			try {
+				const candidate = await fetch(url, {
+					...init,
+					redirect: "error",
+					signal:
+						init.signal ??
+						AbortSignal.timeout(paidDeadline(terms.maxTimeoutSeconds)),
+					headers: { ...init.headers, "payment-signature": encode(payload) },
+				});
+				const header = candidate.headers.get("payment-response");
+				if (!header) throw Error("Missing payment-response");
+				const receipt = decode(header);
+				if (receipt.success !== true || receipt.network !== terms.network)
+					throw Error("Unconfirmed payment-response");
+				ref = sim
+					? `simulated:${z.string().parse(receipt.transaction)}`
+					: hash.parse(receipt.transaction);
+				response = candidate;
+			} catch {
+				if (sim) break;
+			}
+		}
+		if (!response || !ref) {
 			if (sim) {
 				ledger.abandon(id, undefined);
 				throw Error(`Invalid simulated payment-response for ${id}`);
@@ -125,7 +149,27 @@ export class Orbit {
 				`Missing or invalid payment-response or lost connection. Run orbit settle ${id} or orbit release ${id} after expiry.`,
 			);
 		}
-		const output = await response.json().catch(() => null);
+		if (!sim)
+			ledger.db
+				.prepare("UPDATE submissions SET hint=? WHERE line=?")
+				.run(ref, id);
+		// The receipt is accepted, so the purchase is paid and is not retried. A
+		// body that cannot be read is a charge without its output: an error, never
+		// a finished job with a null output. The reservation stays recoverable.
+		let text: string;
+		try {
+			text = await response.text();
+		} catch {
+			if (sim) {
+				// Simulated receipts cannot be settled, so release the line.
+				ledger.abandon(id, undefined);
+				throw Error(`Simulated paid response for ${id} could not be read.`);
+			}
+			throw Error(
+				`Paid response for ${id} could not be read, so its output is unavailable. Run orbit settle ${id} to confirm the payment.`,
+			);
+		}
+		const output = parseJson(text);
 		const tokens = z
 			.int()
 			.nonnegative()

@@ -4,6 +4,7 @@ import { demo } from "../apps/cli/demo.ts";
 import { Ledger } from "../packages/core/index.ts";
 import { encode, paywall } from "../packages/rails/index.ts";
 import { parse, quote, XLM } from "../packages/schemas/index.ts";
+import { config } from "../packages/sdk/index.ts";
 
 afterEach(() => vi.unstubAllEnvs());
 const make = () =>
@@ -12,6 +13,17 @@ const make = () =>
 		{ transaction: 5, daily: 8, providers: ["p"], stop: false },
 		XLM,
 	);
+test("a blank RPC setting falls back to the default Testnet endpoint", () => {
+	const blank = config({ ORBIT_RPC_URL: "" });
+	expect(blank.rpcUrl).toBeUndefined();
+	expect(blank.client.serverURL.href).toBe(
+		"https://soroban-testnet.stellar.org/",
+	);
+	const custom = config({ ORBIT_RPC_URL: "https://custom-rpc.example" });
+	expect(custom.rpcUrl).toBe("https://custom-rpc.example");
+	expect(custom.client.serverURL.href).toBe("https://custom-rpc.example/");
+});
+
 test("money is exact", () => {
 	expect(parse("1.0000001")).toBe(10000001);
 	for (const s of ["0", "0.00000001", "1e7", "-1", "9007199254740992"])
@@ -198,4 +210,58 @@ test("quotes require checksummed accounts or contracts and exact Testnet units",
 	]) {
 		expect(quote.safeParse({ ...valid, ...patch }).success).toBe(false);
 	}
+});
+
+test("the keyless demo has a guided human-readable settlement summary", async () => {
+	const { formatSimulatedJob } = await import("../apps/cli/demo.ts");
+	const text = formatSimulatedJob({
+		id: "job",
+		task: "Review this brief",
+		cap: 3,
+		lines: [
+			{
+				id: "line",
+				kind: "inference",
+				reserved: 1,
+				actual: 1,
+				tokens: 1,
+				refs: ["simulated:proof"],
+			},
+		],
+	});
+	expect(text).toContain("simulated; no keys");
+	expect(text).toContain("reserved 1, spent 1");
+	expect(text).toContain("not transaction hashes");
+	expect(text).toContain("pnpm demo job show job");
+});
+
+test("demo job inspection and explicit JSON preserve the full saved result", async () => {
+	const { printableDemoResult } = await import("../apps/cli/demo.ts");
+	const job = {
+		id: "job",
+		task: "Review this brief",
+		cap: 3,
+		output: { answer: "saved specialist output" },
+		lines: [
+			{
+				id: "line",
+				kind: "inference",
+				reserved: 1,
+				actual: 1,
+				tokens: 1,
+				refs: ["simulated:proof"],
+			},
+		],
+	};
+	for (const args of [
+		["job", "show", "job"],
+		["run", "--json"],
+	]) {
+		const text = printableDemoResult(args, job);
+		expect(text).toContain("saved specialist output");
+		expect(text).not.toContain("Next inspection commands");
+	}
+	expect(printableDemoResult(["run"], job)).toContain(
+		"Next inspection commands",
+	);
 });

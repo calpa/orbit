@@ -14,6 +14,10 @@ export async function sign(terms: Quote, key: string) {
 	);
 	return { ...(await client.createPaymentPayload(2, terms)), accepted: terms };
 }
+export const RELAY_TIMEOUT_MS = 90000;
+export const BACKEND_TIMEOUT_MS = 60000;
+// What a provider may spend in sequence before the buyer sees a paid response.
+export const PROVIDER_BUDGET_MS = 2 * RELAY_TIMEOUT_MS + BACKEND_TIMEOUT_MS;
 export async function facilitate(
 	op: string,
 	paymentPayload: unknown,
@@ -27,7 +31,7 @@ export async function facilitate(
 			paymentRequirements,
 			paymentPayload,
 		}),
-		signal: AbortSignal.timeout(90000),
+		signal: AbortSignal.timeout(RELAY_TIMEOUT_MS),
 	});
 	if (!response.ok) throw Error("Facilitator unavailable");
 	return (await response.json()) as Record<string, unknown>;
@@ -78,7 +82,11 @@ export async function paywall(
 	return response;
 }
 export async function inspect(url: string, init: RequestInit) {
-	const response = await fetch(url, { ...init, redirect: "error" });
+	const response = await fetch(url, {
+		...init,
+		redirect: "error",
+		signal: init.signal ?? AbortSignal.timeout(30000),
+	});
 	if (response.status !== 402) throw Error("Expected a payment challenge");
 	const challenge = decode(response.headers.get("payment-required"));
 	if (challenge.x402Version !== 2) throw Error("Expected x402 v2");

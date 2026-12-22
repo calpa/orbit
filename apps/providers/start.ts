@@ -3,6 +3,7 @@ import { channelServer } from "../../packages/channel/index.ts";
 import type { monitorChannel } from "../../packages/channel/monitor.ts";
 import { parse, XLM } from "../../packages/schemas/index.ts";
 import { config } from "../../packages/sdk/index.ts";
+import { entrypoint } from "../../packages/setup/index.ts";
 import { listen, provider } from "./index.ts";
 
 type ServeDependencies = {
@@ -67,7 +68,7 @@ export async function serve(
 	if (stopMonitor) server.on("close", stopMonitor);
 	return server;
 }
-if (import.meta.main) {
+if (entrypoint(import.meta.url)) {
 	const options = config();
 	serve(options.required("ORBIT_BACKEND"), options).catch((error) => {
 		console.error(error instanceof Error ? error.message : error);

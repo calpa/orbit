@@ -18,6 +18,8 @@ const reclaimChannel =
 	"CAA743WRLMJ33B3SIS3SLX4R4XTWEJEF6PKW3QOWSTED47Q4KELJ6B4Y";
 const watchedChannel =
 	"CB5HRYGLYXQE26K4SUL4CKJXCCWH3RNREDEPRA2VVPN24H2PXLV5POT3";
+const guidedChannel =
+	"CAJIGUHLLG7LEQAGEO6JOR54Z3BJCA7HCAIHIMQCEQQWK632GRQE6VY6";
 const upstreamProvider =
 	"GADGK65BW6DYXWGTTRTYPRE3ARVRLNX24DIXRJ7UQ473GIPLCMX6C6VF";
 const buyer = "GAN7A7TQTENHW45T6LS7565OHNXQV24WVRV3OMFDM4NMN4Y5DLRADEI6";
@@ -31,6 +33,9 @@ const submissionBuyer =
 	"GA62R272GPRDTF532CC2VIC2QUV6FVNIU3FBZWXHZO2KJ36WT7GXUAYU";
 const submissionProvider =
 	"GCRI2AMCPKZF5VX5QI4FRKCBEQAETTRS25MDWE7NJGMLO54EBFNGXPDB";
+const guidedBuyer = "GAG5XKO2FU4YHE5M66UIB5EC2YGAUIIACTNOYCZZB2KZSIJ77VYG6T4P";
+const guidedProvider =
+	"GCYK3QA5E6QWEAUUCESMDXGLWZZ2EO7PQA7QZEGPTVNPGQRDYYZSGQM2";
 const pool = "LBGND5W67ORDP3WLYX7P4JM7RHV4JNPN2SIRNPVVKNWEANH4JDLD7Q7I";
 // Public Testnet evidence in log order. Empty arrays explicitly require no transfers.
 export type Transfer = readonly [
@@ -200,5 +205,25 @@ export const expected: Record<string, Transfer[]> = {
 	"789ab9744af4bf1597d7aa99a997db75c3879ffaca527c39a0e79a6f5f286541": [
 		[watchedChannel, submissionProvider, XLM, 2n],
 		[watchedChannel, submissionBuyer, XLM, 98n],
+	],
+	"3e391367338a435af7c75080940eeda011ad216dbd491899af30bc8dab1b9154": [
+		[guidedBuyer, guidedChannel, XLM, 100n],
+	],
+	d153a2c8e248cfe61810d337c88b43d3e4d235c5cefff15b11465cb3aaee6e0e: [
+		[guidedBuyer, guidedProvider, XLM, 1n],
+	],
+	"0d83df7307882b24e3453f49367a26dc5f87fe8f45e88dc379a0167a59d8867b": [
+		[guidedBuyer, guidedProvider, XLM, 1n],
+	],
+	"783fe5f5a5f26f02dfaed1921d27be84e68f8c089edaee7c9420fc5503fed4e8": [
+		[guidedBuyer, escrow, XLM, 1n],
+	],
+	"1d2f2e506028f4cb571e2ea355db12b565f4a4e84ac04bbeb3f58a62242e19d6": [],
+	"95077ea16b2391e895294c26a02f5a794ad665560883dbdab00f3e5e02e9605f": [
+		[escrow, guidedProvider, XLM, 1n],
+	],
+	"58269582e70bef7ba8a912d76a2cd2adcbfaacc23ee0ece30c2f341ef67773d9": [
+		[guidedChannel, guidedProvider, XLM, 4n],
+		[guidedChannel, guidedBuyer, XLM, 96n],
 	],
 };

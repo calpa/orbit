@@ -5,6 +5,7 @@ import { listen, provider } from "../apps/providers/index.ts";
 import { events } from "../packages/channel/stream.ts";
 import { XLM } from "../packages/schemas/index.ts";
 import { Orbit } from "../packages/sdk/index.ts";
+import { scriptedBackend } from "../scripts/demo-testnet.ts";
 
 // Simulate only MPP authorization and the model, retaining HTTP streaming and ledger writes.
 vi.mock("../packages/channel/index.ts", () => ({
@@ -104,4 +105,78 @@ test("an overproducing backend cannot trigger a claim beyond the paid cap", asyn
 	expect(await streams.claim(crypto.randomUUID())).toMatchObject({
 		status: 409,
 	});
+});
+
+test("the guided stream completes normally with a one-token budget", async () => {
+	sequence = 0;
+	for (const [k, v] of Object.entries({
+		ORBIT_DB: ":memory:",
+		ORBIT_ASSET: XLM,
+		ORBIT_CHANNEL: "channel",
+		ORBIT_PROVIDERS: "channel",
+		ORBIT_CHUNK_PRICE: "0.0000001",
+		ORBIT_COMMITMENT_SECRET: crypto.randomUUID(),
+		ORBIT_SIMULATE: "0",
+	}))
+		vi.stubEnv(k, v);
+	const orbit = new Orbit();
+	const backend = scriptedBackend();
+	await once(backend, "listening");
+	const gate = vi.fn(
+		async (_req: Request, amount: number, run: () => Promise<Response>) => {
+			expect(amount).toBe(1);
+			return run();
+		},
+	);
+	const server = listen(
+		provider(
+			orbit.options.ledger,
+			"p",
+			XLM,
+			url(backend),
+			1000,
+			undefined,
+			gate,
+		),
+	);
+	await once(server, "listening");
+	try {
+		orbit.options.base = url(server);
+		const emit = vi.fn();
+		await expect(orbit.infer("task", 1, emit)).resolves.toMatchObject({
+			chunks: 1,
+			completionTokens: 1,
+			lines: [{ actual: 1 }],
+		});
+		expect(emit.mock.calls).toEqual([["Streaming"]]);
+		expect(gate).toHaveBeenCalledTimes(1);
+		expect(orbit.options.ledger.stats()).toMatchObject({
+			spend: 1,
+			pending: 0,
+		});
+	} finally {
+		server.close();
+		backend.close();
+	}
+});
+
+test("the guided scripted backend honors a one-token stream cap", async () => {
+	const backend = scriptedBackend();
+	await once(backend, "listening");
+	try {
+		const response = await fetch(`${url(backend)}/chat/completions`, {
+			method: "POST",
+			headers: { "content-type": "application/json" },
+			body: JSON.stringify({
+				messages: [{ content: "Count" }],
+				max_tokens: 1,
+				stream: true,
+			}),
+		});
+		const text = await response.text();
+		expect(text.match(/"content"/g)).toHaveLength(1);
+		expect(text).toContain('"completion_tokens":1');
+	} finally {
+		backend.close();
+	}
 });

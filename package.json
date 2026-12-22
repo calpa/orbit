@@ -6,6 +6,8 @@
 	"scripts": {
 		"orbit": "tsx apps/cli/index.ts",
 		"demo": "tsx apps/cli/demo.ts",
+		"setup:testnet": "tsx scripts/setup-testnet.ts",
+		"demo:testnet": "tsx scripts/demo-testnet.ts",
 		"test": "vitest run",
 		"check": "tsc --noEmit",
 		"provider": "tsx apps/providers/start.ts",

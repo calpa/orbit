@@ -2,7 +2,7 @@
 
 ## Preparation before recording
 
-Use a fresh funded Testnet XLM channel with about a 100-stroop deposit and a short refund waiting period. The channel must not already be closing. Export the documented environment in both terminals from a file outside the checkout; keep keys, shell history and environment output off screen. Use one persistent ledger for this local two-process walkthrough, a one-stroop chunk price and the native XLM asset. Both terminals start at the repository root.
+Use a fresh funded Testnet XLM channel with about a 100-stroop deposit and a short refund waiting period. `pnpm setup:testnet` automates the keys, channel deployment and environment file; this script additionally needs a persistent ledger (`--db`) shared by both terminals and a real model server rather than the scripted backend. The channel must not already be closing. Export the documented environment in both terminals from a file outside the checkout; keep keys, shell history and environment output off screen. Use one persistent ledger for this local two-process walkthrough, a one-stroop chunk price and the native XLM asset. Both terminals start at the repository root.
 
 Start the real local model server before recording and wait until it answers requests:
 

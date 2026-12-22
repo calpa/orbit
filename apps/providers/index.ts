@@ -3,7 +3,11 @@ import { pipeline } from "node:stream/promises";
 import { z } from "zod";
 import type { channelServer } from "../../packages/channel/index.ts";
 import type { Ledger } from "../../packages/core/index.ts";
-import { facilitate, paywall } from "../../packages/rails/index.ts";
+import {
+	BACKEND_TIMEOUT_MS,
+	facilitate,
+	paywall,
+} from "../../packages/rails/index.ts";
 import { quote, units } from "../../packages/schemas/index.ts";
 import { Streams } from "./stream.ts";
 export function provider(
@@ -76,7 +80,7 @@ export function provider(
 					stream: streaming,
 					...(streaming ? { stream_options: { include_usage: true } } : {}),
 				}),
-				signal: AbortSignal.timeout(60000),
+				signal: AbortSignal.timeout(BACKEND_TIMEOUT_MS),
 			});
 			if (!response.ok) throw Error("Inference failed");
 			if (streaming) return streams.open(response, body.max_tokens);

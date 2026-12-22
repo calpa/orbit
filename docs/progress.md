@@ -12,13 +12,13 @@ Upstream Stellar MPP demo at 59a6c8d9d0e46db58bc2e3cdbbd2332fbf3756b1 with one-w
 
 scripts/smoke.ts invoked the CLI with a scripted HTTP model, scripted API and scripted specialist. Every payment was real Testnet XLM. Job 3f488b6b-33df-4652-833a-ea6396294495 spent three stroops before network fees.
 
-| Operation | Transaction |
-|---|---|
+| Operation      | Transaction                                                      |
+| -------------- | ---------------------------------------------------------------- |
 | x402 inference | 2811f70d329d69836f831d7fe8f906051813be7f8dcf7b2c97f2f20bde1dd7b2 |
-| x402 API | 131c5431e1c4d238005e07528509cd5dff1ed8eb8c8b9a0a3bc126cc6838ed29 |
-| fund | 7fd728a7eceea5154046d7656fc996560db358e0f80014127e86b01abb74eeab |
-| deliver | 3f34025bd4df6d178404920444e2a611fdb6c105bb13d92773a0ce69dc4d98c2 |
-| accept | 716087f9217117e2b9c36067b2902308e18b1ed3c7b0cd31bf25372e2cad97c2 |
+| x402 API       | 131c5431e1c4d238005e07528509cd5dff1ed8eb8c8b9a0a3bc126cc6838ed29 |
+| fund           | 7fd728a7eceea5154046d7656fc996560db358e0f80014127e86b01abb74eeab |
+| deliver        | 3f34025bd4df6d178404920444e2a611fdb6c105bb13d92773a0ce69dc4d98c2 |
+| accept         | 716087f9217117e2b9c36067b2902308e18b1ed3c7b0cd31bf25372e2cad97c2 |
 
 Orbit receipt verified SUCCESS for all three escrow operations. Published MPP 0.7.1 failed with SDK 17 (returnValue.bytes) and its SDK 15 peer (unknown StellarValueType 3). Failed attempts left reservations pending. Pinned the upstream revision above. Orbit infer used channel CDVQD5PFR35HDXZJLUVBHXGY4HXGRSGCUWJ5EML5BFKROFTCIMEFCPKX deployed in 8dd33457644cccb88e2f39b6cececd7e83b6160025cdb215291ff4281b5ea5f8, stopped at two one-stroop vouchers, and the provider closed in 902315562ad9e33935cc7573a1077b9e00844b03459c1b52a825dc307a59e5a7. Generation used two fake one-token responses. No per-token on-chain hashes.
 
@@ -56,13 +56,13 @@ Read name() from CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA and ch
 
 With ORBIT_CHANNEL unset, a separate USDC database and the same escrow, ran `pnpm smoke run --task 'Test Orbit' --budget 0.0000003 --json`. Job ec93b57e-e5fe-40ca-82f4-46cae7212435 spent three atomic units. Model, API and specialist scripted. Both x402 transfers checked against RPC. Next test continuous generation over XLM MPP.
 
-| Operation | Transaction |
-|---|---|
-| USDC chat | 24b2c5a891a2afe6c854da9ed143f5eb7ee55c80c3db5700219bd9a67873bf45 |
-| USDC API | 5b000b4330de4150f04647c728f4cf4c18ca28b4e53f43ccef7f73fb1dd24026 |
-| USDC fund | cde798167480baec0c9cb231de77fe8be8fa155f527c5593dbcd47149249f260 |
+| Operation    | Transaction                                                      |
+| ------------ | ---------------------------------------------------------------- |
+| USDC chat    | 24b2c5a891a2afe6c854da9ed143f5eb7ee55c80c3db5700219bd9a67873bf45 |
+| USDC API     | 5b000b4330de4150f04647c728f4cf4c18ca28b4e53f43ccef7f73fb1dd24026 |
+| USDC fund    | cde798167480baec0c9cb231de77fe8be8fa155f527c5593dbcd47149249f260 |
 | USDC deliver | 2c886b8da64ec3cb320c5ba8b95900d55a3737f18d2f70c0eb49d4b5f253c37f |
-| USDC accept | d3c54206814980f8bd3e4a982152b49552b5e1f36cc87633a4c29277b3ed92b8 |
+| USDC accept  | d3c54206814980f8bd3e4a982152b49552b5e1f36cc87633a4c29277b3ed92b8 |
 
 ## One generation stream
 
@@ -78,11 +78,11 @@ The provider caps max_tokens before generation. One SSE response carries text an
 
 Ran `pnpm exec tsx scripts/review-timeout.ts` on Testnet USDC. The scripted provider delivered before the 60-second due time. The buyer withheld acceptance, waited for a ledger timestamp at or beyond the 75-second review deadline, then invoked refund. The transfer event returned one atomic unit to the buyer. Job bf4ea2f4-f8bc-4a3d-84e7-6bba72a6916a shows reserved=1, actual=0 before fees. Reconciliation checked six USDC entries with no mismatches. Thirteen Vitest tests and the Rust lifecycle matrix passed. Next verify public setup.
 
-| Operation | Transaction |
-|---|---|
-| USDC review fund | 9bb7fd8470ecff55eacb35221e4d8c8b5e6660f73115fc5fb67a4fda63cde929 |
+| Operation           | Transaction                                                      |
+| ------------------- | ---------------------------------------------------------------- |
+| USDC review fund    | 9bb7fd8470ecff55eacb35221e4d8c8b5e6660f73115fc5fb67a4fda63cde929 |
 | USDC review deliver | 938d08b7354c7f68b5dc581381c9c0119a2f02d7a09b07142441cdc505619aca |
-| USDC review refund | 4e97b3c4105cad9714bd98d7b0f999b91772c694951f4c05e539a91bd5a3189d |
+| USDC review refund  | 4e97b3c4105cad9714bd98d7b0f999b91772c694951f4c05e539a91bd5a3189d |
 
 ## Public setup
 
@@ -108,34 +108,33 @@ Rust lifecycle passed with typed errors, authorization failures, balances and al
 
 18 Vitest tests passed including a simulated third-poll confirmation, pending recovery, mismatch, replay and a version-zero ledger upgrade. Testnet USDC review refund returned one unit. A separate run spent three units before fees on chat, API and the new escrow. All services and specialist output were scripted. Next verify the complete transfer table.
 
-| Operation | Testnet hash |
-|---|---|
-| Review fund | 84c8f524700b9e0c9a6fbe1d17f2fa7b7d641f560ca6eaaf591fb14508d90c6e |
+| Operation      | Testnet hash                                                     |
+| -------------- | ---------------------------------------------------------------- |
+| Review fund    | 84c8f524700b9e0c9a6fbe1d17f2fa7b7d641f560ca6eaaf591fb14508d90c6e |
 | Review deliver | 83febfbbf8dbd2ce555adabe626548301fb1e6848bc831e7f2e4254c5592ce1c |
-| Review refund | 528df7423b3812df8774ea21ed9a8d391f9347e1bfe6919dfb89442a182d2916 |
+| Review refund  | 528df7423b3812df8774ea21ed9a8d391f9347e1bfe6919dfb89442a182d2916 |
 
-| Operation | Testnet hash |
-|---|---|
-| Chat | 89800c1dc4f723787b776df2f9c463c8cfabd527a2c3fa8c3ade10877d4d7129 |
-| API | 65e2734c81d8bf9817cdcb05fe1f47a74b60e054b9b787337f33818ab63ba93f |
-| Fund | 8aa3b52be7e6a9566c18f521a5b691be1af235897158944288f392a04f8fbdaf |
-| Deliver | 68e96f4a759413de903ec3d31946dc42a43cc8d1f14a04e2892087266d782d12 |
-| Accept | a1c484ab45814cf7ebec9a8d9c4464bf7a724cbcf88edf671c106c6fd9a03435 |
+| Operation | Testnet hash                                                     |
+| --------- | ---------------------------------------------------------------- |
+| Chat      | 89800c1dc4f723787b776df2f9c463c8cfabd527a2c3fa8c3ade10877d4d7129 |
+| API       | 65e2734c81d8bf9817cdcb05fe1f47a74b60e054b9b787337f33818ab63ba93f |
+| Fund      | 8aa3b52be7e6a9566c18f521a5b691be1af235897158944288f392a04f8fbdaf |
+| Deliver   | 68e96f4a759413de903ec3d31946dc42a43cc8d1f14a04e2892087266d782d12 |
+| Accept    | a1c484ab45814cf7ebec9a8d9c4464bf7a724cbcf88edf671c106c6fd9a03435 |
 
 ## XLM rerun
 
 Scripted Testnet services spent three stroops before fees. Reconciliation returned zero mismatches across five XLM and six USDC entries.
 
-| Operation | Testnet hash |
-|---|---|
-| Chat | 1cd9686c7206b81d8fb39c8d1a8d894269dd0cce56fb0b9f79dc920e7a44cdbc |
-| API | da86177956fbfeab51d0d7438d502a2aecdfac17173fda6449847fe9038d4cc2 |
-| Fund | 8e61d9fcf3b0e348c2d756a156b48816d2ed74108e7f8f7f80f0b18e2101b2b2 |
-| Deliver | 2430e20d415b46833d5c4e3eceb6be5d0bfa0470f9a7f5f45cf677dd0ad38207 |
-| Accept | f8b74f7f77be9e64728676ec6da96ae21464ed76f648d85c092c08df60ab5804 |
+| Operation | Testnet hash                                                     |
+| --------- | ---------------------------------------------------------------- |
+| Chat      | 1cd9686c7206b81d8fb39c8d1a8d894269dd0cce56fb0b9f79dc920e7a44cdbc |
+| API       | da86177956fbfeab51d0d7438d502a2aecdfac17173fda6449847fe9038d4cc2 |
+| Fund      | 8e61d9fcf3b0e348c2d756a156b48816d2ed74108e7f8f7f80f0b18e2101b2b2 |
+| Deliver   | 2430e20d415b46833d5c4e3eceb6be5d0bfa0470f9a7f5f45cf677dd0ad38207 |
+| Accept    | f8b74f7f77be9e64728676ec6da96ae21464ed76f648d85c092c08df60ab5804 |
 
 Local CI parity passed with 18 Vitest tests and one Rust matrix. Testnet verifier reported 43 transactions verified, 38 of 38 transfers matched including swap legs and channel refunds. Hosted billing remains outside the checkout.
-
 
 ## Missed delivery on the new escrow
 
@@ -155,18 +154,18 @@ Three recovery tests passed locally. A fake RPC returned NOT_FOUND, TRY_AGAIN_LA
 
 The Rust lifecycle matrix passed locally with expired and current due times returning DeadlinePassed and equal or reversed future deadlines returning BadDeadlines. The error cases were tested locally. Stellar CLI uploaded and deployed the rebuilt contract on Testnet at CDJXXCUOSKDMA24B6BWH67GOOALQOGJ3NEMR3XI3MX6ZYLXKQ7H6EWBF. The prior deployments above remain historical evidence.
 
-| Operation | Testnet hash |
-|---|---|
-| Upload | 17911cf918d6d4940d07414e16d33c2f26e07fe0f87e387040e38de6bf1801ff |
-| Deploy | 9161dfead4ce0ae0f3067a4946e2bfcbb3300853aa7e16df921cb63961988777 |
+| Operation | Testnet hash                                                     |
+| --------- | ---------------------------------------------------------------- |
+| Upload    | 17911cf918d6d4940d07414e16d33c2f26e07fe0f87e387040e38de6bf1801ff |
+| Deploy    | 9161dfead4ce0ae0f3067a4946e2bfcbb3300853aa7e16df921cb63961988777 |
 
 ## Reproducible missed delivery
 
 Ran `pnpm exec tsx scripts/missed-delivery.ts` on the new Testnet escrow with XLM. The scripted runner skipped delivery and waited for the ledger timestamp to reach the 60-second due time. The buyer recovered one stroop. Job 38fc5999-d29d-412c-bfd7-5745ba85fd29 recorded reserved=1 and actual=0 before fees. Reconciliation checked one entry with zero mismatches.
 
-| Operation | Testnet hash |
-|---|---|
-| XLM fund | 82ee254fcb920f72bfca5fd7b200ca71e023c13a83982acf4ef7cf560faf8330 |
+| Operation  | Testnet hash                                                     |
+| ---------- | ---------------------------------------------------------------- |
+| XLM fund   | 82ee254fcb920f72bfca5fd7b200ca71e023c13a83982acf4ef7cf560faf8330 |
 | XLM refund | 3cf62bce1a43a4dbc03f1184f74fe40acf883a899f09e71627daf1d608b8d021 |
 
 Local `pnpm verify` passed TypeScript, Biome, 19 Vitest tests and the Rust lifecycle matrix. Testnet returned **49 transactions verified, 42 of 42 transfers matched**. The review-timeout and acceptance evidence is from earlier deployments. Hosted CI billing remains the last reported blocker. Next rerun hosted checks once available.
@@ -179,10 +178,10 @@ Local cargo test --locked -j1 passed the lifecycle matrix. Removing the stored d
 
 Two live one-stroop XLM submissions through the facilitator succeeded. The second signed draft (593db153…abdf2) returned NOT_FOUND. Its inner transaction became c74b02ea…46676 with a new source and time bounds. The signed Soroban authorization XDR was identical. The fee-bump envelope below is the RPC proof. Recovery needs to find that envelope even without a header.
 
-| Probe | Testnet envelope |
-|---|---|
+| Probe            | Testnet envelope                                                 |
+| ---------------- | ---------------------------------------------------------------- |
 | First submission | 14484fc0d0c981c2d3432b37c46665a8844e6549fb5c17c83f0cc2a61c39cfc6 |
-| Hash comparison | a71346847b1bf6be82bb85191e02b9dfcdf7d5bcdf1f31d721324620df9913b0 |
+| Hash comparison  | a71346847b1bf6be82bb85191e02b9dfcdf7d5bcdf1f31d721324620df9913b0 |
 
 ## Lost response reproduction
 
@@ -228,9 +227,9 @@ Local `pnpm verify` passed TypeScript, Biome, 34 Vitest tests and the Rust lifec
 
 Recorded the README walkthrough with two terminals on 2026-12-19 from 18:52 to 18:55 HKT: a new funded Testnet XLM channel, a separate ledger and a local `mlx_lm.server` serving Qwen/Qwen3-0.6B behind `pnpm orbit serve --backend http://127.0.0.1:8080/v1`. The provider terminal ran `serve` and `pnpm close`. The buyer terminal ran `infer`, `stats`, `channels`, `reconcile` and `pnpm verify`. Every payment was real Testnet XLM.
 
-| Operation | Transaction |
-|---|---|
-| Channel open, 100 stroop deposit | 5ac1292d22c7ff48361f919cb611193945e1d830c2928239b08f1cdc92f02660 |
+| Operation                           | Transaction                                                      |
+| ----------------------------------- | ---------------------------------------------------------------- |
+| Channel open, 100 stroop deposit    | 5ac1292d22c7ff48361f919cb611193945e1d830c2928239b08f1cdc92f02660 |
 | Channel close, cumulative voucher 4 | a9bc5f296b2bcb444c382070d41e8f46e7d33c8a5e91a590e5f0698e748395b2 |
 
 Channel CAI2QVN3TGFDTLUQFPRHGMQLIZDMIBXKQJGWWWWN6SPWNKJD67QMBAYJ opened with a 100-ledger refund waiting period. `pnpm orbit infer --task "Count to ten" --budget 0.0000004` ran job e02bbbd5-f37b-4e10-9769-d9fe01af0391 as four one-token chunks with four cumulative vouchers. Each voucher reserved and spent one stroop, so chunks=4, completionTokens=4 and cap=4 stroops. `pnpm orbit stats` showed spend 4 and pending 0. The provider then closed the channel once at ledger 6330798. `pnpm orbit channels` showed balance 0 and withdrawn 4, and `pnpm orbit reconcile` checked five entries, the four vouchers and the close, with no mismatches.
@@ -251,20 +250,20 @@ On 2026-12-21 HKT, tested buyer administration and recipient monitoring against 
 
 Channel CAA743WRLMJ33B3SIS3SLX4R4XTWEJEF6PKW3QOWSTED47Q4KELJ6B4Y used a five-ledger refund waiting period. Repeating `close-start` after the deadline was visible printed `already-closing` and sent no transaction. Calling `reclaim` before deadline ledger 6356236 exited nonzero with the remaining ledgers. After the deadline it recovered all 100 remaining stroops and the channel reached balance 0, withdrawn 0.
 
-| Operation | Testnet hash |
-|---|---|
-| Channel open | 0e1c32874b3c46a04f12f3f70ff10e1b1e7cd1fee30b33ff4b534720a948bcaa |
-| Buyer close-start | 93a163bac88d85aeb92edd512d12ccd08d4c0c6520d170388ff6205e6a464b32 |
+| Operation            | Testnet hash                                                     |
+| -------------------- | ---------------------------------------------------------------- |
+| Channel open         | 0e1c32874b3c46a04f12f3f70ff10e1b1e7cd1fee30b33ff4b534720a948bcaa |
+| Buyer close-start    | 93a163bac88d85aeb92edd512d12ccd08d4c0c6520d170388ff6205e6a464b32 |
 | Buyer reclaim refund | 8f83c09f59534f67b56dec16764b1277005df14476150e4f9465039b6b21b561 |
 
 ### Recipient monitor during dispute
 
 Channel CB5HRYGLYXQE26K4SUL4CKJXCCWH3RNREDEPRA2VVPN24H2PXLV5POT3 used a twenty-ledger refund waiting period. A live `pnpm orbit serve` process was connected to a scripted SSE backend, not a real model. The buyer ran one inference job that produced two chunks and two cumulative one-stroop vouchers. While the provider was still serving, the buyer invoked close-start. The recipient watcher saw the close event at ledger 6356280 and automatically submitted the latest cumulative voucher. The close transferred 2 stroops to the provider and returned 98 stroops to the buyer. `pnpm orbit reconcile` checked three entries with no mismatches.
 
-| Operation | Testnet hash |
-|---|---|
-| Channel open | 7b1c2bf49e014f7398cbb1f819a71cb846147ad735e0c90477ad6ff5d320bc26 |
-| Buyer close-start | 793db4b6c1c2977b53646d769e377ea3e41b356d7fbbb96dc602faa8bccae03f |
+| Operation                 | Testnet hash                                                     |
+| ------------------------- | ---------------------------------------------------------------- |
+| Channel open              | 7b1c2bf49e014f7398cbb1f819a71cb846147ad735e0c90477ad6ff5d320bc26 |
+| Buyer close-start         | 793db4b6c1c2977b53646d769e377ea3e41b356d7fbbb96dc602faa8bccae03f |
 | Automatic recipient close | 789ab9744af4bf1597d7aa99a997db75c3879ffaca527c39a0e79a6f5f286541 |
 
 The monitor is real but narrow: it protects only the configured channel while `pnpm orbit serve` remains running. There is no hosted watcher, independent deployment or Mainnet operation. The scripted backend proves payment handling and settlement timing, not model quality.
@@ -310,3 +309,57 @@ The regression test `serve stops its monitor when the listener fails during star
 On 2026-12-21 HKT, after pull request 6 was squash-merged as `c62f87c4`, added the two follow-up regression tests requested by the second reviewer on branch `test/review-followups`. The production behavior was already correct in both cases, so no implementation fix was needed. `channel monitor rejects when every initial state read fails` proves that exhausted initialization retries reject before any watcher or close attempt is registered. `serve stops its monitor when listener construction throws` pins the synchronous listener-construction cleanup already present in the merged provider startup path.
 
 Each mutation was checked locally. Replacing the exhausted-state failure with a no-op stop function made the first test fail with exit 1. Removing watcher cleanup from the synchronous listener-construction error path made the second test fail with exit 1. The restored tree passed both targeted tests. Local `pnpm verify` then passed TypeScript, Biome, 66 Vitest tests and the Rust lifecycle matrix. Testnet RPC verified **61 successful transactions plus one expected failure, with 54 of 54 transfers matched**. No new transaction, evidence table change or spend was needed. Pull request 7 was opened without merging it. Hosted run `50695415268` then failed in 20 seconds with zero steps and no logs, consistent with the existing account billing or spending-limit blocker rather than a test failure. Next review the pull request and resolve the hosted CI account blocker.
+
+## Guided Testnet setup and demo
+
+On 2026-12-21 HKT, added a guided live evaluation path on branch `feat/demo-and-setup`. `pnpm setup:testnet` now creates two throwaway Friendbot-funded Testnet accounts, builds the pinned upstream one-way channel contract, deploys a fresh 100-stroop channel, writes shell-exportable mode-0600 configuration outside the checkout and gives each fresh buyer an isolated SQLite ledger. `pnpm demo:testnet` loads that configuration, starts scripted local inference/API backends, performs real x402 and escrow settlement, streams four scripted deltas through cumulative MPP vouchers and closes the channel. Service output is scripted; settlement is real Testnet XLM.
+
+A fresh recorded rehearsal used buyer `GAG5XKO2FU4YHE5M66UIB5EC2YGAUIIACTNOYCZZB2KZSIJ77VYG6T4P`, provider `GCYK3QA5E6QWEAUUCESMDXGLWZZ2EO7PQA7QZEGPTVNPGQRDYYZSGQM2` and channel `CAJIGUHLLG7LEQAGEO6JOR54Z3BJCA7HCAIHIMQCEQQWK632GRQE6VY6`. Its public evidence is:
+
+- channel constructor deposit `3e391367338a435af7c75080940eeda011ad216dbd491899af30bc8dab1b9154` — 100 stroops from buyer to channel;
+- x402 inference payment `d153a2c8e248cfe61810d337c88b43d3e4d235c5cefff15b11465cb3aaee6e0e` — 1 stroop from buyer to provider;
+- x402 API payment `0d83df7307882b24e3453f49367a26dc5f87fe8f45e88dc379a0167a59d8867b` — 1 stroop from buyer to provider;
+- escrow fund `783fe5f5a5f26f02dfaed1921d27be84e68f8c089edaee7c9420fc5503fed4e8` — 1 stroop from buyer to the current escrow contract;
+- escrow delivery `1d2f2e506028f4cb571e2ea355db12b565f4a4e84ac04bbeb3f58a62242e19d6` — state transition with no token transfer;
+- escrow acceptance `95077ea16b2391e895294c26a02f5a794ad665560883dbdab00f3e5e02e9605f` — 1 stroop from escrow to provider;
+- aggregate channel close `58269582e70bef7ba8a912d76a2cd2adcbfaacc23ee0ece30c2f341ef67773d9` — 4 stroops from channel to provider and 96 stroops returned to buyer.
+
+The terminal recording is committed at `docs/evidence/testnet-demo.cast`, and a judge-facing evidence page is at `docs/index.html`. No secret was printed in the recording. The first recording attempt exposed a real reliability defect: the facilitator/provider could return an invalid paid response before any transaction was broadcast, causing the guided job to stop even though the signed payload was still recoverable. `Orbit.pay` now retries a failed paid response once with exactly the same signed payload; it never signs a second payment for that retry. The regression test was red before the fix and green after it, while the overlapping-payment test now pins that repeated attempts use one payload rather than merely counting HTTP requests. The retry remains bounded by the existing draft settlement and release recovery path when both attempts fail.
+
+Setup now checks for the Stellar CLI and Rust `wasm32v1-none` target before funding accounts, and the deployer secret is passed to the Stellar CLI through process environment rather than as a command-line argument. A separate full setup command after that change completed successfully and produced channel `CCIJ65OSV274AV4AVMDK5C6V7GMPHF2ISKNJEI2JCP55UXIHFLDSZN2S`; that environment was only a setup smoke test and is not part of the evidence table. Local `pnpm verify` passed TypeScript, Biome, 74 Vitest tests and the Rust lifecycle matrix. Testnet RPC verified **68 successful transactions plus one expected failure, with 61 of 61 transfers matched**.
+
+## Guided demo review hardening
+
+On 2026-12-21 HKT, automated review of pull request 8 found eight guided-path edge cases. The follow-up makes an explicitly selected environment file authoritative for managed Orbit keys, replacing stale wallet or ledger values and clearing absent channel or inherited RPC settings while preserving independent emergency-stop and simulation state. Setup now validates output and ledger destinations before funding, rejects directories and direct or parent symlinks into the checkout, writes a hidden mode-0600 recovery configuration before Friendbot funding and atomically publishes the final configuration after deployment. If deployment succeeds but final publication fails, the recovery file is refreshed with the channel ID instead of stranding the deposit without keys.
+
+The scripted streaming backend now honors `max_tokens`, so a one-stroop stream budget completes after one paid delta instead of overproducing and aborting before close. One direct backend test and one streaming-provider integration test cover that path. Setup prints the correct `--env` argument for custom output paths, and setup/demo inspection commands shell-quote paths containing spaces. The keyless demo still prints the guided summary for a new run, but `job show` and explicit `--json` now preserve the full saved job output.
+
+A live `--no-channel` smoke setup using an output path containing a space completed successfully, wrote mode-0600 configuration, printed a copyable quoted next command and removed its recovery file. Passing an existing directory as output failed before any funding. That smoke test created only throwaway Friendbot-funded accounts; no payment evidence or transfer-table entries were added. A second automated review pass then noted that a custom `ORBIT_RPC_URL` written into the selected file was silently dropped, and that the initial recovery file lacked the voucher-signing commitment keys if both later writes failed. File-provided RPC endpoints are now honored as managed configuration with a regression test, and the initial recovery file always carries the commitment keys so a deployed channel remains fully operable even in that double-failure case. A final review pass noted that a blank `ORBIT_RPC_URL=` line, as shown in the example environment, passed an empty URL to the RPC client; the SDK configuration now normalizes blank values back to the SDF Testnet default with a regression test. Final local `pnpm verify` passed TypeScript, Biome, 83 Vitest tests and the Rust lifecycle matrix. Testnet RPC verified **68 successful transactions plus one expected failure, with 61 of 61 transfers matched**.
+
+## Setup money-step review tests
+
+On 2026-12-22 HKT, the first human review of pull request 8 required automated tests for the money steps in `scripts/setup-testnet.ts`. The flow is now exported as `setupTestnet` with the command runner, fetcher, secret writer and cache injectable, and `tests/setup-flow.test.ts` pins four moments: the pre-funding recovery file carries the voucher commitment keys, the deployer secret reaches the Stellar CLI through process environment, preflight checks complete before any Friendbot funding, and a failed final publication leaves a recovery file naming the deployed channel. Each test was verified red against its named mutation and green on the real flow.
+
+Four review notes were fixed in the same round: the x402 retry loop now covers only the network and receipt-validation step, with ledger writes once after the retry boundary so a failed write is never retried as a payment; the preflight error and README state that rustup inspects the toolchain selected by `RUSTUP_TOOLCHAIN`; `assertSecretOutputOutside` requires an explicit repository argument; and environment values containing `!` are refused because they cannot be written safely for interactive shells.
+
+One follow-up finding from the same round: `import.meta.main` only exists in Node 24.2 and later, so command entrypoints guarded by it silently exited on earlier runtimes advertising only Node 24. Entry detection now compares the real invoked path against the module URL, which is version-independent, and a smoke test spawns both guided commands and checks their usage output. The fix was verified manually on Node 22.14.0, a runtime without the feature: the path-based guard prints usage while the `import.meta.main` guard exits silently.
+
+## PDCA polish round
+
+On 2026-12-22 HKT a self-directed improvement round audited the judge experience. Findings and outcomes: the submission text still cited 83 tests although the suite had grown, and a missing guided-demo environment file produced a raw ENOENT rather than guidance. `readEnvFile` now explains that the file is absent and names `pnpm setup:testnet` or `--env PATH`, with a regression test. The recording script notes that `pnpm setup:testnet` automates channel preparation. Most importantly, the exported setup flow was smoke-tested live end-to-end after its refactor: fresh Friendbot funding, pinned channel build and deployment, guided demo with real x402 and escrow settlement, four vouchers, one aggregate close, then reconcile reporting 10 checked receipts with zero mismatches. Those smoke transactions used throwaway keys and are not part of the evidence tables. The suite is now 89 Vitest tests in 7 files.
+
+The second review of pull request 8 noted that the recovery-hint write after a paid x402 response could be deleted with the suite still green, although the recovery path reads that hint to locate the facilitator transaction directly. The new test `a paid response stores the transaction hash as the recovery hint` drives `Orbit.pay` against a fake paid response and asserts the stored draft hint equals the transaction hash; deleting the write turns it red (`expected null to be` the hash) while the real code passes.
+
+## Production-hardening PDCA round
+
+On 2026-12-22 HKT a production-readiness round audited dependencies and network behavior. Findings and outcomes: `pnpm audit` reported a high-severity memory-exhaustion denial of service in `ws` below 8.23 (GHSA-37g9-w4hg-h9qr), reached transitively through the payment-channel dependencies; `pnpm-workspace.yaml` now overrides `ws` to 8.23.2 and the audit is clean. The payment-required probe, the payment-bearing x402 fetch and the MPP stream request had no timeout, so a hanging server could stall a payment job forever; each now carries a bounded default signal (30 seconds for the probe, 120 seconds for the payment fetch and stream, coherent with the serving caps) with a caller-supplied signal always winning. Two regression tests in `tests/recovery.test.ts` assert the probe and payment-bearing fetch carry live timeout signals; each was verified red when its timeout line was removed and green on the real code, with byte-clean restore. The channel stream timeout is not separately unit-tested because the streaming harness replaces the voucher client wholesale; coherence with the 90-second serving cap is documented in `docs/architecture.md` instead. Ledger concurrency and log hygiene were audited and needed no change: the ledger already sets a five-second busy timeout and no secret material is logged. The suite is now 92 Vitest tests in 7 files.
+
+## Paid-fetch deadline round
+
+On 2026-12-22 HKT the third review of pull request 8 found two defects in the paid x402 fetch, both made reachable by the fixed deadline of the previous round. A body that could not be read after a valid receipt was turned into a null output, so the job finished with the charge and no result and the CLI reported a successful purchase. And the 120-second buyer deadline was shorter than the provider's own sequential budget of 90 seconds for facilitator verification, 90 seconds for settlement and 60 seconds for backend inference, so a response the provider still delivered in time could be cut off, after which the same-payload retry is rejected as an already credited transaction and the output cannot be fetched again.
+
+The default deadline is now derived from the quote: twice its `maxTimeoutSeconds` plus those three provider deadlines and 60 seconds of transport headroom, which is 7 minutes for the standard 60-second quote and never below 5 minutes. The provider timeouts are named constants in the rails package, so the deadline follows any change to them. A caller-supplied signal still passes through unchanged, and no default is created when one is given. After a valid receipt the purchase is treated as paid and is never retried: a body that cannot be read raises an error that points at `orbit settle` and leaves the reservation pending for that command, which confirms the transfer and closes the line with the charge recorded. It cannot bring the output back, so the error says the output is unavailable instead of promising it. In simulated mode, where receipts cannot be settled, the line is released instead. A body that arrives but is not JSON, such as the provider's own 502 text, still settles within the call and reports the provider failure.
+
+Five regression tests in `tests/recovery.test.ts` cover the round, and the suite is now 97 Vitest tests in 7 files. `the voucher fetch carries a timeout signal` pins the line the reviewer found missing, through a stubbed fetch that answers a bare 402. `the paid fetch deadline outlasts the provider's declared budget` checks that the deadline exceeds the provider's sequential budget and grows with the declared budget. `a caller signal replaces the derived deadline` checks that a caller-supplied signal reaches the paid fetch unchanged and that no default is created. `a paid body that cannot be read is an error, not a null output` delivers the receipt, cuts the body with a 10 ms caller signal in both ledger modes, checks that nothing is bought twice and that `orbit settle` then closes the line. `a paid body that is not JSON still settles and reports the failure` guards the boundary between an unreadable body and a non-JSON one.
+
+Each change was verified red against its mutation in a clean export, one at a time, with the file restored and compared by hash afterwards: removing the body-read fix fails the unread body test, replacing the derived deadline with 120 seconds fails the deadline test, removing the voucher timeout signal fails the voucher test, replacing the caller signal with the default fails the caller signal test, and treating every non-JSON body as unreadable fails the non-JSON test. Typechecking, lint and the Vitest suite pass on each of the three commits, and the locked Rust test passes; no Rust source changed. Nothing in this round was run against Testnet: the new behaviour is buyer-side timeout and error handling, exercised against stubbed responses, a mocked quote probe and a mocked chain. The recorded transactions in this log are unchanged, and the read-only verifier still reports 68 successful transactions plus one expected failure, with 61 of 61 transfers matched.

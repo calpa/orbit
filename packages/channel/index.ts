@@ -159,7 +159,11 @@ export async function voucher(
 			}),
 		],
 	});
-	const response = await client.fetch(url, { ...init, redirect: "error" });
+	const response = await client.fetch(url, {
+		...init,
+		redirect: "error",
+		signal: init.signal ?? AbortSignal.timeout(120000),
+	});
 	if (!ref || !response.ok || !response.headers.has("payment-receipt"))
 		throw Error("Missing MPP receipt");
 	return { response, ref };
