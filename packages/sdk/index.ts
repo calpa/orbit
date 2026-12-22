@@ -2,7 +2,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { setTimeout as sleep } from "node:timers/promises";
 import { Keypair } from "@stellar/stellar-sdk";
 import { z } from "zod";
-import { channelClose, voucher } from "../channel/index.ts";
+import { channelClose, channelMaxFee, voucher } from "../channel/index.ts";
 import { events } from "../channel/stream.ts";
 import { Ledger, type Submission } from "../core/index.ts";
 import {
@@ -63,6 +63,10 @@ export function config(source: NodeJS.ProcessEnv = process.env) {
 		client: server(environment.ORBIT_RPC_URL || undefined),
 		rpcUrl: environment.ORBIT_RPC_URL || undefined,
 		channel: environment.ORBIT_CHANNEL,
+		// The ceiling the pinned MPP build applies to a channel close, in stroops.
+		channelMaxFeeStroops: channelMaxFee(
+			environment.ORBIT_CHANNEL_MAX_FEE_STROOPS,
+		),
 		port: Number(environment.PORT ?? 4020),
 		backendKey: environment.ORBIT_BACKEND_KEY,
 		model: environment.ORBIT_MODEL ?? "local",

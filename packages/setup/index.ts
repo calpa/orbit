@@ -40,6 +40,7 @@ export const ENV_KEYS = [
 	"ORBIT_COMMITMENT_SECRET",
 	"ORBIT_COMMITMENT_PUBLIC",
 	"ORBIT_MPP_SECRET",
+	"ORBIT_CHANNEL_MAX_FEE_STROOPS",
 ] as const;
 
 export type EnvValues = Partial<Record<(typeof ENV_KEYS)[number], string>>;

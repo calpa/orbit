@@ -45,6 +45,7 @@ export async function serve(
 			closeSigner,
 			options.rpcUrl,
 			(message) => console.error(message),
+			{ maxFeeStroops: options.channelMaxFeeStroops },
 		);
 	}
 	let server: ReturnType<typeof listen>;

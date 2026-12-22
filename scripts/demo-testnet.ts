@@ -2,10 +2,12 @@ import { once } from "node:events";
 import { mkdir } from "node:fs/promises";
 import { dirname } from "node:path";
 import { parseArgs } from "node:util";
+import type { rpc } from "@stellar/stellar-sdk";
 import { z } from "zod";
 import { url } from "../apps/cli/demo.ts";
 import { listen, provider } from "../apps/providers/index.ts";
 import { channelServer, settle } from "../packages/channel/index.ts";
+import { feeRoute } from "../packages/rails/recovery.ts";
 import {
 	decimal,
 	hash,
@@ -44,17 +46,48 @@ function jobView(job: unknown) {
 		.parse(job);
 }
 
-function printJob(job: unknown) {
+// What a landed transaction was charged and who paid it, read from the
+// transaction itself. A party without a name is given its address.
+export async function chargedText(
+	ref: string,
+	client: {
+		getTransaction(ref: string): Promise<rpc.Api.GetTransactionResponse>;
+	},
+	parties: Record<string, string>,
+) {
+	const tx = await client.getTransaction(ref);
+	if (tx.status !== "SUCCESS") return `fee unknown, transaction ${tx.status}`;
+	const { source, charged } = feeRoute(tx);
+	return `fee ${charged} stroops paid by ${parties[source] ?? source}`;
+}
+
+// Step 3's lines: the close's link and what the close was charged.
+export async function closeLines(
+	ref: string,
+	charged: (ref: string) => Promise<string>,
+) {
+	return [`  close: ${explorer(ref)}`, `  close ${await charged(ref)}`];
+}
+
+export async function printJob(
+	job: unknown,
+	charged: (ref: string) => Promise<string>,
+	log: (text: string) => void = console.log,
+) {
 	const view = jobView(job);
 	for (const line of view.lines) {
 		const amount = line.actual === null ? "pending" : decimal(line.actual);
 		const refs = line.refs.filter((ref) => hash.safeParse(ref).success);
-		// Only x402 payments record which route paid their fee.
+		// Only x402 payments record which route paid their fee; the escrow's
+		// transactions are read from the chain.
 		const fee = line.fee_payer
 			? `, fee ${line.fee === null || line.fee === undefined ? "pending" : `${line.fee} stroops`} paid by ${line.fee_payer}`
 			: "";
-		console.log(`  ${line.kind}: ${amount} XLM${fee}`);
-		for (const ref of refs) console.log(`    ${explorer(ref)}`);
+		log(`  ${line.kind}: ${amount} XLM${fee}`);
+		for (const ref of refs) {
+			log(`    ${explorer(ref)}`);
+			if (!line.fee_payer) log(`    ${await charged(ref)}`);
+		}
 	}
 	return view;
 }
@@ -142,16 +175,9 @@ async function main() {
 				required("ORBIT_PAY_TO"),
 			)
 		: undefined;
+	const payTo = required("ORBIT_PAY_TO");
 	const server = listen(
-		provider(
-			ledger,
-			required("ORBIT_PAY_TO"),
-			token,
-			url(backend),
-			1000,
-			undefined,
-			channel,
-		),
+		provider(ledger, payTo, token, url(backend), 1000, undefined, channel),
 	);
 	await once(server, "listening");
 	orbit.options.base = url(server);
@@ -161,10 +187,16 @@ async function main() {
 		console.log(`Environment: ${envPath}`);
 		console.log(`Ledger: ${process.env.ORBIT_DB ?? "orbit.sqlite"}`);
 		console.log(`Buyer: ${orbit.options.buyer()}`);
-		console.log(`Provider: ${required("ORBIT_PAY_TO")}`);
+		console.log(`Provider: ${payTo}`);
 		console.log("1. Running a budgeted procurement job");
+		// Who pays each transaction, by address, for the fee lines.
+		const parties: Record<string, string> = { [payTo]: "provider" };
+		const payer = orbit.options.buyer();
+		if (payer) parties[payer] = "buyer";
+		const charged = (ref: string) =>
+			chargedText(ref, orbit.options.client, parties);
 		const job = await orbit.run(values.task, parseAmount(values.budget));
-		const view = printJob(job);
+		const view = await printJob(job, charged);
 		const spend = view.lines.reduce((sum, line) => sum + (line.actual ?? 0), 0);
 		const pending = view.lines.filter((line) => line.actual === null).length;
 		console.log(
@@ -194,8 +226,12 @@ async function main() {
 					required("ORBIT_CHANNEL"),
 					required("ORBIT_PROVIDER_SECRET"),
 					orbit.options.rpcUrl,
+					undefined,
+					undefined,
+					orbit.options.channelMaxFeeStroops,
 				);
-				if (ref) console.log(`  close: ${explorer(ref)}`);
+				if (ref)
+					for (const line of await closeLines(ref, charged)) console.log(line);
 				else
 					console.log(
 						"  close: no payout was necessary or evidence is still pending",

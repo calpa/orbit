@@ -1,7 +1,7 @@
 import { setTimeout as wait } from "node:timers/promises";
 import { getChannelState, watchChannel } from "@stellar/mpp/channel/server";
 import type { Ledger } from "../core/index.ts";
-import { settle } from "./index.ts";
+import { DEFAULT_CHANNEL_MAX_FEE_STROOPS, settle } from "./index.ts";
 
 export type MonitorDependencies = {
 	state: typeof getChannelState;
@@ -10,6 +10,8 @@ export type MonitorDependencies = {
 	sleep?: (ms: number) => Promise<void>;
 	attempts?: number;
 	retryMs?: number;
+	// The close ceiling in stroops; the pinned MPP build's default when unset.
+	maxFeeStroops?: number;
 };
 
 export const MONITOR_ATTEMPTS = 10;
@@ -30,8 +32,13 @@ export async function monitorChannel(
 	envelopeSigner: string,
 	rpcUrl?: string,
 	log: (message: string) => void = () => {},
-	deps: MonitorDependencies = live,
+	deps: Partial<MonitorDependencies> = live,
 ) {
+	const {
+		state: readState = live.state,
+		watch = live.watch,
+		close = live.close,
+	} = deps;
 	const attempts = deps.attempts ?? MONITOR_ATTEMPTS;
 	const retryMs = deps.retryMs ?? MONITOR_RETRY_MS;
 	const sleep = deps.sleep ?? wait;
@@ -39,7 +46,7 @@ export async function monitorChannel(
 	let stateError: unknown;
 	for (let attempt = 1; attempt <= attempts && !state; attempt++) {
 		try {
-			state = await deps.state({
+			state = await readState({
 				channel,
 				network: "stellar:testnet",
 				rpcUrl,
@@ -64,11 +71,14 @@ export async function monitorChannel(
 			closing = (async () => {
 				for (let attempt = 1; attempt <= attempts; attempt++) {
 					try {
-						const ref = await deps.close(
+						const ref = await close(
 							ledger,
 							channel,
 							envelopeSigner,
 							rpcUrl,
+							undefined,
+							undefined,
+							deps.maxFeeStroops ?? DEFAULT_CHANNEL_MAX_FEE_STROOPS,
 						);
 						log(
 							ref
@@ -99,7 +109,7 @@ export async function monitorChannel(
 	};
 	if (state.closeEffectiveAtLedger !== null)
 		void settleNow("an already-started close");
-	const stop = deps.watch({
+	const stop = watch({
 		channel,
 		network: "stellar:testnet",
 		rpcUrl,

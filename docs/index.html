@@ -560,14 +560,14 @@ Real x402 and escrow settlement; scripted service output
 4 chunks, 4 completion tokens, 4 cumulative vouchers
 close: https://stellar.expert/explorer/testnet/tx/58269582e70bef7ba8a912d76a2cd2adcbfaacc23ee0ece30c2f341ef67773d9</pre></noscript>
           <div class="player-note">If the player does not load, download <a href="evidence/testnet-demo.cast">the asciicast</a> and run <code>asciinema play docs/evidence/testnet-demo.cast</code>.</div>
-          <div class="player-note"><strong>The recording is from the run of 2026-12-21.</strong> On 2026-12-23 the current head's <code>pnpm demo:testnet</code> settled its x402 and escrow payments and then exited with code 1 at step 3, the channel close: during a Testnet rent surge the simulated close fee, 47,417,639 stroops, was above the 1 XLM ceiling of the pinned MPP build, which refused to sign it. The measured fees are in the build log.</div>
+          <div class="player-note"><strong>The recording is from the run of 2026-12-21.</strong> On 2026-12-23 a Testnet rent surge put one channel close at 47,417,639 stroops for some hours, and a run of that night stopped at step 3. The close ceiling is a setting now, setup prices the close before any payment, and the guided run of 2026-12-23 05:44 HKT closed its channel at 63,685 stroops: <a href="https://stellar.expert/explorer/testnet/tx/2dc390706dfde17db46b5a5f6d901b8a5571479f1f5fc7f9a07ecbbfa97d35ec">that close</a> is in the build log with the rest of its transactions.</div>
         </div>
       </section>
 
       <section id="evidence">
         <div class="section-head">
           <h2>Fresh guided-run evidence</h2>
-          <p>Every row below came from the recorded setup and demo. Buyer, provider and channel are throwaway Testnet identities; no secret is in this repository or recording.</p>
+          <p>Every row below came from the recorded setup and demo, except the close of 2026-12-23, which came from the run of the close-ceiling round. Buyer, provider and channel are throwaway Testnet identities; no secret is in this repository or recording.</p>
         </div>
         <div class="evidence-grid">
           <a class="evidence" href="https://stellar.expert/explorer/testnet/tx/3e391367338a435af7c75080940eeda011ad216dbd491899af30bc8dab1b9154">
@@ -590,6 +590,9 @@ close: https://stellar.expert/explorer/testnet/tx/58269582e70bef7ba8a912d76a2cd2
           </a>
           <a class="evidence" href="https://stellar.expert/explorer/testnet/tx/58269582e70bef7ba8a912d76a2cd2adcbfaacc23ee0ece30c2f341ef67773d9">
             <small>MPP aggregate close</small><strong>Four token payments settle as one chain transaction</strong><span>Four cumulative vouchers pay four stroops to the provider and return 96 stroops to the buyer.</span><span class="hash">58269582e70bef7ba8a912d76a2cd2adcbfaacc23ee0ece30c2f341ef67773d9</span><span class="badge">2 transfers</span>
+          </a>
+          <a class="evidence" href="https://stellar.expert/explorer/testnet/tx/2dc390706dfde17db46b5a5f6d901b8a5571479f1f5fc7f9a07ecbbfa97d35ec">
+            <small>MPP aggregate close, 2026-12-23</small><strong>A close priced before any payment settles four vouchers</strong><span>The run of the close-ceiling round: setup simulated this close at 76,525 stroops, and it landed at 63,685.</span><span class="hash">2dc390706dfde17db46b5a5f6d901b8a5571479f1f5fc7f9a07ecbbfa97d35ec</span><span class="badge">2 transfers</span>
           </a>
           <a class="evidence" href="https://stellar.expert/explorer/testnet/contract/CAJIGUHLLG7LEQAGEO6JOR54Z3BJCA7HCAIHIMQCEQQWK632GRQE6VY6">
             <small>Channel contract</small><strong>Inspect the closed guided-run channel</strong><span>The upstream one-way channel is pinned by source commit and freshly deployed by setup.</span><span class="hash">CAJIGUHLLG7LEQAGEO6JOR54Z3BJCA7HCAIHIMQCEQQWK632GRQE6VY6</span><span class="badge state">contract</span>

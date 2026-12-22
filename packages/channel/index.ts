@@ -9,10 +9,12 @@ import {
 	Contract,
 	Keypair,
 	Networks,
+	nativeToScVal,
 	rpc,
 	StrKey,
 	scValToNative,
 	TransactionBuilder,
+	type xdr,
 } from "@stellar/stellar-sdk";
 import type { Store } from "mppx";
 import { Mppx as Client } from "mppx/client";
@@ -53,6 +55,19 @@ function store(ledger: Ledger): Store.AtomicStore {
 	};
 }
 
+// The close ceiling when no setting says otherwise: the pinned MPP build's own
+// default, 1 XLM.
+export const DEFAULT_CHANNEL_MAX_FEE_STROOPS = 10_000_000;
+// The close ceiling in stroops from its setting. Unset or zero keeps the
+// default; anything but a whole number of stroops is refused.
+export function channelMaxFee(value: string | undefined) {
+	if (!value || value === "0") return DEFAULT_CHANNEL_MAX_FEE_STROOPS;
+	if (!/^[1-9]\d*$/.test(value) || !Number.isSafeInteger(Number(value)))
+		throw Error(
+			"ORBIT_CHANNEL_MAX_FEE_STROOPS must be a whole number of stroops",
+		);
+	return Number(value);
+}
 export type ChannelAdminMethod = "close_start" | "refund";
 
 export async function rememberChannelCall(
@@ -354,6 +369,54 @@ function recordChannelClose(
 	});
 }
 
+// What closing the channel would cost now, in stroops, computed as the pinned
+// MPP build computes it before it signs: the simulation's resource fee plus the
+// 100-stroop inclusion fee. The commitment is for one stroop less than the
+// deposit, so the simulated close pays the recipient and refunds the funder,
+// like the close a demo makes. Nothing is signed for the chain or sent.
+export async function closingFee(
+	channel: string,
+	recipient: Keypair,
+	commitment: Keypair,
+	deposit: number,
+	client: rpc.Server = new rpc.Server("https://soroban-testnet.stellar.org"),
+) {
+	const contract = new Contract(channel);
+	const unsigned = async (name: string, ...args: xdr.ScVal[]) =>
+		new TransactionBuilder(await client.getAccount(recipient.publicKey()), {
+			fee: "100",
+			networkPassphrase: Networks.TESTNET,
+		})
+			.addOperation(contract.call(name, ...args))
+			.setTimeout(180)
+			.build();
+	const amount = nativeToScVal(BigInt(Math.max(deposit - 1, 0)), {
+		type: "i128",
+	});
+	const prepared = await client.simulateTransaction(
+		await unsigned("prepare_commitment", amount),
+	);
+	if (!rpc.Api.isSimulationSuccess(prepared))
+		throw Error(
+			`Simulating the channel close failed: ${"error" in prepared ? prepared.error : "unknown error"}`,
+		);
+	const commitmentBytes = prepared.result?.retval;
+	if (!commitmentBytes)
+		throw Error("Simulating the channel close returned no commitment");
+	const signature = nativeToScVal(
+		Buffer.from(
+			commitment.sign(
+				Buffer.from(scValToNative(commitmentBytes) as Uint8Array),
+			),
+		),
+		{ type: "bytes" },
+	);
+	const simulated = await client.prepareTransaction(
+		await unsigned("close", amount, signature),
+	);
+	return Number(simulated.fee);
+}
+
 export async function settle(
 	ledger: Ledger,
 	channel: string,
@@ -361,6 +424,7 @@ export async function settle(
 	rpcUrl?: string,
 	close: typeof closeWithLatestCommitment = closeWithLatestCommitment,
 	recover: typeof recoverChannelClose = recoverChannelClose,
+	maxFeeStroops = DEFAULT_CHANNEL_MAX_FEE_STROOPS,
 ) {
 	const storage = store(ledger);
 	const ref = await close({
@@ -369,6 +433,7 @@ export async function settle(
 		network: "stellar:testnet",
 		feePayer: { envelopeSigner },
 		rpcUrl,
+		maxFeeBumpStroops: maxFeeStroops,
 	});
 	if (ref) {
 		const state = (await storage.get(

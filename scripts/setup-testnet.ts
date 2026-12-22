@@ -7,6 +7,7 @@ import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs, promisify } from "node:util";
 import { Keypair, StrKey } from "@stellar/stellar-sdk";
+import { closingFee } from "../packages/channel/index.ts";
 import {
 	assertSecretOutputOutside,
 	CHANNEL_SOURCE_COMMIT,
@@ -25,6 +26,13 @@ import {
 const execFileAsync = promisify(execFile);
 const CHANNEL_REPOSITORY =
 	"https://github.com/stellar-experimental/one-way-channel.git";
+// The close ceiling of the guided Testnet configuration, 5 XLM. On 2026-12-23
+// Testnet's rent put one close at 4.74 XLM. Every other configuration keeps the
+// pinned MPP build's own default, 1 XLM.
+export const TESTNET_CHANNEL_MAX_FEE_STROOPS = 50_000_000;
+// How long to wait before running setup again when Testnet's rent puts a close
+// above the ceiling. Rent moved back within hours that night; it moves again.
+export const CLOSE_RENT_RETRY_MINUTES = 15;
 
 export type CommandResult = { stdout: string; stderr: string };
 export type RunCommand = (
@@ -43,6 +51,7 @@ export type SetupOptions = {
 	waitingPeriod?: number;
 	includeChannel?: boolean;
 	force?: boolean;
+	channelMaxFee?: number;
 };
 
 export type SetupDependencies = {
@@ -52,6 +61,7 @@ export type SetupDependencies = {
 	cache?: string;
 	environment?: NodeJS.ProcessEnv;
 	log?: (message: string) => void;
+	closingFee?: typeof closingFee;
 };
 
 export type SetupResult = {
@@ -64,7 +74,7 @@ export type SetupResult = {
 
 function usage() {
 	return [
-		"Usage: pnpm setup:testnet [--output PATH] [--db PATH] [--no-channel] [--force]",
+		"Usage: pnpm setup:testnet [--output PATH] [--db PATH] [--no-channel] [--channel-max-fee STROOPS] [--force]",
 		"Creates fresh throwaway Testnet keys, funds them with Friendbot,",
 		"optionally deploys a one-way MPP channel, and writes mode-0600",
 		"configuration outside this repository. Secrets are never printed.",
@@ -265,6 +275,8 @@ export async function setupTestnet(
 		);
 	const deposit = options.deposit ?? 100;
 	const waitingPeriod = options.waitingPeriod ?? 20;
+	const channelMaxFee =
+		options.channelMaxFee ?? TESTNET_CHANNEL_MAX_FEE_STROOPS;
 	const buyer = Keypair.random();
 	const provider = Keypair.random();
 	const commitment = Keypair.random();
@@ -287,6 +299,7 @@ export async function setupTestnet(
 		ORBIT_MODEL: "local",
 		ORBIT_PER_1K: "0.0001",
 		ORBIT_DB: database,
+		ORBIT_CHANNEL_MAX_FEE_STROOPS: String(channelMaxFee),
 		...(channel
 			? {
 					ORBIT_CHANNEL: channel,
@@ -333,6 +346,23 @@ export async function setupTestnet(
 				execute,
 				dependencies.cache,
 			);
+		if (channel) {
+			// Before anything is paid through it: a close the ceiling would
+			// refuse ends the run here, with nothing left to recover by hand.
+			const fee = await (dependencies.closingFee ?? closingFee)(
+				channel,
+				provider,
+				commitment,
+				deposit,
+			);
+			if (fee > channelMaxFee)
+				throw Error(
+					`Closing this channel would now cost about ${fee} stroops at Testnet's current rent, above the close ceiling of ${channelMaxFee} stroops. Nothing has been paid through the channel. Wait ${CLOSE_RENT_RETRY_MINUTES} minutes and run setup again, or raise the ceiling with --channel-max-fee.`,
+				);
+			log(
+				`Closing the channel would now cost about ${fee} stroops, within the close ceiling of ${channelMaxFee}`,
+			);
+		}
 		await writer(output, renderEnv(configuration(channel)));
 	} catch (error) {
 		if (channel)
@@ -350,9 +380,13 @@ export async function setupTestnet(
 	};
 }
 
-async function main() {
+// Returns the process exit code: 0, or 1 when setup stopped with a reason.
+export async function main(
+	args: string[],
+	dependencies: SetupDependencies = {},
+) {
 	const { values } = parseArgs({
-		args: process.argv.slice(2),
+		args,
 		options: {
 			output: { type: "string" },
 			db: { type: "string" },
@@ -360,40 +394,53 @@ async function main() {
 			"no-channel": { type: "boolean" },
 			deposit: { type: "string", default: "100" },
 			"waiting-period": { type: "string", default: "20" },
+			"channel-max-fee": { type: "string" },
 			force: { type: "boolean" },
 			help: { type: "boolean" },
 		},
 	});
 	if (values.help) {
 		console.log(usage());
-		return;
+		return 0;
 	}
-	const deposit = positiveInteger(values.deposit, "deposit");
-	const waitingPeriod = positiveInteger(
-		values["waiting-period"],
-		"waiting-period",
-	);
-	const result = await setupTestnet({
-		output: values.output,
-		db: values.db,
-		deposit,
-		waitingPeriod,
-		includeChannel: values.channel && !values["no-channel"],
-		force: values.force,
-	});
-	console.log(`Buyer: ${result.buyer}`);
-	console.log(`Provider: ${result.provider}`);
-	if (result.channel) console.log(`Channel: ${result.channel}`);
-	console.log(`Ledger: ${result.database}`);
-	console.log(`Configuration written with mode 0600: ${result.output}`);
-	console.log(`Next: pnpm demo:testnet --env ${shellQuote(result.output)}`);
-	console.log(
-		"No secret was printed. The file above contains throwaway Testnet keys.",
-	);
+	try {
+		const deposit = positiveInteger(values.deposit, "deposit");
+		const waitingPeriod = positiveInteger(
+			values["waiting-period"],
+			"waiting-period",
+		);
+		const channelMaxFee = values["channel-max-fee"]
+			? positiveInteger(values["channel-max-fee"], "channel-max-fee")
+			: undefined;
+		const result = await setupTestnet(
+			{
+				output: values.output,
+				db: values.db,
+				deposit,
+				waitingPeriod,
+				includeChannel: values.channel && !values["no-channel"],
+				force: values.force,
+				channelMaxFee,
+			},
+			dependencies,
+		);
+		console.log(`Buyer: ${result.buyer}`);
+		console.log(`Provider: ${result.provider}`);
+		if (result.channel) console.log(`Channel: ${result.channel}`);
+		console.log(`Ledger: ${result.database}`);
+		console.log(`Configuration written with mode 0600: ${result.output}`);
+		console.log(`Next: pnpm demo:testnet --env ${shellQuote(result.output)}`);
+		console.log(
+			"No secret was printed. The file above contains throwaway Testnet keys.",
+		);
+	} catch (error) {
+		console.error(error instanceof Error ? error.message : error);
+		return 1;
+	}
+	return 0;
 }
 
 if (entrypoint(import.meta.url))
-	main().catch((error) => {
-		console.error(error instanceof Error ? error.message : error);
-		process.exitCode = 1;
+	main(process.argv.slice(2)).then((code) => {
+		process.exitCode = code;
 	});

@@ -35,4 +35,6 @@ The CLI captures environment settings once per invocation. Restart long-running 
 
 Schema version 4 adds `fee_payer` and `fee` to each line. The buyer-fee retry replaces the draft row in place, so recovery is unchanged. Settlement reads the fee route and the stroops charged from the submitted envelope, and reconciliation reports a line whose record disagrees with its transaction.
 
+The pinned MPP build refuses to sign a channel close whose simulated fee is above `maxFeeBumpStroops`. That ceiling is the setting `ORBIT_CHANNEL_MAX_FEE_STROOPS`, the build's own 10,000,000 stroops unless set, and every close hands it to the build. The guided Testnet configuration sets 50,000,000 and setup prices a close right after deploying a channel, so a rent surge stops a run before any payment; see [the decision](decisions/010-channel-close-fee-ceiling.md).
+
 A pending x402 draft blocks further purchases through `Orbit.pay` on the same job across all payees. The SDK checks before requesting a quote and the ledger checks again inside the draft write transaction. If another draft won the race, the SDK closes its unsent reservation at zero.

@@ -9,6 +9,8 @@ import { scriptedBackend } from "../scripts/demo-testnet.ts";
 
 // Simulate only MPP authorization and the model, retaining HTTP streaming and ledger writes.
 vi.mock("../packages/channel/index.ts", () => ({
+	// Only the voucher goes to the chain in these tests; the close ceiling is read.
+	channelMaxFee: () => 10_000_000,
 	voucher: async (
 		_: unknown,
 		channel: string,

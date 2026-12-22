@@ -16,6 +16,7 @@ import {
 } from "../packages/channel/index.ts";
 import {
 	MONITOR_ATTEMPTS,
+	type MonitorDependencies,
 	monitorChannel,
 } from "../packages/channel/monitor.ts";
 import { Ledger } from "../packages/core/index.ts";
@@ -27,7 +28,6 @@ import {
 	channels,
 } from "../packages/sdk/audit.ts";
 
-type MonitorDependencies = NonNullable<Parameters<typeof monitorChannel>[5]>;
 type MonitorEvent = Parameters<
 	Parameters<MonitorDependencies["watch"]>[0]["onEvent"]
 >[0];

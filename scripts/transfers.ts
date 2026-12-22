@@ -40,6 +40,12 @@ const feeRouteBuyer =
 	"GDQ6OXVRWYHPCIVO46C4CBEAJSKDARMMTSEGW5YXPXBVKXKVV5JH6VCB";
 const feeRouteProvider =
 	"GCNSSJNYQDX5VTR5QB3IPTZGSGH5SBFQ4LEINQMTZDKGTFT24FWDQUPY";
+// The close-ceiling round: a guided run whose close was priced before any payment.
+const pricedBuyer = "GAP33ZGYVPABSRG76BEU6AFANKAEB4OF2MCMOJ4GYJ2A2CLXK4TYN3DX";
+const pricedProvider =
+	"GDUAKLUXQXUJZVQHLGYHBTOSUXL25YLJNZD2VVXD3M7U7DROFHH2FV3Y";
+const pricedChannel =
+	"CC5QOG4ZMVG4LQKTYFN446VPVK7KGXHOCKBY4YAOEYAS6EJ4PENTHHTS";
 const pool = "LBGND5W67ORDP3WLYX7P4JM7RHV4JNPN2SIRNPVVKNWEANH4JDLD7Q7I";
 // Public Testnet evidence in log order. Empty arrays explicitly require no transfers.
 export type Transfer = readonly [
@@ -242,5 +248,25 @@ export const expected: Record<string, Transfer[]> = {
 	a3e1e15a8f98db68f1fb09f9afe445efe2d49ac48eb748505c821e3f2eb3f7e1: [],
 	"21df70b4b63c4bfcecb1ec70ad7ba32b8c0e4f8262a19c15f7072bb4e9711bb3": [
 		[escrow, feeRouteProvider, XLM, 1n],
+	],
+	"5ce31c06d62fbb8954f1c94ee5a8545269019475165e2bd64c16505e9a0994a7": [
+		[pricedBuyer, pricedChannel, XLM, 100n],
+	],
+	"4e063f9e40f872a04d1da835b62488b1111bed0b1e64da54f30fb45e27c5067d": [
+		[pricedBuyer, pricedProvider, XLM, 1n],
+	],
+	"805b9c17cd49941d302d93d44630fc29b0f34e08b40ddfa791c6eacb1f92159a": [
+		[pricedBuyer, pricedProvider, XLM, 1n],
+	],
+	"98f417b3f426ee8ccccfa8a00e1450fd12aa464d9c8921514a4d697f636d8ebf": [
+		[pricedBuyer, escrow, XLM, 1n],
+	],
+	be14d1eac745d450338b1c5f05c0586b6b7bc2bbe7fbc19ce081014ff93219dc: [],
+	"3266a6466fa92c189620527634e7c5eef7dd0517b14da93e99cdbf9faf46e352": [
+		[escrow, pricedProvider, XLM, 1n],
+	],
+	"2dc390706dfde17db46b5a5f6d901b8a5571479f1f5fc7f9a07ecbbfa97d35ec": [
+		[pricedChannel, pricedProvider, XLM, 4n],
+		[pricedChannel, pricedBuyer, XLM, 96n],
 	],
 };
