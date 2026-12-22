@@ -36,6 +36,10 @@ const submissionProvider =
 const guidedBuyer = "GAG5XKO2FU4YHE5M66UIB5EC2YGAUIIACTNOYCZZB2KZSIJ77VYG6T4P";
 const guidedProvider =
 	"GCYK3QA5E6QWEAUUCESMDXGLWZZ2EO7PQA7QZEGPTVNPGQRDYYZSGQM2";
+const feeRouteBuyer =
+	"GDQ6OXVRWYHPCIVO46C4CBEAJSKDARMMTSEGW5YXPXBVKXKVV5JH6VCB";
+const feeRouteProvider =
+	"GCNSSJNYQDX5VTR5QB3IPTZGSGH5SBFQ4LEINQMTZDKGTFT24FWDQUPY";
 const pool = "LBGND5W67ORDP3WLYX7P4JM7RHV4JNPN2SIRNPVVKNWEANH4JDLD7Q7I";
 // Public Testnet evidence in log order. Empty arrays explicitly require no transfers.
 export type Transfer = readonly [
@@ -225,5 +229,18 @@ export const expected: Record<string, Transfer[]> = {
 	"58269582e70bef7ba8a912d76a2cd2adcbfaacc23ee0ece30c2f341ef67773d9": [
 		[guidedChannel, guidedProvider, XLM, 4n],
 		[guidedChannel, guidedBuyer, XLM, 96n],
+	],
+	"6d04e254d964102379f3fb805cecb7d2458a3f4132f79c566944ad0dbfe83386": [
+		[feeRouteBuyer, feeRouteProvider, XLM, 1n],
+	],
+	d3f5747b46944ae0179f2b5a614de77e68bc22ef7ca940f55eece34ed8d09678: [
+		[feeRouteBuyer, feeRouteProvider, XLM, 1n],
+	],
+	"81de4e6e38e088e6d7904608e81c11a248596a5190b025496b6622a50fbae65f": [
+		[feeRouteBuyer, escrow, XLM, 1n],
+	],
+	a3e1e15a8f98db68f1fb09f9afe445efe2d49ac48eb748505c821e3f2eb3f7e1: [],
+	"21df70b4b63c4bfcecb1ec70ad7ba32b8c0e4f8262a19c15f7072bb4e9711bb3": [
+		[escrow, feeRouteProvider, XLM, 1n],
 	],
 };

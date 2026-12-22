@@ -2,6 +2,7 @@ import { createEd25519Signer } from "@x402/stellar";
 import { ExactStellarScheme } from "@x402/stellar/exact/client";
 import type { z } from "zod";
 import { hash, quote } from "../schemas/index.ts";
+import { settleBuyerFee } from "./fees.ts";
 export type Quote = z.infer<typeof quote>;
 export const encode = (value: unknown) =>
 	Buffer.from(JSON.stringify(value)).toString("base64");
@@ -36,14 +37,20 @@ export async function facilitate(
 	if (!response.ok) throw Error("Facilitator unavailable");
 	return (await response.json()) as Record<string, unknown>;
 }
+export type Relay = typeof facilitate;
 export async function paywall(
 	req: Request,
 	terms: Quote,
 	credit: (ref: string, amount: number) => boolean,
 	run: () => Promise<Response>,
-	relay = facilitate,
+	relay?: Relay,
 	verifyReceipt: (value: unknown) => string = (value) => hash.parse(value),
 ) {
+	// The same payment is offered twice: with the fee sponsored, and with the
+	// buyer paying it.
+	const offers = [terms, { ...terms, extra: { areFeesSponsored: false } }].map(
+		(offer) => quote.parse(offer),
+	);
 	const challenge = {
 		x402Version: 2,
 		resource: {
@@ -51,30 +58,44 @@ export async function paywall(
 			description: "Orbit Testnet",
 			mimeType: "application/json",
 		},
-		accepts: [terms],
+		accepts: offers,
 	};
-	const denied = () =>
+	// A refused payment returns the settler's own answer, so the buyer can tell
+	// a fee ceiling from any other rejection.
+	const denied = (rejection?: Record<string, unknown>) =>
 		Response.json(challenge, {
 			status: 402,
-			headers: { "payment-required": encode(challenge) },
+			headers: {
+				"payment-required": encode(challenge),
+				...(rejection ? { "payment-rejection": encode(rejection) } : {}),
+			},
 		});
 	const signature = req.headers.get("payment-signature");
 	if (!signature) return denied();
 	const payload = decode(signature);
-	if (
-		JSON.stringify(quote.parse(payload.accepted)) !==
-			JSON.stringify(quote.parse(terms)) ||
-		!(await relay("verify", payload, terms)).isValid
-	)
-		return denied();
+	const accepted = quote.safeParse(payload.accepted);
+	const offer = accepted.success
+		? offers.find(
+				(candidate) =>
+					JSON.stringify(candidate) === JSON.stringify(accepted.data),
+			)
+		: undefined;
+	if (!offer) return denied();
+	// The public facilitator sponsors every payment it settles. One whose fee
+	// the buyer pays is settled without it.
+	const settle = offer.extra.areFeesSponsored
+		? (relay ?? facilitate)
+		: (relay ?? settleBuyerFee);
+	const verification = await settle("verify", payload, offer);
+	if (!verification.isValid) return denied(verification);
 	// Settlement can charge the buyer. Reject changed terms and invalid signatures first.
-	const result = await relay("settle", payload, terms);
+	const result = await settle("settle", payload, offer);
 	if (
 		result.success !== true ||
 		result.network !== terms.network ||
 		!credit(verifyReceipt(result.transaction), Number(terms.amount))
 	)
-		return denied();
+		return denied(result.success === true ? undefined : result);
 	const response = await run().catch(
 		() => new Response("Backend failed", { status: 502 }),
 	);

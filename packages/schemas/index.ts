@@ -33,6 +33,8 @@ export const quote = z.object({
 			"Invalid Stellar address",
 		),
 	maxTimeoutSeconds: z.int().min(1).max(120),
-	extra: z.object({ areFeesSponsored: z.literal(true) }),
+	// A provider offers the same payment twice: with the facilitator sponsoring
+	// the fee, and with the buyer paying it from its own balance.
+	extra: z.object({ areFeesSponsored: z.boolean() }),
 });
 export const hash = z.string().regex(/^[a-f0-9]{64}$/);

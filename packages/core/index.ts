@@ -9,6 +9,9 @@ export type Submission = {
 	started: number;
 	hint: string | null;
 };
+// Which route paid an x402 fee. Settlement sets it from the submitted envelope.
+export type FeePayer = "facilitator" | "buyer";
+export type Fee = { payer: FeePayer; stroops: number | null };
 export type Policy = {
 	transaction: number;
 	daily: number;
@@ -37,9 +40,11 @@ export class Ledger {
 		}
 	}
 	private migrate() {
-		const version = this.db.prepare("PRAGMA user_version").get()?.user_version;
-		if (version === 3) return;
-		if (version !== 0 && version !== 1 && version !== 2)
+		const version = Number(
+			this.db.prepare("PRAGMA user_version").get()?.user_version,
+		);
+		if (version === 4) return;
+		if (![0, 1, 2, 3].includes(version))
 			throw Error(`Unsupported ledger schema version ${version}`);
 		if (version === 0) {
 			this.db.exec(`
@@ -51,13 +56,19 @@ export class Ledger {
 ALTER TABLE lines ADD COLUMN payer TEXT;
 `);
 		}
-		if (version !== 2)
+		if (version < 2)
 			this.db.exec(
 				`CREATE TABLE submissions(line TEXT PRIMARY KEY,signed TEXT UNIQUE,encoded TEXT,first INTEGER,started INTEGER,hint TEXT);`,
 			);
-		this.db.exec(
-			`ALTER TABLE lines ADD COLUMN reason TEXT; PRAGMA user_version=3;`,
-		);
+		if (version < 3) this.db.exec(`ALTER TABLE lines ADD COLUMN reason TEXT;`);
+		// Version 4 records which route paid each x402 fee. Earlier lines could
+		// only settle through the facilitator.
+		this.db.exec(`
+ ALTER TABLE lines ADD COLUMN fee_payer TEXT;
+ ALTER TABLE lines ADD COLUMN fee INTEGER;
+ UPDATE lines SET fee_payer='facilitator' WHERE kind IN ('api','inference');
+ PRAGMA user_version=4;
+`);
 	}
 	atomic<T>(fn: () => T) {
 		this.db.exec("BEGIN IMMEDIATE");
@@ -136,7 +147,12 @@ ALTER TABLE lines ADD COLUMN payer TEXT;
 				`Unsettled payment on line ${pending.id}. Run orbit settle ${pending.id} or orbit release ${pending.id} after expiry.`,
 			);
 	}
-	saveDraft(id: string, payer: string, payment: Submission) {
+	saveDraft(
+		id: string,
+		payer: string,
+		payment: Submission,
+		feePayer: FeePayer = "facilitator",
+	) {
 		this.atomic(() => {
 			const line = this.line(id);
 			if (line?.actual !== null) throw Error("Reservation closed");
@@ -153,7 +169,33 @@ ALTER TABLE lines ADD COLUMN payer TEXT;
 					null,
 				);
 			this.record(id, payment.signed);
+			this.db
+				.prepare("UPDATE lines SET fee_payer=? WHERE id=?")
+				.run(feePayer, id);
 			this.stagePayment(id, payer, 0, null);
+		});
+	}
+	// The retry that moves the fee to the buyer carries the same authorization,
+	// so the line still holds one redeemable signature. Its first ledger and
+	// start time remain those of the authorization.
+	swapDraft(id: string, payment: Submission) {
+		this.atomic(() => {
+			const previous = this.submission(id);
+			if (
+				this.line(id)?.actual !== null ||
+				!previous ||
+				this.refs(id).length !== 1 ||
+				this.refs(id)[0] !== previous.signed
+			)
+				throw Error("Reservation changed");
+			this.db
+				.prepare("DELETE FROM events WHERE line=? AND ref=?")
+				.run(id, previous.signed);
+			this.db
+				.prepare("UPDATE submissions SET signed=?,encoded=? WHERE line=?")
+				.run(payment.signed, payment.encoded, id);
+			this.record(id, payment.signed);
+			this.db.prepare("UPDATE lines SET fee_payer='buyer' WHERE id=?").run(id);
 		});
 	}
 	submission(id: string) {
@@ -195,6 +237,7 @@ ALTER TABLE lines ADD COLUMN payer TEXT;
 		refs: string[],
 		tokens = 0,
 		output: unknown = null,
+		fee?: Fee,
 	) {
 		this.atomic(() => {
 			const row = this.line(id);
@@ -209,11 +252,18 @@ ALTER TABLE lines ADD COLUMN payer TEXT;
 			)
 				throw Error("Invalid settlement");
 			const proof = JSON.stringify(refs);
+			if (
+				fee &&
+				fee.stroops !== null &&
+				(!Number.isSafeInteger(fee.stroops) || fee.stroops < 0)
+			)
+				throw Error("Invalid settlement");
 			if (row.actual !== null) {
 				if (
 					row.actual !== actual ||
 					proof !== row.proof ||
-					tokens !== row.tokens
+					tokens !== row.tokens ||
+					(fee && (fee.payer !== row.fee_payer || fee.stroops !== row.fee))
 				)
 					throw Error("Conflicting replay");
 				return;
@@ -226,9 +276,16 @@ ALTER TABLE lines ADD COLUMN payer TEXT;
 			for (const ref of refs) this.record(id, ref);
 			this.db
 				.prepare(
-					"UPDATE lines SET actual=?,proof=?,tokens=?,output=?,day=date('now') WHERE id=?",
+					`UPDATE lines SET actual=?,proof=?,tokens=?,output=?,day=date('now')${fee ? ",fee_payer=?,fee=?" : ""} WHERE id=?`,
 				)
-				.run(actual, proof, tokens, JSON.stringify(output), id);
+				.run(
+					actual,
+					proof,
+					tokens,
+					JSON.stringify(output),
+					...(fee ? [fee.payer, fee.stroops] : []),
+					id,
+				);
 		});
 	}
 	credit(ref: string, amount: number) {
@@ -266,7 +323,7 @@ ALTER TABLE lines ADD COLUMN payer TEXT;
 			asset: this.asset,
 			...this.db
 				.prepare(
-					"SELECT coalesce(sum(actual),0) spend,coalesce(sum(tokens),0) tokens,count(actual) FILTER(WHERE actual>0 OR kind NOT IN ('api','inference')) transactions,coalesce(sum(reserved) FILTER(WHERE actual IS NULL),0) pending,(SELECT coalesce(sum(amount),0) FROM income) income FROM lines",
+					"SELECT coalesce(sum(actual),0) spend,coalesce(sum(tokens),0) tokens,count(actual) FILTER(WHERE actual>0 OR kind NOT IN ('api','inference')) transactions,coalesce(sum(reserved) FILTER(WHERE actual IS NULL),0) pending,coalesce(sum(fee) FILTER(WHERE fee_payer='buyer'),0) fees,(SELECT coalesce(sum(amount),0) FROM income) income FROM lines",
 				)
 				.get(),
 		};

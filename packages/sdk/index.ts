@@ -4,7 +4,7 @@ import { Keypair } from "@stellar/stellar-sdk";
 import { z } from "zod";
 import { channelClose, voucher } from "../channel/index.ts";
 import { events } from "../channel/stream.ts";
-import { Ledger } from "../core/index.ts";
+import { Ledger, type Submission } from "../core/index.ts";
 import {
 	checkTransfer,
 	FailedPayment,
@@ -13,13 +13,21 @@ import {
 	verify,
 } from "../rails/escrow.ts";
 import {
+	FACILITATOR_FEE_CEILING_STROOPS,
+	feeCeiling,
+	rejectionText,
+	signBuyerFee,
+	sponsoredFee,
+} from "../rails/fees.ts";
+import {
 	decode,
 	encode,
 	inspect,
 	PROVIDER_BUDGET_MS,
+	type Quote,
 	sign,
 } from "../rails/index.ts";
-import { draft, locate } from "../rails/recovery.ts";
+import { draft, type FeeRoute, locate } from "../rails/recovery.ts";
 import { asset, hash, parse, USDC, units, XLM } from "../schemas/index.ts";
 
 // A paid fetch must outlast the provider: twice the budget the quote declares
@@ -67,6 +75,7 @@ export function config(source: NodeJS.ProcessEnv = process.env) {
 				? Keypair.fromSecret(environment.ORBIT_SECRET_KEY).publicKey()
 				: undefined),
 		base: environment.ORBIT_URL ?? "http://127.0.0.1:4020",
+		warn: (message: string) => console.error(message),
 	};
 }
 // JSON from a fully read body; null when the body is not JSON.
@@ -94,32 +103,55 @@ export class Orbit {
 		if (amount > remaining) return;
 		// A signature can be redeemed even when the HTTP response is lost.
 		const id = ledger.reserve(job, kind, terms.payTo, amount);
-		let payload: unknown;
+		let payload: unknown,
+			// Set while a sponsored draft is out and its fee has not been retried.
+			retry: (() => Promise<void>) | undefined,
+			buyerFee = false;
 		try {
 			if (sim) payload = { accepted: terms, simulated: randomUUID() };
 			else {
 				const key = this.options.required("ORBIT_SECRET_KEY");
+				const payer = Keypair.fromSecret(key).publicKey();
 				const first = (await this.options.client.getLatestLedger()).sequence;
 				const signed = await sign(terms, key);
-				payload = signed;
 				const encoded = z.string().parse(signed.payload.transaction);
-				ledger.saveDraft(id, Keypair.fromSecret(key).publicKey(), {
+				const payment = {
 					encoded,
 					first,
 					signed: draft(encoded).signed,
 					started: Date.now(),
 					hint: null,
-				});
+				};
+				const fee = await sponsoredFee(encoded, this.options.client);
+				if (fee !== null && fee > FACILITATOR_FEE_CEILING_STROOPS) {
+					// The facilitator would refuse it, so the sponsored signature
+					// never leaves the process.
+					this.options.warn(
+						`Line ${id}: the simulated settlement fee is ${fee} stroops, above the facilitator ceiling of ${FACILITATOR_FEE_CEILING_STROOPS}. The sponsored payment was not sent; the buyer pays the fee.`,
+					);
+					payload = await this.buyerFee(id, terms, key, payment, false);
+					buyerFee = true;
+				} else {
+					ledger.saveDraft(id, payer, payment);
+					payload = signed;
+					retry = async () => {
+						payload = await this.buyerFee(id, terms, key, payment, true);
+					};
+				}
 			}
 		} catch (error) {
 			// No signature has left the process.
 			ledger.abandon(id, undefined);
 			throw error;
 		}
-		let response: Response | undefined, ref: string | undefined;
-		for (let attempt = 0; attempt < 2 && !response; attempt++) {
+		let response: Response | undefined,
+			ref: string | undefined,
+			sends = 0;
+		while (!response) {
+			let candidate: Response | undefined,
+				rejection: unknown = null;
 			try {
-				const candidate = await fetch(url, {
+				candidate = await fetch(url, {
 					...init,
 					redirect: "error",
 					signal:
@@ -127,6 +159,42 @@ export class Orbit {
 						AbortSignal.timeout(paidDeadline(terms.maxTimeoutSeconds)),
 					headers: { ...init.headers, "payment-signature": encode(payload) },
 				});
+				const header = candidate.headers.get("payment-rejection");
+				rejection = header && candidate.status === 402 ? decode(header) : null;
+			} catch {
+				if (sim) break;
+			}
+			if (!sim && candidate?.status === 402) {
+				const ceiling = feeCeiling(rejection);
+				if (ceiling && retry) {
+					this.options.warn(
+						`Line ${id}: the facilitator refused the sponsored payment (${rejectionText(ceiling)}). Retrying once with the buyer paying the fee.`,
+					);
+					try {
+						await retry();
+					} catch (error) {
+						throw Error(
+							`The sponsored payment for line ${id} was refused (${rejectionText(ceiling)}) and the retry could not be signed: ${error instanceof Error ? error.message : "unknown error"}. Run orbit settle ${id} or orbit release ${id} after expiry.`,
+						);
+					}
+					retry = undefined;
+					buyerFee = true;
+					sends = 0;
+					continue;
+				}
+				// Nothing is retried past the buyer-fee payment. Its draft stays
+				// for the recovery commands, and settle also finds a payment that
+				// was broadcast before the refusal.
+				if (buyerFee)
+					throw Error(
+						`The buyer-fee payment for line ${id} was not accepted (${rejectionText(rejection)}). Run orbit settle ${id} to confirm it, or orbit release ${id} after expiry.`,
+					);
+			}
+			if (!candidate) {
+				if (++sends >= 2) break;
+				continue;
+			}
+			try {
 				const header = candidate.headers.get("payment-response");
 				if (!header) throw Error("Missing payment-response");
 				const receipt = decode(header);
@@ -139,6 +207,7 @@ export class Orbit {
 			} catch {
 				if (sim) break;
 			}
+			if (++sends >= 2) break;
 		}
 		if (!response || !ref) {
 			if (sim) {
@@ -198,6 +267,38 @@ export class Orbit {
 		if (!response.ok) throw Error("Paid but provider failed");
 		return { output, amount };
 	}
+	// The one retry of a payment whose sponsored fee does not fit. The same
+	// authorization travels in an envelope the buyer signed and pays for.
+	private async buyerFee(
+		id: string,
+		terms: Quote,
+		key: string,
+		payment: Submission,
+		swap: boolean,
+	) {
+		const signed = await signBuyerFee(
+			terms,
+			key,
+			payment.encoded,
+			this.options.client,
+		);
+		const encoded = z.string().parse(signed.payload.transaction);
+		const next = {
+			...payment,
+			encoded,
+			signed: draft(encoded).signed,
+			hint: null,
+		};
+		if (swap) this.options.ledger.swapDraft(id, next);
+		else
+			this.options.ledger.saveDraft(
+				id,
+				Keypair.fromSecret(key).publicKey(),
+				next,
+				"buyer",
+			);
+		return signed;
+	}
 	async settle(id: string, waitMs = 0) {
 		return this.resolvePayment(id, waitMs, false, false);
 	}
@@ -241,9 +342,9 @@ export class Orbit {
 				? await locate(client, payment, failed)
 				: { ref: refs[0] };
 			if (result.ref) {
-				let confirmed: boolean;
+				let route: FeeRoute | false;
 				try {
-					confirmed = await checkTransfer(
+					route = await checkTransfer(
 						result.ref,
 						token,
 						String(payer),
@@ -257,13 +358,19 @@ export class Orbit {
 					failed.add(result.ref);
 					continue;
 				}
-				if (confirmed) {
+				if (route) {
+					// The submitted envelope says which route paid the fee, not
+					// the draft that was signed first.
 					ledger.finish(
 						id,
 						amount,
 						[result.ref],
 						Number(line.tokens),
 						JSON.parse(String(line.output)),
+						{
+							payer: route.source === payer ? "buyer" : "facilitator",
+							stroops: route.charged === null ? null : Number(route.charged),
+						},
 					);
 					return { id, status: "settled" };
 				}
@@ -449,8 +556,13 @@ export class Orbit {
 			line.kind === "voucher"
 				? await channelClose(ledger, String(line.provider))
 				: null;
+		const settled = ledger.line(id);
 		return {
-			line: ledger.line(id),
+			line: settled,
+			// Which route paid an x402 fee, and what it was charged once settled.
+			fee: settled?.fee_payer
+				? { payer: settled.fee_payer, stroops: settled.fee }
+				: null,
 			proofs: await Promise.all(
 				[...ledger.refs(id), ...(close ? [close] : [])].map((ref) =>
 					ref.includes(":")

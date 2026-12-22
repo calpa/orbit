@@ -37,6 +37,8 @@ test("audit detects wrong amounts, missing proofs, unsettled vouchers and unavai
 				method: null,
 				args: undefined,
 				transfers: [{ from: "buyer", to: "p", amount: 1n, token: XLM }],
+				feeSource: "relayer",
+				feeCharged: 1n,
 			};
 		},
 		async (id) => ({
@@ -86,6 +88,8 @@ test.each([true, false])(
 		const read = async (method: string) => ({
 			contract: "escrow",
 			method,
+			feeSource: "escrow",
+			feeCharged: 1n,
 			args: [createHash("sha256").update(id).digest()],
 			transfers:
 				method === "deliver"

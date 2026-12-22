@@ -13,8 +13,9 @@ import {
 	invokeChannelAdmin,
 	rememberChannelCall,
 } from "../channel/index.ts";
-import type { Ledger } from "../core/index.ts";
+import type { Fee, Ledger } from "../core/index.ts";
 import { server } from "../rails/escrow.ts";
+import { feeRoute } from "../rails/recovery.ts";
 import { hash } from "../schemas/index.ts";
 import type { config } from "./index.ts";
 
@@ -213,6 +214,7 @@ export async function evidence(ref: string, client = server()) {
 		host?.type === "hostFunctionTypeInvokeContract"
 			? host.invokeContract
 			: null;
+	const { source: feeSource, charged: feeCharged } = feeRoute(tx);
 	return {
 		transfers,
 		contract:
@@ -221,6 +223,9 @@ export async function evidence(ref: string, client = server()) {
 				: undefined,
 		method: call && Buffer.from(call.functionName.bytes).toString(),
 		args: call?.args.map((x) => scValToNative(x)),
+		// Who paid the fee, from the submitted envelope.
+		feeSource,
+		feeCharged,
 	};
 }
 export async function reconcile(
@@ -245,9 +250,20 @@ export async function reconcile(
 		to: string | undefined,
 		amount: bigint,
 		method?: string,
+		fee?: Fee,
 	) => {
 		try {
 			const tx = await read(ref, client);
+			// A line that started as a sponsored quote is only recorded as
+			// sponsored when the envelope's fee source says so.
+			if (
+				fee &&
+				((tx.feeSource === buyer) !== (fee.payer === "buyer") ||
+					(fee.stroops !== null &&
+						tx.feeCharged !== null &&
+						tx.feeCharged !== BigInt(fee.stroops)))
+			)
+				report(id, `Fee payer record differs from the transaction ${ref}`);
 			if (
 				method &&
 				(!escrow ||
@@ -318,7 +334,21 @@ export async function reconcile(
 		if (refs.length !== (hire ? methods.length : 1))
 			report(id, "Incomplete or extra proofs");
 		for (const [index, ref] of refs.entries()) {
-			if (!hire) await check(id, ref, buyer, provider, amount);
+			if (!hire)
+				await check(
+					id,
+					ref,
+					buyer,
+					provider,
+					amount,
+					undefined,
+					row.fee_payer
+						? {
+								payer: row.fee_payer === "buyer" ? "buyer" : "facilitator",
+								stroops: row.fee === null ? null : Number(row.fee),
+							}
+						: undefined,
+				);
 			else {
 				if (
 					index === 0 &&

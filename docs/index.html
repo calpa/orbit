@@ -560,6 +560,7 @@ Real x402 and escrow settlement; scripted service output
 4 chunks, 4 completion tokens, 4 cumulative vouchers
 close: https://stellar.expert/explorer/testnet/tx/58269582e70bef7ba8a912d76a2cd2adcbfaacc23ee0ece30c2f341ef67773d9</pre></noscript>
           <div class="player-note">If the player does not load, download <a href="evidence/testnet-demo.cast">the asciicast</a> and run <code>asciinema play docs/evidence/testnet-demo.cast</code>.</div>
+          <div class="player-note"><strong>The recording is from the run of 2026-12-21.</strong> On 2026-12-23 the current head's <code>pnpm demo:testnet</code> settled its x402 and escrow payments and then exited with code 1 at step 3, the channel close: during a Testnet rent surge the simulated close fee, 47,417,639 stroops, was above the 1 XLM ceiling of the pinned MPP build, which refused to sign it. The measured fees are in the build log.</div>
         </div>
       </section>
 

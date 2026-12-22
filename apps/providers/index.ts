@@ -5,8 +5,8 @@ import type { channelServer } from "../../packages/channel/index.ts";
 import type { Ledger } from "../../packages/core/index.ts";
 import {
 	BACKEND_TIMEOUT_MS,
-	facilitate,
 	paywall,
+	type Relay,
 } from "../../packages/rails/index.ts";
 import { quote, units } from "../../packages/schemas/index.ts";
 import { Streams } from "./stream.ts";
@@ -16,7 +16,9 @@ export function provider(
 	asset: string,
 	backend: string,
 	rate: number,
-	relay = facilitate,
+	// Left out, each offer goes to its own settler: the public facilitator for a
+	// sponsored fee, this provider for one the buyer pays.
+	relay?: Relay,
 	channel?: ReturnType<typeof channelServer>,
 	options: {
 		backendKey?: string;

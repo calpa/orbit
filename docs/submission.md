@@ -45,13 +45,13 @@ pnpm setup:testnet
 pnpm demo:testnet
 ```
 
-The first command creates two fresh throwaway Friendbot-funded accounts, builds and deploys the pinned one-way channel contract, and writes shell-exportable mode-0600 configuration outside the checkout. The second performs real Testnet x402 and escrow settlement, streams four scripted inference deltas through cumulative MPP vouchers and closes the channel. A terminal recording and judge-facing evidence page are committed at `docs/evidence/testnet-demo.cast` and `docs/index.html`.
+The first command creates two fresh throwaway Friendbot-funded accounts, builds and deploys the pinned one-way channel contract, and writes shell-exportable mode-0600 configuration outside the checkout. The second performs real Testnet x402 and escrow settlement, streams four scripted inference deltas through cumulative MPP vouchers and closes the channel. A terminal recording and judge-facing evidence page are committed at `docs/evidence/testnet-demo.cast` and `docs/index.html`. The recording is from the run of 2026-12-21: on 2026-12-23 the current head's `pnpm demo:testnet` exited with code 1 at step 3, the channel close, because the simulated close fee was above the pinned MPP build's ceiling during a Testnet rent surge. See the limitations below.
 
 In our clean-archive rehearsal, `corepack enable` took 0.070 seconds, installation took 1.591 seconds while reusing the local pnpm store, `pnpm demo` took 2.266 seconds and `pnpm verify` took 126.114 seconds. The installation timing is not a cold-network download measurement.
 
 ## What is verified on Testnet
 
-Current verification passes TypeScript, Biome, 97 Vitest tests and the locked Rust escrow lifecycle test. The independent Testnet verifier reports 68 successful transactions plus one expected failure, with 61 of 61 expected transfers matched.
+Current verification passes TypeScript, Biome, 123 Vitest tests and the locked Rust escrow lifecycle test. The independent Testnet verifier reports 73 successful transactions plus one expected failure, with 65 of 65 expected transfers matched.
 
 Representative public evidence:
 
@@ -69,6 +69,8 @@ Representative public evidence:
 | Guided x402 inference payment                      | `d153a2c8e248cfe61810d337c88b43d3e4d235c5cefff15b11465cb3aaee6e0e`                                                                         |
 | Guided escrow accept                               | `95077ea16b2391e895294c26a02f5a794ad665560883dbdab00f3e5e02e9605f`                                                                         |
 | Guided four-voucher aggregate close                | `58269582e70bef7ba8a912d76a2cd2adcbfaacc23ee0ece30c2f341ef67773d9`                                                                         |
+| Guided x402 inference, fee paid by the buyer       | `6d04e254d964102379f3fb805cecb7d2458a3f4132f79c566944ad0dbfe83386`                                                                         |
+| Guided x402 API call, fee paid by the buyer        | `d3f5747b46944ae0179f2b5a614de77e68bc22ef7ca940f55eece34ed8d09678`                                                                         |
 
 The four-token MLX stream used one OpenAI-compatible generation request, four reported completion tokens and four cumulative one-stroop vouchers. Only the aggregate close settled on chain. In the automatic-dispute evidence, the buyer started closing a channel while the provider was serving; the recipient watcher detected the close event at ledger 6356280 and settled the latest cumulative voucher, transferring 2 stroops to the provider and 98 stroops back to the buyer. The serving process now refuses to expose paid channel routes before its watcher is initialized. If a close lands but confirmation is lost, recovery scans channel close and withdraw events, then writes income and the close receipt idempotently. A read-only scan of this closed channel recovered the same close hash, amount and ledger from public Testnet events.
 
@@ -79,6 +81,8 @@ The four-token MLX stream used one OpenAI-compatible generation request, four re
 - Real model quality was tested with MLX and Qwen/Qwen3-0.6B. The channel-dispute monitor test used a scripted SSE backend to make timing deterministic; it proves payment handling and settlement timing, not model quality.
 - Service discovery inspects a supplied URL. There is no registry.
 - The recipient watcher runs only inside a live `pnpm orbit serve` process. There is no hosted watcher or independent specialist deployment.
+- The public facilitator sponsors each x402 fee only while it fits an unpublished ceiling. Since 2026-12-22 Testnet fees exceed it, so the guided payments settle through a retry with the buyer paying the fee; the ledger and each receipt record which route paid.
+- On 2026-12-23 the guided run stopped at the channel close. The pinned MPP build refuses a close whose simulated fee exceeds its ceiling, 47,417,639 against 10,000,000 stroops, so that run ended with its four vouchers unsettled on chain. Earlier guided and MLX closes settled.
 - There is no Mainnet deployment, production custody model, distributed identity separation, encrypted prompt handling, service-quality proof or security audit. The upstream one-way channel is explicitly unaudited.
 - Historical evidence depends on Testnet RPC retention. Close recovery without a stored confirmed hash also depends on event retention and local cumulative voucher state. Testnet resets can invalidate old transactions and channel configuration.
 

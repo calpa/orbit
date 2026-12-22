@@ -50,6 +50,8 @@ pnpm demo:testnet
 
 `demo:testnet` treats that file as the authoritative managed configuration, clearing stale channel settings from the shell before it starts a scripted local OpenAI-compatible backend and provider. It then performs real Testnet settlement. It buys one inference call and one API call through x402, funds/delivers/accepts one escrow hire, streams four scripted deltas through cumulative MPP vouchers, and closes the channel once for the aggregate amount. Service output is scripted; settlement is real. Expect network fees and a few stroops of Testnet XLM to move. The command prints Stellar Expert links for every transaction.
 
+The public facilitator sponsors each x402 fee while it fits the ceiling the facilitator applies. When a Testnet fee exceeds that ceiling, Orbit says so and retries the payment once with the buyer paying the fee from its own balance. The ledger line and the receipt record who paid and how many stroops were charged. On 2026-12-23 that retry carried both x402 payments, and the run then stopped at the channel close: the pinned MPP build refuses a close whose simulated fee exceeds its own ceiling, which was 47,417,639 against 10,000,000 stroops. The four vouchers stay unsettled until the channel is closed. See the [build log](docs/progress.md).
+
 The generated file uses shell `export` lines, so it can be loaded directly for inspection:
 
 ```sh
@@ -66,6 +68,7 @@ For a custom provider, real model backend, manual channel configuration or recov
 | Feature | Status |
 |---|---|
 | x402 provider, API and chat | Verified on Testnet with XLM and USDC, sponsored by Coinbase. Scripted backend and API |
+| x402 fee paid by the buyer | Verified on Testnet with XLM on 2026-12-23, once the sponsored fee exceeded the facilitator's ceiling: [inference](https://stellar.expert/explorer/testnet/tx/6d04e254d964102379f3fb805cecb7d2458a3f4132f79c566944ad0dbfe83386) and [API](https://stellar.expert/explorer/testnet/tx/d3f5747b46944ae0179f2b5a614de77e68bc22ef7ca940f55eece34ed8d09678), each with the buyer as the fee source |
 | Escrow | Testnet XLM and USDC fund, deliver and accept. XLM missed-delivery refund and USDC review-timeout refund |
 | MPP | One real MLX stream and one guided scripted stream, each with four reported tokens and cumulative XLM vouchers. Inspect the [MLX close](https://stellar.expert/explorer/testnet/tx/be49991ab8bdc635cff5362a37d7ea240bb939b85a2bf753d01971b6d82dbca6) or [guided close](https://stellar.expert/explorer/testnet/tx/58269582e70bef7ba8a912d76a2cd2adcbfaacc23ee0ece30c2f341ef67773d9) |
 | Local ledger and caps | SQLite, Vitest and CLI demo |
@@ -124,6 +127,8 @@ pnpm orbit settle LINE_ID
 pnpm orbit release LINE_ID
 pnpm orbit receipt LINE_ID
 ```
+
+`orbit receipt` also reports which route paid the fee, the facilitator or the buyer, and the stroops it was charged; `orbit stats` sums the fees the buyer paid under `fees`. They are outside the budget caps.
 
 Use `settle` even if the response was lost or malformed. Orbit saves the signed draft before sending it. Protect the SQLite file and backups because the signature can still be redeemed. The facilitator changes the transaction hash. Orbit finds the matching signed authorization, then verifies the submitted hash, payer, recipient, asset and amount. Repeating settlement is harmless. Recovery cannot restore lost output. While a signed draft is pending, the SDK refuses another `pay` on that job and prints both recovery commands. After settlement or release, a new purchase can spend again within the remaining budget. Each standalone `orbit pay` creates a new job, so rerunning it can charge you again. Recover the original line first.
 

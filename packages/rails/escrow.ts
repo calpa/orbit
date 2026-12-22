@@ -10,8 +10,10 @@ import {
 	scValToNative,
 	TransactionBuilder,
 	nativeToScVal as val,
+	type xdr,
 } from "@stellar/stellar-sdk";
 import { hash } from "../schemas/index.ts";
+import { feeRoute } from "./recovery.ts";
 export const server = (url?: string) =>
 	new rpc.Server(url ?? "https://soroban-testnet.stellar.org");
 export async function verify(ref: string, client = server()) {
@@ -124,6 +126,31 @@ export async function hire(
 	return { output, refs: [fund, deliver, accept] };
 }
 export class FailedPayment extends Error {}
+// One transfer event of `amount` from `from` to `to` of `token`.
+export const hasTransfer = (
+	events: xdr.ContractEvent[],
+	token: string,
+	from: string,
+	to: string,
+	amount: number,
+) =>
+	events.some((e) => {
+		if (
+			!e.contractId ||
+			StrKey.encodeContract(e.contractId.value) !== token ||
+			e.body.type !== "v0"
+		)
+			return false;
+		const [action, payer, recipient] = e.body.v0.topics.map((t) =>
+			scValToNative(t),
+		);
+		return (
+			action === "transfer" &&
+			payer === from &&
+			recipient === to &&
+			scValToNative(e.body.v0.data) === BigInt(amount)
+		);
+	});
 export async function checkTransfer(
 	ref: string,
 	token: string,
@@ -147,23 +174,7 @@ export async function checkTransfer(
 	}
 	if (tx.status === "FAILED") throw new FailedPayment("Failed payment");
 	if (tx.status !== "SUCCESS") throw Error("Unknown payment status");
-	const matched = tx.events.contractEventsXdr.flat().some((e) => {
-		if (
-			!e.contractId ||
-			StrKey.encodeContract(e.contractId.value) !== token ||
-			e.body.type !== "v0"
-		)
-			return false;
-		const [action, payer, recipient] = e.body.v0.topics.map((t) =>
-			scValToNative(t),
-		);
-		return (
-			action === "transfer" &&
-			payer === from &&
-			recipient === to &&
-			scValToNative(e.body.v0.data) === BigInt(amount)
-		);
-	});
-	if (!matched) throw Error("Receipt does not match transfer");
-	return true;
+	if (!hasTransfer(tx.events.contractEventsXdr.flat(), token, from, to, amount))
+		throw Error("Receipt does not match transfer");
+	return feeRoute(tx);
 }

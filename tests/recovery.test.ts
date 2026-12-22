@@ -1,3 +1,4 @@
+import { once } from "node:events";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -10,27 +11,36 @@ import {
 	Networks,
 	nativeToScVal,
 	StrKey,
+	type Transaction,
 	TransactionBuilder,
 	xdr,
 } from "@stellar/stellar-sdk";
 import { afterEach, expect, test, vi } from "vitest";
+import { url } from "../apps/cli/demo.ts";
 import { cli } from "../apps/cli/index.ts";
+import * as serving from "../apps/providers/index.ts";
 import { voucher } from "../packages/channel/index.ts";
 import { Ledger } from "../packages/core/index.ts";
+import * as fees from "../packages/rails/fees.ts";
 import * as rails from "../packages/rails/index.ts";
-import { XLM } from "../packages/schemas/index.ts";
+import { quote, XLM } from "../packages/schemas/index.ts";
+import { reconcile } from "../packages/sdk/audit.ts";
 import { config, Orbit } from "../packages/sdk/index.ts";
 
 afterEach(() => {
 	vi.restoreAllMocks();
 	vi.unstubAllGlobals();
 });
+const real = globalThis.fetch;
 const buyer = Keypair.random(),
-	provider = Keypair.random().publicKey();
+	provider = Keypair.random().publicKey(),
+	// The account a facilitator submits from when it sponsors the fee.
+	relayer = Keypair.random().publicKey();
 const settings = {
 	ORBIT_DB: ":memory:",
 	ORBIT_ASSET: XLM,
 	ORBIT_PROVIDERS: provider,
+	ORBIT_PAY_TO: provider,
 	ORBIT_SECRET_KEY: buyer.secret(),
 };
 const ref = "a".repeat(64);
@@ -70,7 +80,7 @@ const challenge = {
 };
 
 // Synthetic authorization and envelopes for the fake facilitator.
-function envelope(sequence: string, nonce = 1n) {
+function envelope(sequence: string, nonce = 1n, source = relayer) {
 	const op = new Contract(XLM).call("transfer");
 	if (op.body.type !== "invokeHostFunction") throw Error();
 	const host = op.body.invokeHostFunctionOp;
@@ -95,7 +105,7 @@ function envelope(sequence: string, nonce = 1n) {
 			}),
 		}),
 	);
-	return new TransactionBuilder(new Account(buyer.publicKey(), sequence), {
+	return new TransactionBuilder(new Account(source, sequence), {
 		fee: "100",
 		networkPassphrase: Networks.TESTNET,
 	})
@@ -105,13 +115,20 @@ function envelope(sequence: string, nonce = 1n) {
 }
 const encoded = envelope("1").toXDR(),
 	submitted = envelope("2").toEnvelope();
-function fakeSigner(orbit: Orbit) {
+function fakeSigner(orbit: Orbit, minResourceFee = "11821") {
 	vi.spyOn(orbit.options.client, "getLatestLedger").mockResolvedValue({
 		sequence: 10,
 	} as never);
-	return vi
-		.spyOn(rails, "sign")
-		.mockResolvedValue({ payload: { transaction: encoded } } as never);
+	vi.spyOn(orbit.options.client, "simulateTransaction").mockResolvedValue({
+		transactionData: {},
+		minResourceFee,
+		events: [],
+	} as never);
+	return vi.spyOn(rails, "sign").mockResolvedValue({
+		x402Version: 2,
+		payload: { transaction: encoded },
+		accepted: quote.parse(challenge),
+	} as never);
 }
 test("fake RPC retries NOT_FOUND and TRY_AGAIN_LATER without signing again", async () => {
 	const orbit = new Orbit(config(settings));
@@ -496,8 +513,8 @@ test("settle preserves pending principal until a matching transfer and is idempo
 	const rpc = vi
 		.spyOn(client, "getTransaction")
 		.mockResolvedValueOnce({ status: "NOT_FOUND" } as never)
-		.mockResolvedValueOnce(transfer(2) as never)
-		.mockResolvedValue(transfer() as never);
+		.mockResolvedValueOnce({ ...transfer(2), envelopeXdr: submitted } as never)
+		.mockResolvedValue({ ...transfer(), envelopeXdr: submitted } as never);
 	const settle = () => cli(["settle", id], orbit);
 	expect(await settle()).toMatchObject({ status: "pending" });
 	await expect(settle()).rejects.toThrow(/match/);
@@ -518,11 +535,11 @@ test("version zero upgrade preserves reservations and refuses future versions", 
 		const { ledger } = config(source);
 		expect(ledger.line("legacy")).toMatchObject({ reserved: 1, payer: null });
 		expect(ledger.db.prepare("PRAGMA user_version").get()?.user_version).toBe(
-			3,
+			4,
 		);
-		ledger.db.exec("PRAGMA user_version=4");
+		ledger.db.exec("PRAGMA user_version=5");
 		ledger.db.close();
-		expect(() => config(source)).toThrow(/schema version 4/);
+		expect(() => config(source)).toThrow(/schema version 5/);
 	} finally {
 		rmSync(directory, { recursive: true });
 	}
@@ -825,3 +842,597 @@ test("reconcile reports an unlocated draft without querying its hash", async () 
 	expect(rpc).not.toHaveBeenCalled();
 	expect(scan).not.toHaveBeenCalled();
 });
+
+// The refusal the public facilitator gave on Testnet, and the offer a buyer-fee
+// payment accepts.
+const ceiling =
+		"simulation-derived fee 106760 stroops exceeds ceiling 50000 stroops",
+	offer = (sponsored: boolean) =>
+		quote.parse({ ...challenge, extra: { areFeesSponsored: sponsored } });
+const signatureOf = (init: RequestInit | undefined) => {
+	const headers = init?.headers;
+	if (
+		!headers ||
+		typeof headers !== "object" ||
+		!("payment-signature" in headers)
+	)
+		return undefined;
+	return String(headers["payment-signature"]);
+};
+type Paid = { accepted: rails.Quote; payload: { transaction: string } };
+// A local provider in front of a fake facilitator, reached through the real
+// fetch so the paywall's routing and refusal header are exercised. The chain
+// answers with one envelope; the buyer-fee signature is a double.
+async function market(
+	chain: {
+		transaction?: Transaction;
+		envelope: xdr.TransactionEnvelope;
+		stroops: bigint;
+	},
+	facilitator: rails.Relay,
+	options: {
+		drop?: (payload: Paid) => boolean;
+		minResourceFee?: string;
+		simulation?: "failed";
+		// Runs the real signer. Its own simulations answer like the RPC: the
+		// draft is prepared, and the signed draft is refused.
+		realSigner?: boolean;
+	} = {},
+) {
+	const orbit = new Orbit(config(settings));
+	const { ledger, client } = orbit.options;
+	const sponsored = fakeSigner(orbit, options.minResourceFee);
+	if (options.simulation === "failed")
+		vi.mocked(client.simulateTransaction).mockResolvedValue({
+			error: "RPC unavailable",
+		} as never);
+	const warn = vi.spyOn(orbit.options, "warn").mockImplementation(() => {});
+	const buyerFee = vi.spyOn(fees, "signBuyerFee");
+	if (options.realSigner) {
+		// A raw RPC answer, as the SDK parses it: the sponsored fee, then the
+		// draft's preparation, succeed; the signed draft's own check fails.
+		const accepted = {
+			transactionData: new xdr.SorobanTransactionData({
+				ext: xdr.SorobanTransactionDataExt.v0(),
+				resources: new xdr.SorobanResources({
+					footprint: new xdr.LedgerFootprint({ readOnly: [], readWrite: [] }),
+					instructions: 1000,
+					diskReadBytes: 0,
+					writeBytes: 0,
+				}),
+				resourceFee: 106660n,
+			}).toXDR("base64"),
+			minResourceFee: options.minResourceFee,
+			events: [],
+			results: [{ auth: [], xdr: "AAAACgAAAAAAAAAAAAAAAAAAAAA=" }],
+			latestLedger: 10,
+		};
+		if (options.simulation !== "failed")
+			vi.mocked(client.simulateTransaction)
+				.mockResolvedValueOnce(accepted as never)
+				.mockResolvedValueOnce(accepted as never)
+				.mockResolvedValue({
+					error: "HostError: Error(Value, InvalidInput)",
+				} as never);
+		vi.spyOn(client, "getAccount").mockResolvedValue(
+			new Account(buyer.publicKey(), "10"),
+		);
+	} else
+		buyerFee.mockResolvedValue({
+			x402Version: 2,
+			payload: { transaction: chain.transaction?.toXDR() ?? "" },
+			accepted: offer(false),
+		});
+	vi.spyOn(client, "getTransaction").mockResolvedValue({
+		...transfer(),
+		txHash: ref,
+		envelopeXdr: chain.envelope,
+		resultXdr: { feeCharged: chain.stroops },
+	} as never);
+	vi.spyOn(client, "getTransactions").mockResolvedValue({
+		transactions: [],
+		oldestLedger: 1,
+	} as never);
+	// Decoded payment-signature headers, in the order sent.
+	const sent: Paid[] = [];
+	vi.stubGlobal(
+		"fetch",
+		vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
+			if (!String(input).startsWith("http://127.0.0.1"))
+				throw Error(`Unexpected request ${String(input)}`);
+			const signature = signatureOf(init);
+			if (signature) {
+				sent.push(rails.decode(signature) as Paid);
+				if (options.drop?.(sent.at(-1) as Paid))
+					throw Error("connection reset");
+			}
+			return real(input, init);
+		}),
+	);
+	const backend = serving.listen(async () =>
+		Response.json({
+			choices: [{ message: { content: "Hi" }, finish_reason: "stop" }],
+			usage: { completion_tokens: 1 },
+		}),
+	);
+	await once(backend, "listening");
+	const server = serving.listen(
+		serving.provider(ledger, provider, XLM, url(backend), 1000, facilitator),
+	);
+	await once(server, "listening");
+	return {
+		orbit,
+		base: url(server),
+		sponsored,
+		buyerFee,
+		warn,
+		paid: sent,
+		// The signatures actually sent, in order, as "sponsored" or "buyer".
+		routes: () =>
+			sent.map((payload) =>
+				payload.accepted.extra.areFeesSponsored ? "sponsored" : "buyer",
+			),
+		line: () => String(ledger.db.prepare("SELECT id FROM lines").get()?.id),
+		close: () => {
+			server.close();
+			backend.close();
+		},
+	};
+}
+// A recording fake facilitator with the relay's signature.
+const recording = (answer: rails.Relay) => vi.fn(answer);
+const settles = async (op: string) =>
+	op === "verify"
+		? { isValid: true, payer: buyer.publicKey() }
+		: {
+				success: true,
+				network: challenge.network,
+				transaction: ref,
+				payer: buyer.publicKey(),
+			};
+
+test("a fee-ceiling refusal retries once with the buyer paying the fee", async () => {
+	const signed = envelope("3", 1n, buyer.publicKey());
+	signed.sign(buyer);
+	const facilitator = recording(async (op, _payload, requirements) =>
+		requirements.extra.areFeesSponsored
+			? {
+					isValid: false,
+					invalidReason: fees.FEE_EXCEEDS_MAXIMUM,
+					invalidMessage: ceiling,
+					payer: buyer.publicKey(),
+				}
+			: settles(op),
+	);
+	// The first buyer-fee request is lost on the wire after it was signed.
+	let dropped = false;
+	const m = await market(
+		{ transaction: signed, envelope: signed.toEnvelope(), stroops: 106760n },
+		facilitator,
+		{
+			drop: (payload) => {
+				if (payload.accepted.extra.areFeesSponsored || dropped) return false;
+				dropped = true;
+				return true;
+			},
+		},
+	);
+	try {
+		await expect(
+			m.orbit.pay(
+				m.orbit.options.ledger.job("task", 1),
+				`${m.base}/v1/chat/completions`,
+				m.orbit.chat("task"),
+			),
+		).resolves.toMatchObject({
+			amount: 1,
+			output: { usage: { completion_tokens: 1 } },
+		});
+		// Signed once per route. The lost retry re-sent the same signature.
+		expect(m.sponsored).toHaveBeenCalledTimes(1);
+		expect(m.buyerFee).toHaveBeenCalledTimes(1);
+		expect(m.routes()).toEqual(["sponsored", "buyer", "buyer"]);
+		expect(m.paid[1]).toEqual(m.paid[2]);
+		expect(m.paid[1]?.payload.transaction).not.toBe(
+			m.paid[0]?.payload.transaction,
+		);
+		expect(m.paid[0]?.accepted).toEqual(offer(true));
+		expect(m.paid[1]?.accepted).toEqual(offer(false));
+		expect(
+			facilitator.mock.calls.map(
+				([op, , requirements]) =>
+					`${op} ${requirements.extra.areFeesSponsored ? "sponsored" : "buyer"}`,
+			),
+		).toEqual(["verify sponsored", "verify buyer", "settle buyer"]);
+		// Paid once. The line and the receipt both say the buyer paid the fee.
+		const line = m.line();
+		const { ledger } = m.orbit.options;
+		expect(ledger.stats()).toMatchObject({
+			spend: 1,
+			pending: 0,
+			income: 1,
+			fees: 106760,
+		});
+		expect(ledger.refs(line)).toEqual([ref]);
+		expect(ledger.line(line)).toMatchObject({
+			actual: 1,
+			fee_payer: "buyer",
+			fee: 106760,
+		});
+		expect(await m.orbit.receipt(line)).toMatchObject({
+			line: { fee_payer: "buyer", fee: 106760 },
+			fee: { payer: "buyer", stroops: 106760 },
+		});
+		expect(await reconcile(m.orbit.options)).toEqual({
+			checked: 2,
+			mismatches: [],
+		});
+		// Read as sponsored, the same line is an audit mismatch.
+		ledger.db
+			.prepare("UPDATE lines SET fee_payer='facilitator' WHERE id=?")
+			.run(line);
+		expect((await reconcile(m.orbit.options)).mismatches).toEqual([
+			{
+				id: line,
+				reason: `Fee payer record differs from the transaction ${ref}`,
+			},
+		]);
+		// The output names the refusal and who pays the second time.
+		expect(m.warn).toHaveBeenCalledTimes(1);
+		expect(m.warn).toHaveBeenCalledWith(
+			`Line ${line}: the facilitator refused the sponsored payment (${ceiling}). Retrying once with the buyer paying the fee.`,
+		);
+	} finally {
+		m.close();
+	}
+});
+
+test("an accepted sponsored payment is sent once and stays facilitator-paid", async () => {
+	const facilitator = recording((op) => settles(op));
+	const m = await market({ envelope: submitted, stroops: 11821n }, facilitator);
+	try {
+		await m.orbit.pay(
+			m.orbit.options.ledger.job("task", 1),
+			`${m.base}/v1/chat/completions`,
+			m.orbit.chat("task"),
+		);
+		expect(m.sponsored).toHaveBeenCalledTimes(1);
+		expect(m.buyerFee).not.toHaveBeenCalled();
+		expect(m.routes()).toEqual(["sponsored"]);
+		expect(m.warn).not.toHaveBeenCalled();
+		expect(facilitator.mock.calls.map(([op]) => op)).toEqual([
+			"verify",
+			"settle",
+		]);
+		const line = m.line();
+		const { ledger } = m.orbit.options;
+		expect(ledger.line(line)).toMatchObject({
+			actual: 1,
+			fee_payer: "facilitator",
+			fee: 11821,
+		});
+		expect(ledger.stats()).toMatchObject({ spend: 1, pending: 0, fees: 0 });
+		expect(await m.orbit.receipt(line)).toMatchObject({
+			fee: { payer: "facilitator", stroops: 11821 },
+		});
+		expect(await reconcile(m.orbit.options)).toEqual({
+			checked: 2,
+			mismatches: [],
+		});
+	} finally {
+		m.close();
+	}
+});
+
+test("a simulated fee above the ceiling skips the sponsored request", async () => {
+	const signed = envelope("3", 1n, buyer.publicKey());
+	signed.sign(buyer);
+	const facilitator = recording(async (_op, _payload, requirements) =>
+		requirements.extra.areFeesSponsored
+			? {
+					isValid: false,
+					invalidReason: fees.FEE_EXCEEDS_MAXIMUM,
+					invalidMessage: ceiling,
+				}
+			: settles(_op),
+	);
+	// 106660 stroops of resource fee plus the facilitator's 100.
+	const m = await market(
+		{ transaction: signed, envelope: signed.toEnvelope(), stroops: 106760n },
+		facilitator,
+		{ minResourceFee: "106660" },
+	);
+	try {
+		await m.orbit.pay(
+			m.orbit.options.ledger.job("task", 1),
+			`${m.base}/v1/chat/completions`,
+			m.orbit.chat("task"),
+		);
+		const line = m.line();
+		const { ledger } = m.orbit.options;
+		// One signature per route, and no sponsored signature ever left.
+		expect(m.sponsored).toHaveBeenCalledTimes(1);
+		expect(m.buyerFee).toHaveBeenCalledTimes(1);
+		expect(m.routes()).toEqual(["buyer"]);
+		expect(facilitator.mock.calls.map(([op]) => op)).toEqual([
+			"verify",
+			"settle",
+		]);
+		expect(ledger.submission(line)?.encoded).toBe(signed.toXDR());
+		expect(ledger.refs(line)).toEqual([ref]);
+		expect(ledger.line(line)).toMatchObject({
+			actual: 1,
+			fee_payer: "buyer",
+			fee: 106760,
+		});
+		expect(m.warn).toHaveBeenCalledWith(
+			`Line ${line}: the simulated settlement fee is 106760 stroops, above the facilitator ceiling of 50000. The sponsored payment was not sent; the buyer pays the fee.`,
+		);
+	} finally {
+		m.close();
+	}
+});
+
+test("a refused buyer-fee payment is left for orbit settle and nothing else is tried", async () => {
+	const signed = envelope("3", 1n, buyer.publicKey());
+	signed.sign(buyer);
+	const facilitator = recording(async (_op, _payload, requirements) =>
+		requirements.extra.areFeesSponsored
+			? {
+					isValid: false,
+					invalidReason: fees.FEE_EXCEEDS_MAXIMUM,
+					invalidMessage: ceiling,
+					payer: buyer.publicKey(),
+				}
+			: {
+					isValid: false,
+					invalidReason: "invalid_exact_stellar_payload_simulation_failed",
+					payer: buyer.publicKey(),
+				},
+	);
+	const m = await market(
+		{ transaction: signed, envelope: signed.toEnvelope(), stroops: 106760n },
+		facilitator,
+	);
+	try {
+		const job = m.orbit.options.ledger.job("task", 1);
+		const pay = () =>
+			m.orbit.pay(job, `${m.base}/v1/chat/completions`, m.orbit.chat("task"));
+		const error = await pay().catch((e: Error) => e.message);
+		const line = m.line();
+		const { ledger } = m.orbit.options;
+		expect(error).toBe(
+			`The buyer-fee payment for line ${line} was not accepted (invalid_exact_stellar_payload_simulation_failed). Run orbit settle ${line} to confirm it, or orbit release ${line} after expiry.`,
+		);
+		// One signature per route and one request each: the refusal ended it.
+		expect(m.sponsored).toHaveBeenCalledTimes(1);
+		expect(m.buyerFee).toHaveBeenCalledTimes(1);
+		expect(m.routes()).toEqual(["sponsored", "buyer"]);
+		expect(facilitator.mock.calls.map(([op]) => op)).toEqual([
+			"verify",
+			"verify",
+		]);
+		expect(ledger.stats()).toMatchObject({ spend: 0, pending: 1, fees: 0 });
+		expect(ledger.submission(line)?.encoded).toBe(signed.toXDR());
+		expect(ledger.line(line)).toMatchObject({
+			actual: null,
+			fee_payer: "buyer",
+			fee: null,
+		});
+		expect(await m.orbit.receipt(line)).toMatchObject({
+			fee: { payer: "buyer", stroops: null },
+		});
+		// Nothing was broadcast, so the line waits for release.
+		vi.mocked(m.orbit.options.client.getTransaction).mockResolvedValue({
+			status: "NOT_FOUND",
+			latestLedger: 21,
+		} as never);
+		expect(await m.orbit.settle(line)).toMatchObject({
+			id: line,
+			status: "pending",
+			reason: expect.stringMatching(/release/i),
+		});
+	} finally {
+		m.close();
+	}
+});
+
+const refusals: {
+	name: string;
+	answer: rails.Relay;
+	// Whether the fee-ceiling retry follows.
+	retried: boolean;
+}[] = [
+	{
+		name: "another verification refusal",
+		answer: async () => ({
+			isValid: false,
+			invalidReason: "invalid_exact_stellar_payload_wrong_amount",
+			payer: buyer.publicKey(),
+		}),
+		retried: false,
+	},
+	{
+		name: "a settlement that broadcast and then failed with the ceiling reason",
+		answer: async (op) =>
+			op === "verify"
+				? { isValid: true, payer: buyer.publicKey() }
+				: {
+						success: false,
+						network: challenge.network,
+						transaction: failedHash,
+						errorReason: fees.FEE_EXCEEDS_MAXIMUM,
+						errorMessage: ceiling,
+					},
+		retried: false,
+	},
+	{
+		name: "a settlement that stopped before broadcasting with the ceiling reason",
+		answer: async (op, _payload, requirements) =>
+			requirements.extra.areFeesSponsored
+				? op === "verify"
+					? { isValid: true, payer: buyer.publicKey() }
+					: {
+							success: false,
+							network: challenge.network,
+							transaction: "",
+							errorReason: fees.FEE_EXCEEDS_MAXIMUM,
+							errorMessage: ceiling,
+						}
+				: settles(op),
+		retried: true,
+	},
+];
+test.each(refusals)(
+	"only the fee-ceiling refusal starts the buyer-fee retry: $name",
+	async ({ answer, retried }) => {
+		const signed = envelope("3", 1n, buyer.publicKey());
+		signed.sign(buyer);
+		const m = await market(
+			{ transaction: signed, envelope: signed.toEnvelope(), stroops: 106760n },
+			answer,
+		);
+		try {
+			const job = m.orbit.options.ledger.job("task", 1);
+			const error = await m.orbit
+				.pay(job, `${m.base}/v1/chat/completions`, m.orbit.chat("task"))
+				.catch((e: Error) => e.message);
+			const line = m.line();
+			const { ledger } = m.orbit.options;
+			expect(m.sponsored).toHaveBeenCalledTimes(1);
+			expect(m.buyerFee).toHaveBeenCalledTimes(retried ? 1 : 0);
+			if (retried) {
+				expect(m.routes()).toEqual(["sponsored", "buyer"]);
+				expect(ledger.stats()).toMatchObject({ spend: 1, pending: 0 });
+			} else {
+				// The same sponsored signature was re-sent once, then left pending.
+				expect(m.routes()).toEqual(["sponsored", "sponsored"]);
+				expect(m.paid[0]).toEqual(m.paid[1]);
+				expect(ledger.submission(line)?.encoded).toBe(encoded);
+				expect(ledger.line(line)).toMatchObject({
+					actual: null,
+					fee_payer: "facilitator",
+				});
+				expect(error).toBe(
+					`Missing or invalid payment-response or lost connection. Run orbit settle ${line} or orbit release ${line} after expiry.`,
+				);
+			}
+		} finally {
+			m.close();
+		}
+	},
+);
+
+test("an unavailable simulation leaves the sponsored path unchanged", async () => {
+	const facilitator = recording(async (op, _payload, requirements) =>
+		requirements.extra.areFeesSponsored
+			? {
+					isValid: false,
+					invalidReason: fees.FEE_EXCEEDS_MAXIMUM,
+					invalidMessage: ceiling,
+					payer: buyer.publicKey(),
+				}
+			: settles(op),
+	);
+	const signed = envelope("3", 1n, buyer.publicKey());
+	signed.sign(buyer);
+	// Without a fee to compare, the sponsored signature is sent and the
+	// facilitator's own refusal starts the retry.
+	const m = await market(
+		{ transaction: signed, envelope: signed.toEnvelope(), stroops: 106760n },
+		facilitator,
+		{ simulation: "failed" },
+	);
+	try {
+		await m.orbit.pay(
+			m.orbit.options.ledger.job("task", 1),
+			`${m.base}/v1/chat/completions`,
+			m.orbit.chat("task"),
+		);
+		expect(m.routes()).toEqual(["sponsored", "buyer"]);
+	} finally {
+		m.close();
+	}
+});
+
+test.each([
+	[
+		"before anything is sent, when the sponsored fee is above the ceiling",
+		"refused",
+		"106660",
+		0,
+	],
+	["after the facilitator's fee-ceiling refusal", "refused", "11821", 1],
+	["when the retry cannot even be prepared", "failed", undefined, 1],
+] as const)(
+	"a buyer-fee draft whose own simulation fails is never sent %s",
+	async (_case, own, minResourceFee, requests) => {
+		const facilitator = recording(async (op, _payload, requirements) =>
+			requirements.extra.areFeesSponsored
+				? {
+						isValid: false,
+						invalidReason: fees.FEE_EXCEEDS_MAXIMUM,
+						invalidMessage: ceiling,
+						payer: buyer.publicKey(),
+					}
+				: settles(op),
+		);
+		const m = await market(
+			{ envelope: submitted, stroops: 106760n },
+			facilitator,
+			{
+				realSigner: true,
+				minResourceFee,
+				...(own === "failed" ? { simulation: "failed" as const } : {}),
+			},
+		);
+		try {
+			const { ledger } = m.orbit.options;
+			const error = await rejection(
+				m.orbit.pay(
+					ledger.job("task", 1),
+					`${m.base}/v1/chat/completions`,
+					m.orbit.chat("task"),
+				),
+			);
+			const line = m.line();
+			// The real signer ran once and stopped at its own simulation.
+			expect(m.buyerFee).toHaveBeenCalledTimes(1);
+			// Nothing of the buyer-fee route reached the provider or the
+			// facilitator: only the sponsored signature did, where there was one.
+			expect(m.routes()).toEqual(requests ? ["sponsored"] : []);
+			expect(
+				facilitator.mock.calls.map(([, , terms]) =>
+					terms.extra.areFeesSponsored ? "sponsored" : "buyer",
+				),
+			).toEqual(requests ? ["sponsored"] : []);
+			if (!requests) {
+				// No signature left the process, so the line is released at once.
+				expect(error).toBe(
+					"Buyer-paid simulation failed: HostError: Error(Value, InvalidInput)",
+				);
+				expect(ledger.line(line)).toMatchObject({ actual: 0 });
+				expect(ledger.stats()).toMatchObject({ spend: 0, pending: 0 });
+				return;
+			}
+			// The sponsored refusal is reported with the failed retry in the
+			// RPC's own words, and the sponsored draft is what stays for the
+			// recovery commands.
+			expect(error).toBe(
+				`The sponsored payment for line ${line} was refused (${ceiling}) and the retry could not be signed: ${
+					own === "refused"
+						? "Buyer-paid simulation failed: HostError: Error(Value, InvalidInput)"
+						: "RPC unavailable"
+				}. Run orbit settle ${line} or orbit release ${line} after expiry.`,
+			);
+			expect(ledger.submission(line)?.encoded).toBe(encoded);
+			expect(ledger.line(line)).toMatchObject({
+				actual: null,
+				fee_payer: "facilitator",
+			});
+			expect(ledger.stats()).toMatchObject({ spend: 0, pending: 1 });
+		} finally {
+			m.close();
+		}
+	},
+);

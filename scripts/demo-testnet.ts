@@ -36,6 +36,8 @@ function jobView(job: unknown) {
 					kind: z.string(),
 					actual: z.number().nullable(),
 					refs: z.array(z.string()),
+					fee_payer: z.string().nullable().optional(),
+					fee: z.number().nullable().optional(),
 				}),
 			),
 		})
@@ -47,7 +49,11 @@ function printJob(job: unknown) {
 	for (const line of view.lines) {
 		const amount = line.actual === null ? "pending" : decimal(line.actual);
 		const refs = line.refs.filter((ref) => hash.safeParse(ref).success);
-		console.log(`  ${line.kind}: ${amount} XLM`);
+		// Only x402 payments record which route paid their fee.
+		const fee = line.fee_payer
+			? `, fee ${line.fee === null || line.fee === undefined ? "pending" : `${line.fee} stroops`} paid by ${line.fee_payer}`
+			: "";
+		console.log(`  ${line.kind}: ${amount} XLM${fee}`);
 		for (const ref of refs) console.log(`    ${explorer(ref)}`);
 	}
 	return view;

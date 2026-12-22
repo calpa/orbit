@@ -1,4 +1,5 @@
 import {
+	FeeBumpTransaction,
 	Networks,
 	type rpc,
 	TransactionBuilder,
@@ -19,16 +20,21 @@ function entries(envelope: xdr.TransactionEnvelope) {
 	);
 }
 
+// The signed address credentials of an authorization entry, if it has any.
+export function authorization(
+	entry: xdr.SorobanAuthorizationEntry | undefined,
+) {
+	const credentials = entry?.credentials;
+	return credentials?.type === "sorobanCredentialsAddressV2"
+		? credentials.addressV2
+		: credentials?.type === "sorobanCredentialsAddress"
+			? credentials.address
+			: undefined;
+}
 export function draft(encoded: string) {
 	const tx = TransactionBuilder.fromXDR(encoded, Networks.TESTNET);
 	const [entry] = entries(tx.toEnvelope());
-	const credentials = entry?.credentials;
-	const address =
-		credentials?.type === "sorobanCredentialsAddressV2"
-			? credentials.addressV2
-			: credentials?.type === "sorobanCredentialsAddress"
-				? credentials.address
-				: undefined;
+	const address = authorization(entry);
 	if (!address) throw Error("Missing payment authorization");
 	return {
 		signed: Buffer.from(tx.hash()).toString("hex"),
@@ -37,7 +43,29 @@ export function draft(encoded: string) {
 	};
 }
 
-// The facilitator rebuilds the transaction, preserving the signed authorization.
+// Who paid a successful transaction's fee and how much it was charged, read
+// from the envelope. A fee bump charges its fee source, not the inner source.
+export type FeeRoute = { source: string; charged: bigint | null };
+export function feeRoute(
+	tx: Pick<rpc.Api.GetSuccessfulTransactionResponse, "envelopeXdr"> & {
+		resultXdr?: rpc.Api.GetSuccessfulTransactionResponse["resultXdr"];
+	},
+): FeeRoute {
+	const submitted = TransactionBuilder.fromXDR(
+		tx.envelopeXdr,
+		Networks.TESTNET,
+	);
+	return {
+		source:
+			submitted instanceof FeeBumpTransaction
+				? submitted.feeSource
+				: submitted.source,
+		charged: tx.resultXdr?.feeCharged ?? null,
+	};
+}
+
+// The facilitator rebuilds the transaction, preserving the signed
+// authorization. A fee the buyer paid is submitted as signed, under its own hash.
 export async function locate(
 	client: rpc.Server,
 	payment: Submission,
