@@ -45,15 +45,15 @@ pnpm setup:testnet
 pnpm demo:testnet
 ```
 
-The first command creates two fresh throwaway Friendbot-funded accounts, builds and deploys the pinned one-way channel contract, and writes shell-exportable mode-0600 configuration outside the checkout. The second performs real Testnet x402 and escrow settlement, streams four scripted inference deltas through cumulative MPP vouchers and closes the channel. A terminal recording and judge-facing evidence page are committed at `docs/evidence/testnet-demo.cast` and `docs/index.html`. The recording is from the run of 2026-12-21. On 2026-12-23 a run stopped at the channel close during a Testnet rent surge. Since then setup prices the close before any payment, and the guided run of this head closed its channel; its transactions are in the build log.
+The first command creates two fresh throwaway Friendbot-funded accounts, builds and deploys the pinned one-way channel contract, and writes shell-exportable mode-0600 configuration outside the checkout. The second performs real Testnet x402 and escrow settlement, streams four scripted inference deltas through cumulative MPP vouchers and closes the channel. A terminal recording and judge-facing evidence page are committed at `docs/evidence/testnet-demo-20261223.cast` and `docs/index.html`. This is the run of main `09c551a78c80` on 2026-12-23: setup exited 0 in 20.97 seconds after pricing the close at 29,445 stroops, and the demo exited 0 in 52.79 seconds. Its seven transactions, each with what it was charged, are recorded in `docs/evidence/testnet-demo-20261223.md` and in the build log. The recording of 2026-12-21 is kept beside it; a run that night had stopped at the channel close during a Testnet rent surge, which is why setup now prices the close before any payment.
 
-In our clean-archive rehearsal, `corepack enable` took 0.070 seconds, installation took 1.591 seconds while reusing the local pnpm store, `pnpm demo` took 2.266 seconds and `pnpm verify` took 126.114 seconds. The installation timing is not a cold-network download measurement.
+In our clean-archive rehearsal of this head, `corepack enable` took 0.245 seconds, installation took 0.856 seconds while reusing the local pnpm store, `pnpm demo` took 2.405 seconds and `pnpm verify` took 148.547 seconds. The installation timing is not a cold-network download measurement.
 
 ## What is verified on Testnet
 
-Current verification passes TypeScript, Biome, 134 Vitest tests and the locked Rust escrow lifecycle test. The independent Testnet verifier reports 80 successful transactions plus one expected failure, with 72 of 72 expected transfers matched.
+Current verification passes TypeScript, Biome, 134 Vitest tests and the locked Rust escrow lifecycle test. The independent Testnet verifier reports 87 successful transactions plus one expected failure, with 79 of 79 expected transfers matched.
 
-Representative public evidence:
+Representative public evidence. The guided rows without a date are from the run of 2026-12-21:
 
 | Claim                                              | Testnet evidence                                                                                                                           |
 | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -75,6 +75,15 @@ Representative public evidence:
 
 The four-token MLX stream used one OpenAI-compatible generation request, four reported completion tokens and four cumulative one-stroop vouchers. Only the aggregate close settled on chain. In the automatic-dispute evidence, the buyer started closing a channel while the provider was serving; the recipient watcher detected the close event at ledger 6356280 and settled the latest cumulative voucher, transferring 2 stroops to the provider and 98 stroops back to the buyer. The serving process now refuses to expose paid channel routes before its watcher is initialized. If a close lands but confirmation is lost, recovery scans channel close and withdraw events, then writes income and the close receipt idempotently. A read-only scan of this closed channel recovered the same close hash, amount and ledger from public Testnet events.
 
+The latest guided run is the one in the recording above, of main `09c551a78c80` on 2026-12-23. `docs/evidence/testnet-demo-20261223.md` lists all seven of its transactions with what each was charged.
+
+| Claim | Testnet evidence |
+| --- | --- |
+| Channel deployment | `e0dc633b26a61179996cc8cd2d8f206c0e005d22d748d9334ec748ca32b52c7c` |
+| x402 inference payment, the fee sponsored by the facilitator | `defaa6d3ae30f0113c6ec691566317cc0278a38b0279d241c0362c18f278346c` |
+| Escrow accept | `00cc722a896eb0dad4e7dc4e1efe8b07253dc2d3fcbd40220e8265f9dd433cd1` |
+| Four-voucher aggregate close, priced before any payment | `d1a8e09731b7ee1d03e92a9c66105a360c3a057f412cddb2f07ca1aa0875ce60` |
+
 ## What is simulated or limited
 
 - `pnpm demo` is simulated: its model, facilitator and escrow are local test doubles.
@@ -82,8 +91,8 @@ The four-token MLX stream used one OpenAI-compatible generation request, four re
 - Real model quality was tested with MLX and Qwen/Qwen3-0.6B. The channel-dispute monitor test used a scripted SSE backend to make timing deterministic; it proves payment handling and settlement timing, not model quality.
 - Service discovery inspects a supplied URL. There is no registry.
 - The recipient watcher runs only inside a live `pnpm orbit serve` process. There is no hosted watcher or independent specialist deployment.
-- The public facilitator sponsors each x402 fee only while it fits an unpublished ceiling. Since 2026-12-22 Testnet fees exceed it, so the guided payments settle through a retry with the buyer paying the fee; the ledger and each receipt record which route paid.
-- The pinned MPP build refuses a close whose simulated fee exceeds its ceiling. That ceiling is the setting `ORBIT_CHANNEL_MAX_FEE_STROOPS`, 10,000,000 stroops unless set and 50,000,000 in the guided Testnet configuration, and `setup:testnet` prices a close right after deploying a channel. On 2026-12-23 Testnet's rent put one close at 47,417,639 stroops for some hours; a run of that night ended with its four vouchers unsettled on chain, and the guided run of this head closed at 63,685.
+- The public facilitator sponsors each x402 fee only while it fits an unpublished ceiling. Testnet fees exceeded it from 2026-12-22, and the guided payments of that night settled through a retry with the buyer paying the fee. In the run of main `09c551a78c80` each x402 fee was 10,495 stroops and the facilitator paid it. The ledger and each receipt record which route paid.
+- The pinned MPP build refuses a close whose simulated fee exceeds its ceiling. That ceiling is the setting `ORBIT_CHANNEL_MAX_FEE_STROOPS`, 10,000,000 stroops unless set and 50,000,000 in the guided Testnet configuration, and `setup:testnet` prices a close right after deploying a channel. On 2026-12-23 Testnet's rent put one close at 47,417,639 stroops for some hours, and a run of that night ended with its four vouchers unsettled on chain. In the run of main `09c551a78c80` setup priced the close at 29,445 stroops and it landed at 22,749.
 - There is no Mainnet deployment, production custody model, distributed identity separation, encrypted prompt handling, service-quality proof or security audit. The upstream one-way channel is explicitly unaudited.
 - Historical evidence depends on Testnet RPC retention. Close recovery without a stored confirmed hash also depends on event retention and local cumulative voucher state. Testnet resets can invalidate old transactions and channel configuration.
 

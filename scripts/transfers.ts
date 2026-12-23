@@ -46,6 +46,13 @@ const pricedProvider =
 	"GDUAKLUXQXUJZVQHLGYHBTOSUXL25YLJNZD2VVXD3M7U7DROFHH2FV3Y";
 const pricedChannel =
 	"CC5QOG4ZMVG4LQKTYFN446VPVK7KGXHOCKBY4YAOEYAS6EJ4PENTHHTS";
+// The evidence round: the guided run of main 09c551a78c80 on 2026-12-23.
+const evidenceBuyer =
+	"GDXE3JHRV3YMWB2QM6W3YSRFLINVLLBHD23PERMSVLHDOQKFTXGNTSSX";
+const evidenceProvider =
+	"GCMCB7MSJPKGLDJOU32NJNJKFASHAKDENO6VXHUK6KEKGESX2ODYZT4D";
+const evidenceChannel =
+	"CCGDAGGBJIHFSYB4Y7YXKN6QKNNQ2GX7MO3DGASTHDQLTS6OHBCUZ7LU";
 const pool = "LBGND5W67ORDP3WLYX7P4JM7RHV4JNPN2SIRNPVVKNWEANH4JDLD7Q7I";
 // Public Testnet evidence in log order. Empty arrays explicitly require no transfers.
 export type Transfer = readonly [
@@ -268,5 +275,25 @@ export const expected: Record<string, Transfer[]> = {
 	"2dc390706dfde17db46b5a5f6d901b8a5571479f1f5fc7f9a07ecbbfa97d35ec": [
 		[pricedChannel, pricedProvider, XLM, 4n],
 		[pricedChannel, pricedBuyer, XLM, 96n],
+	],
+	e0dc633b26a61179996cc8cd2d8f206c0e005d22d748d9334ec748ca32b52c7c: [
+		[evidenceBuyer, evidenceChannel, XLM, 100n],
+	],
+	defaa6d3ae30f0113c6ec691566317cc0278a38b0279d241c0362c18f278346c: [
+		[evidenceBuyer, evidenceProvider, XLM, 1n],
+	],
+	d50cb077879508dfc056875d0b748e0efc016e172963ca329c2f30fba1e2d8cd: [
+		[evidenceBuyer, evidenceProvider, XLM, 1n],
+	],
+	c86098e8fd91791471a191d0d90d3d502595aee79bd1e72e371e24387a13bd63: [
+		[evidenceBuyer, escrow, XLM, 1n],
+	],
+	f04a98c5aca674adab2eccec77c79ae3ec4ff7aefb09b9972bacb0283699e85e: [],
+	"00cc722a896eb0dad4e7dc4e1efe8b07253dc2d3fcbd40220e8265f9dd433cd1": [
+		[escrow, evidenceProvider, XLM, 1n],
+	],
+	d1a8e09731b7ee1d03e92a9c66105a360c3a057f412cddb2f07ca1aa0875ce60: [
+		[evidenceChannel, evidenceProvider, XLM, 4n],
+		[evidenceChannel, evidenceBuyer, XLM, 96n],
 	],
 };

@@ -549,53 +549,79 @@
         <div class="terminal-panel">
           <div class="terminal-bar"><span class="dots" aria-hidden="true"><span class="dot"></span><span class="dot"></span><span class="dot"></span></span><span>setup + x402 + escrow + MPP close</span></div>
           <div id="player" aria-label="Terminal recording of the guided Orbit Testnet demo"></div>
-          <noscript><pre class="terminal-fallback">$ pnpm setup:testnet --output /tmp/orbit-judge-demo.env --db /tmp/orbit-judge-demo.sqlite --force
+          <noscript><pre class="terminal-fallback">$ pnpm setup:testnet --output /tmp/orbit-evidence-demo.env --db /tmp/orbit-evidence-demo.sqlite
 Creating and funding two throwaway Testnet accounts
 Building the pinned one-way channel contract
 Deploying a fresh Testnet channel
+Closing the channel would now cost about 29445 stroops, within the close ceiling of 50000000
 Configuration written with mode 0600
 
-$ pnpm demo:testnet --env /tmp/orbit-judge-demo.env
+$ pnpm demo:testnet --env /tmp/orbit-evidence-demo.env
 Real x402 and escrow settlement; scripted service output
 4 chunks, 4 completion tokens, 4 cumulative vouchers
-close: https://stellar.expert/explorer/testnet/tx/58269582e70bef7ba8a912d76a2cd2adcbfaacc23ee0ece30c2f341ef67773d9</pre></noscript>
-          <div class="player-note">If the player does not load, download <a href="evidence/testnet-demo.cast">the asciicast</a> and run <code>asciinema play docs/evidence/testnet-demo.cast</code>.</div>
-          <div class="player-note"><strong>The recording is from the run of 2026-12-21.</strong> On 2026-12-23 a Testnet rent surge put one channel close at 47,417,639 stroops for some hours, and a run of that night stopped at step 3. The close ceiling is a setting now, setup prices the close before any payment, and the guided run of 2026-12-23 05:44 HKT closed its channel at 63,685 stroops: <a href="https://stellar.expert/explorer/testnet/tx/2dc390706dfde17db46b5a5f6d901b8a5571479f1f5fc7f9a07ecbbfa97d35ec">that close</a> is in the build log with the rest of its transactions.</div>
+close: https://stellar.expert/explorer/testnet/tx/d1a8e09731b7ee1d03e92a9c66105a360c3a057f412cddb2f07ca1aa0875ce60
+close fee 22749 stroops paid by provider</pre></noscript>
+          <div class="player-note">If the player does not load, download <a href="evidence/testnet-demo-20261223.cast">the asciicast</a> and run <code>asciinema play docs/evidence/testnet-demo-20261223.cast</code>.</div>
+          <div class="player-note"><strong>This is the run of main 09c551a78c80 on 2026-12-23.</strong> Setup priced the close at 29,445 stroops before any payment, and the close landed at 22,749. Every transaction of the run, with what it was charged, is in <a href="evidence/testnet-demo-20261223.md">the evidence record</a>. The recording of 2026-12-21 is kept at <a href="evidence/testnet-demo.cast">testnet-demo.cast</a>: a run that night had stopped at the channel close during a Testnet rent surge, which put one close at 47,417,639 stroops and is why the close ceiling is a setting now.</div>
         </div>
       </section>
 
       <section id="evidence">
         <div class="section-head">
           <h2>Fresh guided-run evidence</h2>
-          <p>Every row below came from the recorded setup and demo, except the close of 2026-12-23, which came from the run of the close-ceiling round. Buyer, provider and channel are throwaway Testnet identities; no secret is in this repository or recording.</p>
+          <p>The first eight cards are the recorded run of main <code>09c551a78c80</code> on 2026-12-23, the same run as the recording above. The dated cards after them are earlier guided runs, kept as history. Buyer, provider and channel are throwaway Testnet identities; no secret is in this repository or recording.</p>
         </div>
         <div class="evidence-grid">
+          <a class="evidence" href="https://stellar.expert/explorer/testnet/tx/e0dc633b26a61179996cc8cd2d8f206c0e005d22d748d9334ec748ca32b52c7c">
+            <small>Channel deployment, 2026-12-23</small><strong>100 stroops locked in a fresh one-way channel</strong><span>The constructor deposit moves buyer funds into the channel. The buyer was charged 149,759 stroops.</span><span class="hash">e0dc633b26a61179996cc8cd2d8f206c0e005d22d748d9334ec748ca32b52c7c</span><span class="badge">transfer</span>
+          </a>
+          <a class="evidence" href="https://stellar.expert/explorer/testnet/tx/defaa6d3ae30f0113c6ec691566317cc0278a38b0279d241c0362c18f278346c">
+            <small>x402 inference, 2026-12-23</small><strong>One stroop paid for a completion</strong><span>Buyer pays the provider through the public x402 facilitator, which sponsored the fee of 10,495 stroops.</span><span class="hash">defaa6d3ae30f0113c6ec691566317cc0278a38b0279d241c0362c18f278346c</span><span class="badge">transfer</span>
+          </a>
+          <a class="evidence" href="https://stellar.expert/explorer/testnet/tx/d50cb077879508dfc056875d0b748e0efc016e172963ca329c2f30fba1e2d8cd">
+            <small>x402 API, 2026-12-23</small><strong>One stroop paid for a metered API call</strong><span>The same budget job buys a second service without exposing keys to the agent loop. The facilitator sponsored the fee of 10,495 stroops.</span><span class="hash">d50cb077879508dfc056875d0b748e0efc016e172963ca329c2f30fba1e2d8cd</span><span class="badge">transfer</span>
+          </a>
+          <a class="evidence" href="https://stellar.expert/explorer/testnet/tx/c86098e8fd91791471a191d0d90d3d502595aee79bd1e72e371e24387a13bd63">
+            <small>Escrow fund, 2026-12-23</small><strong>Specialist work is funded in Soroban escrow</strong><span>One stroop moves from buyer to the task escrow contract. The buyer was charged 59,039 stroops.</span><span class="hash">c86098e8fd91791471a191d0d90d3d502595aee79bd1e72e371e24387a13bd63</span><span class="badge">transfer</span>
+          </a>
+          <a class="evidence" href="https://stellar.expert/explorer/testnet/tx/f04a98c5aca674adab2eccec77c79ae3ec4ff7aefb09b9972bacb0283699e85e">
+            <small>Escrow delivery, 2026-12-23</small><strong>Work delivery is a separate verifiable state transition</strong><span>No token transfer is expected at this step; the verifier checks that explicitly. The provider was charged 8,319 stroops.</span><span class="hash">f04a98c5aca674adab2eccec77c79ae3ec4ff7aefb09b9972bacb0283699e85e</span><span class="badge state">state</span>
+          </a>
+          <a class="evidence" href="https://stellar.expert/explorer/testnet/tx/00cc722a896eb0dad4e7dc4e1efe8b07253dc2d3fcbd40220e8265f9dd433cd1">
+            <small>Escrow accept, 2026-12-23</small><strong>Acceptance releases escrow to the provider</strong><span>The escrow contract pays one stroop after the buyer accepts delivery. The buyer was charged 8,645 stroops.</span><span class="hash">00cc722a896eb0dad4e7dc4e1efe8b07253dc2d3fcbd40220e8265f9dd433cd1</span><span class="badge">transfer</span>
+          </a>
+          <a class="evidence" href="https://stellar.expert/explorer/testnet/tx/d1a8e09731b7ee1d03e92a9c66105a360c3a057f412cddb2f07ca1aa0875ce60">
+            <small>MPP aggregate close, 2026-12-23</small><strong>Four token payments settle as one chain transaction</strong><span>Setup priced this close at 29,445 stroops before any payment; it landed at 22,749, charged to the provider. Four cumulative vouchers pay four stroops to the provider and return 96 stroops to the buyer.</span><span class="hash">d1a8e09731b7ee1d03e92a9c66105a360c3a057f412cddb2f07ca1aa0875ce60</span><span class="badge">2 transfers</span>
+          </a>
+          <a class="evidence" href="https://stellar.expert/explorer/testnet/contract/CCGDAGGBJIHFSYB4Y7YXKN6QKNNQ2GX7MO3DGASTHDQLTS6OHBCUZ7LU">
+            <small>Channel contract, 2026-12-23</small><strong>Inspect the closed channel of this run</strong><span>The upstream one-way channel is pinned by source commit and freshly deployed by setup.</span><span class="hash">CCGDAGGBJIHFSYB4Y7YXKN6QKNNQ2GX7MO3DGASTHDQLTS6OHBCUZ7LU</span><span class="badge state">contract</span>
+          </a>
           <a class="evidence" href="https://stellar.expert/explorer/testnet/tx/3e391367338a435af7c75080940eeda011ad216dbd491899af30bc8dab1b9154">
-            <small>Channel deployment</small><strong>100 stroops locked in a fresh one-way channel</strong><span>Constructor deposit moves buyer funds into the channel contract.</span><span class="hash">3e391367338a435af7c75080940eeda011ad216dbd491899af30bc8dab1b9154</span><span class="badge">transfer</span>
+            <small>Channel deployment, 2026-12-21</small><strong>100 stroops locked in a fresh one-way channel</strong><span>Constructor deposit moves buyer funds into the channel.</span><span class="hash">3e391367338a435af7c75080940eeda011ad216dbd491899af30bc8dab1b9154</span><span class="badge">transfer</span>
           </a>
           <a class="evidence" href="https://stellar.expert/explorer/testnet/tx/d153a2c8e248cfe61810d337c88b43d3e4d235c5cefff15b11465cb3aaee6e0e">
-            <small>x402 inference</small><strong>One stroop paid for a completion</strong><span>Buyer pays the provider through the public x402 facilitator.</span><span class="hash">d153a2c8e248cfe61810d337c88b43d3e4d235c5cefff15b11465cb3aaee6e0e</span><span class="badge">transfer</span>
+            <small>x402 inference, 2026-12-21</small><strong>One stroop paid for a completion</strong><span>Buyer pays the provider through the public x402 facilitator.</span><span class="hash">d153a2c8e248cfe61810d337c88b43d3e4d235c5cefff15b11465cb3aaee6e0e</span><span class="badge">transfer</span>
           </a>
           <a class="evidence" href="https://stellar.expert/explorer/testnet/tx/0d83df7307882b24e3453f49367a26dc5f87fe8f45e88dc379a0167a59d8867b">
-            <small>x402 API</small><strong>One stroop paid for a metered API call</strong><span>The same budget job buys a second service without exposing keys to the agent loop.</span><span class="hash">0d83df7307882b24e3453f49367a26dc5f87fe8f45e88dc379a0167a59d8867b</span><span class="badge">transfer</span>
+            <small>x402 API, 2026-12-21</small><strong>One stroop paid for a metered API call</strong><span>The same budget job buys a second service without exposing keys to the agent loop.</span><span class="hash">0d83df7307882b24e3453f49367a26dc5f87fe8f45e88dc379a0167a59d8867b</span><span class="badge">transfer</span>
           </a>
           <a class="evidence" href="https://stellar.expert/explorer/testnet/tx/783fe5f5a5f26f02dfaed1921d27be84e68f8c089edaee7c9420fc5503fed4e8">
-            <small>Escrow fund</small><strong>Specialist work is funded in Soroban escrow</strong><span>One stroop moves from buyer to the task escrow contract.</span><span class="hash">783fe5f5a5f26f02dfaed1921d27be84e68f8c089edaee7c9420fc5503fed4e8</span><span class="badge">transfer</span>
+            <small>Escrow fund, 2026-12-21</small><strong>Specialist work is funded in Soroban escrow</strong><span>One stroop moves from buyer to the task escrow contract.</span><span class="hash">783fe5f5a5f26f02dfaed1921d27be84e68f8c089edaee7c9420fc5503fed4e8</span><span class="badge">transfer</span>
           </a>
           <a class="evidence" href="https://stellar.expert/explorer/testnet/tx/1d2f2e506028f4cb571e2ea355db12b565f4a4e84ac04bbeb3f58a62242e19d6">
-            <small>Escrow delivery</small><strong>Work delivery is a separate verifiable state transition</strong><span>No token transfer is expected at this step; the verifier checks that explicitly.</span><span class="hash">1d2f2e506028f4cb571e2ea355db12b565f4a4e84ac04bbeb3f58a62242e19d6</span><span class="badge state">state</span>
+            <small>Escrow delivery, 2026-12-21</small><strong>Work delivery is a separate verifiable state transition</strong><span>No token transfer is expected at this step; the verifier checks that explicitly.</span><span class="hash">1d2f2e506028f4cb571e2ea355db12b565f4a4e84ac04bbeb3f58a62242e19d6</span><span class="badge state">state</span>
           </a>
           <a class="evidence" href="https://stellar.expert/explorer/testnet/tx/95077ea16b2391e895294c26a02f5a794ad665560883dbdab00f3e5e02e9605f">
-            <small>Escrow accept</small><strong>Acceptance releases escrow to the provider</strong><span>The escrow contract pays one stroop after the buyer accepts delivery.</span><span class="hash">95077ea16b2391e895294c26a02f5a794ad665560883dbdab00f3e5e02e9605f</span><span class="badge">transfer</span>
+            <small>Escrow accept, 2026-12-21</small><strong>Acceptance releases escrow to the provider</strong><span>The escrow contract pays one stroop after the buyer accepts delivery.</span><span class="hash">95077ea16b2391e895294c26a02f5a794ad665560883dbdab00f3e5e02e9605f</span><span class="badge">transfer</span>
           </a>
           <a class="evidence" href="https://stellar.expert/explorer/testnet/tx/58269582e70bef7ba8a912d76a2cd2adcbfaacc23ee0ece30c2f341ef67773d9">
-            <small>MPP aggregate close</small><strong>Four token payments settle as one chain transaction</strong><span>Four cumulative vouchers pay four stroops to the provider and return 96 stroops to the buyer.</span><span class="hash">58269582e70bef7ba8a912d76a2cd2adcbfaacc23ee0ece30c2f341ef67773d9</span><span class="badge">2 transfers</span>
+            <small>MPP aggregate close, 2026-12-21</small><strong>Four token payments settle as one chain transaction</strong><span>Four cumulative vouchers pay four stroops to the provider and return 96 stroops to the buyer.</span><span class="hash">58269582e70bef7ba8a912d76a2cd2adcbfaacc23ee0ece30c2f341ef67773d9</span><span class="badge">2 transfers</span>
           </a>
           <a class="evidence" href="https://stellar.expert/explorer/testnet/tx/2dc390706dfde17db46b5a5f6d901b8a5571479f1f5fc7f9a07ecbbfa97d35ec">
-            <small>MPP aggregate close, 2026-12-23</small><strong>A close priced before any payment settles four vouchers</strong><span>The run of the close-ceiling round: setup simulated this close at 76,525 stroops, and it landed at 63,685.</span><span class="hash">2dc390706dfde17db46b5a5f6d901b8a5571479f1f5fc7f9a07ecbbfa97d35ec</span><span class="badge">2 transfers</span>
+            <small>MPP aggregate close, 2026-12-23, earlier run</small><strong>A close priced before any payment settles four vouchers</strong><span>The run of the close-ceiling round: setup simulated this close at 76,525 stroops, and it landed at 63,685.</span><span class="hash">2dc390706dfde17db46b5a5f6d901b8a5571479f1f5fc7f9a07ecbbfa97d35ec</span><span class="badge">2 transfers</span>
           </a>
           <a class="evidence" href="https://stellar.expert/explorer/testnet/contract/CAJIGUHLLG7LEQAGEO6JOR54Z3BJCA7HCAIHIMQCEQQWK632GRQE6VY6">
-            <small>Channel contract</small><strong>Inspect the closed guided-run channel</strong><span>The upstream one-way channel is pinned by source commit and freshly deployed by setup.</span><span class="hash">CAJIGUHLLG7LEQAGEO6JOR54Z3BJCA7HCAIHIMQCEQQWK632GRQE6VY6</span><span class="badge state">contract</span>
+            <small>Channel contract, 2026-12-21</small><strong>Inspect the closed guided-run channel</strong><span>The upstream one-way channel is pinned by source commit and freshly deployed by setup.</span><span class="hash">CAJIGUHLLG7LEQAGEO6JOR54Z3BJCA7HCAIHIMQCEQQWK632GRQE6VY6</span><span class="badge state">contract</span>
           </a>
         </div>
       </section>
@@ -652,11 +678,11 @@ close: https://stellar.expert/explorer/testnet/tx/58269582e70bef7ba8a912d76a2cd2
   <script>
     window.addEventListener("DOMContentLoaded", () => {
       if (!window.AsciinemaPlayer) return;
-      window.AsciinemaPlayer.create("evidence/testnet-demo.cast", document.getElementById("player"), {
+      window.AsciinemaPlayer.create("evidence/testnet-demo-20261223.cast", document.getElementById("player"), {
         autoplay: false,
         loop: false,
         speed: 1,
-        poster: "npt:0:17",
+        poster: "npt:0:19",
         preload: true,
         theme: "asciinema",
         fit: "width"
