@@ -178,7 +178,9 @@ const sentCloses = () => calls.filter((call) => call.method === "send");
 
 test("a close within its ceiling is signed by the recipient, sent once and recorded", async () => {
 	const l = ledger();
-	const ref = await settle(l, channel, recipient.secret());
+	const ref = await settle(l, channel, {
+		envelopeSigner: recipient.secret(),
+	});
 	expect(ref).toMatch(/^[0-9a-f]{64}$/);
 	// Sent once, by the recipient, at the simulation's fee plus the inclusion fee.
 	expect(sentCloses()).toEqual([{ method: "send", name: "close" }]);
@@ -211,15 +213,11 @@ test.each([
 	async (_case, ceiling, resourceFee, refused) => {
 		const l = ledger();
 		answers.resourceFee = String(resourceFee);
-		const closing = settle(
-			l,
-			channel,
-			recipient.secret(),
-			undefined,
-			undefined,
-			async () => null,
-			ceiling,
-		);
+		const closing = settle(l, channel, {
+			envelopeSigner: recipient.secret(),
+			recover: async () => null,
+			maxFeeStroops: ceiling,
+		});
 		if (!refused) {
 			await expect(closing).resolves.toMatch(/^[0-9a-f]{64}$/);
 			expect(sentCloses()).toEqual([{ method: "send", name: "close" }]);
@@ -257,4 +255,34 @@ test("the fee a close would cost now is simulated, never paid", async () => {
 		key.verify(commitment, Buffer.from(signature ?? new Uint8Array())),
 	).toBe(true);
 	expect(sentCloses()).toEqual([]);
+});
+
+test("settle needs only the signer and the ceiling in its options", async () => {
+	// A fee above the pinned default but below the ceiling given with the signer:
+	// the close, the recovery scan and the RPC URL come from their defaults.
+	answers.resourceFee = "47417539";
+	const l = ledger();
+	const ref = await settle(l, channel, {
+		envelopeSigner: recipient.secret(),
+		maxFeeStroops: 50_000_000,
+	});
+	expect(ref).toMatch(/^[0-9a-f]{64}$/);
+	expect(sentCloses()).toEqual([{ method: "send", name: "close" }]);
+	const broadcast = TransactionBuilder.fromXDR(
+		sent[0],
+		Networks.TESTNET,
+	) as Transaction;
+	expect(broadcast.source).toBe(recipient.publicKey());
+	expect(await channelClose(l, channel)).toBe(ref);
+	expect(l.stats()).toMatchObject({ income: 4, spend: 0 });
+	l.db.close();
+	// Without the ceiling the same close is refused, so the option is what let it through.
+	const plain = ledger();
+	await expect(
+		settle(plain, channel, { envelopeSigner: recipient.secret() }),
+	).rejects.toThrow(/Close fee exceeds the configured maximum/);
+	expect(sentCloses()).toEqual([{ method: "send", name: "close" }]);
+	expect(await channelClose(plain, channel)).toBeNull();
+	expect(plain.stats()).toMatchObject({ income: 0 });
+	plain.db.close();
 });

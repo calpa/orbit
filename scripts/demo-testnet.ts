@@ -221,15 +221,11 @@ async function main() {
 				console.log(
 					"3. Closing the channel with the latest cumulative voucher",
 				);
-				const ref = await settle(
-					ledger,
-					required("ORBIT_CHANNEL"),
-					required("ORBIT_PROVIDER_SECRET"),
-					orbit.options.rpcUrl,
-					undefined,
-					undefined,
-					orbit.options.channelMaxFeeStroops,
-				);
+				const ref = await settle(ledger, required("ORBIT_CHANNEL"), {
+					envelopeSigner: required("ORBIT_PROVIDER_SECRET"),
+					rpcUrl: orbit.options.rpcUrl,
+					maxFeeStroops: orbit.options.channelMaxFeeStroops,
+				});
 				if (ref)
 					for (const line of await closeLines(ref, charged)) console.log(line);
 				else

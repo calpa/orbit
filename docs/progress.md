@@ -429,3 +429,13 @@ The suite is unchanged at 134 Vitest tests in 10 files, and `pnpm verify` passes
 On 2026-12-23 HKT, exported this branch at `902b3cbb8e7b3ce7b8e3d9fbbea4963610e9f244`, the evidence commit on main `440d97d4ea63`, with `git archive` into a fresh directory and followed the README path with Node 24.24.0 and pnpm 12.29.0. Timings were: `corepack enable` 0.245 s, `pnpm install --frozen-lockfile` 0.856 s, `pnpm demo` 2.405 s, `pnpm demo stats` 0.916 s, `pnpm demo job show JOB_ID` 1.214 s, `pnpm demo receipt LINE_ID` 0.920 s, `pnpm demo infer --task "Hello" --budget 0.0000002` 0.970 s and `pnpm verify` 148.547 s. Installation reused workspace packages from the local pnpm store, so it is not a cold-network download measurement.
 
 Every step exited zero. The simulated run created job `f552e1a0-d22f-48f5-95ac-d67356c436bc` and spent three one-unit lines. The simulated infer run emitted `HiHi`. Verification passed TypeScript, Biome, 134 Vitest tests in 10 files and the Rust lifecycle matrix, then reported **87 successful transactions verified plus one expected failure, 79 of 79 transfers matched**.
+
+## Settle options
+
+On 2026-12-23 HKT, changed `settle` in the channel package to take one options object, `settle(ledger, channel, { envelopeSigner, rpcUrl, close, recover, maxFeeStroops })`, in place of five positional parameters that had grown one at a time. Every caller moved with it: `pnpm close`, the guided demo and the recipient monitor. Nothing else changed. The defaults are the same as before, the pinned MPP build's close, Orbit's recovery scan, the default RPC and the default close ceiling, and the monitor still hands the build its own ceiling or the default.
+
+A new test pins the call sites that pass only the signer and the ceiling. Against the pinned build's own close, with its RPC client answered in process, a close that costs more than the default ceiling but less than the one passed is signed by the recipient, sent once and recorded, and the same call without the ceiling is refused before anything is signed.
+
+Both halves have a mutation of their own, red in this checkout with the control green before and after and the file restored and compared by hash: a close that ignores the ceiling it was given fails `settle needs only the signer and the ceiling in its options` and `the close and the monitor hand the ceiling to the pinned MPP build`; a missing default close fails the new test and `a close within its ceiling is signed by the recipient, sent once and recorded`.
+
+The suite is now 135 Vitest tests in 10 files, and `pnpm verify` passes on a clean export: TypeScript, Biome, Vitest, the locked Rust test and the independent check of 80 recorded transactions with 72 of 72 transfers matched.

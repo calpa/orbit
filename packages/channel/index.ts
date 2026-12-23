@@ -417,14 +417,27 @@ export async function closingFee(
 	return Number(simulated.fee);
 }
 
+// Everything a close needs besides the ledger and the channel. Only the
+// signer is required; the rest falls back to the pinned MPP build's close,
+// Orbit's recovery scan, the default RPC and the default close ceiling.
+export type SettleOptions = {
+	envelopeSigner: string;
+	rpcUrl?: string;
+	close?: typeof closeWithLatestCommitment;
+	recover?: typeof recoverChannelClose;
+	maxFeeStroops?: number;
+};
+
 export async function settle(
 	ledger: Ledger,
 	channel: string,
-	envelopeSigner: string,
-	rpcUrl?: string,
-	close: typeof closeWithLatestCommitment = closeWithLatestCommitment,
-	recover: typeof recoverChannelClose = recoverChannelClose,
-	maxFeeStroops = DEFAULT_CHANNEL_MAX_FEE_STROOPS,
+	{
+		envelopeSigner,
+		rpcUrl,
+		close = closeWithLatestCommitment,
+		recover = recoverChannelClose,
+		maxFeeStroops = DEFAULT_CHANNEL_MAX_FEE_STROOPS,
+	}: SettleOptions,
 ) {
 	const storage = store(ledger);
 	const ref = await close({

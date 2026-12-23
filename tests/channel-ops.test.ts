@@ -3,7 +3,10 @@ import { Account, Keypair, nativeToScVal, StrKey } from "@stellar/stellar-sdk";
 import { expect, test, vi } from "vitest";
 import { channelAdminCommand, cli } from "../apps/cli/index.ts";
 import { serve } from "../apps/providers/start.ts";
-import type { ChannelAdminMethod } from "../packages/channel/index.ts";
+import type {
+	ChannelAdminMethod,
+	SettleOptions,
+} from "../packages/channel/index.ts";
 import {
 	channelClose,
 	closePayoutEvents,
@@ -355,15 +358,15 @@ test("settle recovers income and the close receipt after an unknown close outcom
 	const l = ledger();
 	const ref = "f".repeat(64);
 	const close = vi.fn(async () => null) as unknown as NonNullable<
-		Parameters<typeof settle>[4]
+		SettleOptions["close"]
 	>;
 	const recover = vi.fn(async () => ({
 		ref,
 		amount: 2n,
 		ledger: 20,
-	})) as unknown as NonNullable<Parameters<typeof settle>[5]>;
+	})) as unknown as NonNullable<SettleOptions["recover"]>;
 	await expect(
-		settle(l, "channel", "secret", undefined, close, recover),
+		settle(l, "channel", { envelopeSigner: "secret", close, recover }),
 	).resolves.toBe(ref);
 	expect(await channelClose(l, "channel")).toBe(ref);
 	expect(
@@ -373,7 +376,7 @@ test("settle recovers income and the close receipt after an unknown close outcom
 			}
 		).amount,
 	).toBe(2);
-	await settle(l, "channel", "secret", undefined, close, recover);
+	await settle(l, "channel", { envelopeSigner: "secret", close, recover });
 	expect(l.db.prepare("SELECT * FROM income").all()).toHaveLength(1);
 	expect(
 		(
@@ -690,11 +693,11 @@ test("close income and receipt rollback together if either write fails", async (
 		return statement;
 	}) as typeof l.db.prepare;
 	const close = vi.fn(async () => ref) as unknown as NonNullable<
-		Parameters<typeof settle>[4]
+		SettleOptions["close"]
 	>;
 	try {
 		await expect(
-			settle(l, channel, "secret", undefined, close),
+			settle(l, channel, { envelopeSigner: "secret", close }),
 		).rejects.toThrow(/kv write failed/);
 	} finally {
 		l.db.prepare = prepare;
@@ -912,15 +915,15 @@ test("a zero-payout recovered close records its receipt without income", async (
 	const channel = "zero-channel";
 	const ref = "7".repeat(64);
 	const close = vi.fn(async () => null) as unknown as NonNullable<
-		Parameters<typeof settle>[4]
+		SettleOptions["close"]
 	>;
 	const recover = vi.fn(async () => ({
 		ref,
 		amount: 0n,
 		ledger: 20,
-	})) as unknown as NonNullable<Parameters<typeof settle>[5]>;
+	})) as unknown as NonNullable<SettleOptions["recover"]>;
 	await expect(
-		settle(l, channel, "secret", undefined, close, recover),
+		settle(l, channel, { envelopeSigner: "secret", close, recover }),
 	).resolves.toBe(ref);
 	expect(await channelClose(l, channel)).toBe(ref);
 	expect(l.db.prepare("SELECT * FROM income").all()).toHaveLength(0);

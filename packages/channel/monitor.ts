@@ -71,15 +71,12 @@ export async function monitorChannel(
 			closing = (async () => {
 				for (let attempt = 1; attempt <= attempts; attempt++) {
 					try {
-						const ref = await close(
-							ledger,
-							channel,
+						const ref = await close(ledger, channel, {
 							envelopeSigner,
 							rpcUrl,
-							undefined,
-							undefined,
-							deps.maxFeeStroops ?? DEFAULT_CHANNEL_MAX_FEE_STROOPS,
-						);
+							maxFeeStroops:
+								deps.maxFeeStroops ?? DEFAULT_CHANNEL_MAX_FEE_STROOPS,
+						});
 						log(
 							ref
 								? `Channel close confirmed in ${ref} after ${reason}`

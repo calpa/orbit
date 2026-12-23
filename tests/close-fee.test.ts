@@ -12,6 +12,7 @@ import {
 	channelClose,
 	channelMaxFee,
 	DEFAULT_CHANNEL_MAX_FEE_STROOPS,
+	type SettleOptions,
 	settle,
 } from "../packages/channel/index.ts";
 import { monitorChannel } from "../packages/channel/monitor.ts";
@@ -73,7 +74,7 @@ test("the close ceiling comes from its setting and is otherwise the pinned MPP d
 test("the close and the monitor hand the ceiling to the pinned MPP build", async () => {
 	// The pinned build's close, which `settle` calls with one parameters object.
 	const build = vi.fn(
-		async (..._args: Parameters<NonNullable<Parameters<typeof settle>[4]>>) =>
+		async (..._args: Parameters<NonNullable<SettleOptions["close"]>>) =>
 			ref("a"),
 	);
 	// A ledger that owes four stroops on the channel.
@@ -85,15 +86,11 @@ test("the close and the monitor hand the ceiling to the pinned MPP build", async
 			"stellar:channel:cumulative:channel",
 			JSON.stringify({ amount: "4", signature: "ab".repeat(64) }),
 		);
-	await settle(
-		owing,
-		"channel",
-		"secret",
-		undefined,
-		build,
-		undefined,
-		75_000_000,
-	);
+	await settle(owing, "channel", {
+		envelopeSigner: "secret",
+		close: build,
+		maxFeeStroops: 75_000_000,
+	});
 	expect(build).toHaveBeenLastCalledWith(
 		expect.objectContaining({ maxFeeBumpStroops: 75_000_000 }),
 	);
@@ -103,7 +100,7 @@ test("the close and the monitor hand the ceiling to the pinned MPP build", async
 			"stellar:channel:cumulative:channel",
 			JSON.stringify({ amount: "4", signature: "ab".repeat(64) }),
 		);
-	await settle(owing, "channel", "secret", undefined, build);
+	await settle(owing, "channel", { envelopeSigner: "secret", close: build });
 	expect(build).toHaveBeenLastCalledWith(
 		expect.objectContaining({ maxFeeBumpStroops: 10_000_000 }),
 	);
@@ -135,8 +132,8 @@ test("the close and the monitor hand the ceiling to the pinned MPP build", async
 		maxFeeStroops: 75_000_000,
 	});
 	await vi.waitFor(() => expect(close).toHaveBeenCalledTimes(1));
-	// (ledger, channel, signer, rpcUrl, close, recover, ceiling)
-	expect(close.mock.calls[0]?.[6]).toBe(75_000_000);
+	// (ledger, channel, options)
+	expect(close.mock.calls[0]?.[2]?.maxFeeStroops).toBe(75_000_000);
 	// The first two closes, through `settle`, were recorded against the channel.
 	expect(await channelClose(owing, "channel")).toBe(ref("a"));
 });
