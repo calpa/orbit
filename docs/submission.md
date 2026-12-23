@@ -51,7 +51,7 @@ In our clean-archive rehearsal of this head, `corepack enable` took 0.245 second
 
 ## What is verified on Testnet
 
-Current verification passes TypeScript, Biome, 134 Vitest tests and the locked Rust escrow lifecycle test. The independent Testnet verifier reports 87 successful transactions plus one expected failure, with 79 of 79 expected transfers matched.
+Current verification passes TypeScript, Biome, 135 Vitest tests and the locked Rust escrow lifecycle test. The independent Testnet verifier reports 87 successful transactions plus one expected failure, with 79 of 79 expected transfers matched.
 
 Representative public evidence. The guided rows without a date are from the run of 2026-12-21:
 

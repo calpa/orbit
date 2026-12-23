@@ -32,3 +32,21 @@ This repository is intended for public review.
 - Something that runs on Stellar, Testnet or Mainnet, with contract IDs or a few transaction hashes.
 - A "How to run" section: setup steps, environment variables (no secrets), the one command that starts
   the demo. A live link is a bonus. A demo video is optional.
+
+## How to run
+
+The README's [How to run](README.md#how-to-run) section is the only copy of the run steps: prerequisites, every command, what each prints and the environment variable table. Change it there and link to it; do not add a second copy to another file.
+
+The commands an agent needs to check a change, from the repository root with Node 24:
+
+```sh
+corepack enable
+pnpm install --frozen-lockfile
+pnpm verify
+```
+
+- `pnpm verify` runs TypeScript, Biome, Vitest, the locked Rust test and the independent Testnet check. It needs stable Rust with the `wasm32v1-none` target and network access to the Testnet RPC, takes about two and a half minutes and signs nothing.
+- `pnpm demo` is the keyless simulated run. It needs no keys or network after the install and proves nothing about the chain.
+- `pnpm setup:testnet` and `pnpm demo:testnet` are the live path. They create Testnet accounts and spend Testnet funds, so run them only when the task is about the guided path, then record what they produced in `docs/progress.md` and `scripts/transfers.ts`.
+
+`pnpm verify` reads every 64-character hash in `docs/progress.md` and requires each one to be listed in `scripts/transfers.ts`. A hash added to the build log without its expected transfers fails verification.

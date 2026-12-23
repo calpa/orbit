@@ -1,211 +1,340 @@
 # Orbit
 
-**Give an agent a task and a spending limit.** Real purchases settle on Stellar Testnet, and anyone can verify the recorded evidence.
+**Give an autonomous agent a task and a hard spending limit. Orbit reserves the budget, buys
+inference, paid API calls and specialist work, and leaves receipts anyone can verify on Stellar
+Testnet.**
 
-Orbit lets agent developers give a TypeScript agent a task and a spending limit. The CLI buys inference, queries a paid word-count API and hires a scripted specialist through Soroban escrow. Every purchase has a local receipt. You can also pay a known x402 URL or stream a live model through a Stellar MPP channel.
+Orbit is an open-source CLI and TypeScript SDK for developers running autonomous agents. An operator
+sets per-task and daily principal caps plus an allowlist of providers; the agent discovers a quote,
+pays for model tokens or a paid API through x402 v2, streams inference over a Stellar MPP
+payment-channel voucher, or hires a scripted specialist through a Soroban escrow contract. Every
+purchase is reserved in a local SQLite ledger before it is signed and recorded as a receipt whose
+settlement can be checked against Testnet without trusting the agent's database.
 
-## Evaluation paths
+It is for TypeScript agent developers and operators who need three things today: a hard local
+spending limit, task-level cost attribution across model tokens / paid APIs / specialist work, and
+settlement evidence a third party can check independently. It is not a hosted service, a model, or a
+marketplace; you run the CLI and provider yourself.
 
-| Command | What it needs | What you get |
+**Status: Testnet only. Real settlement is verified on Stellar Testnet; service output in the guided
+demo is scripted, and the gaps are listed explicitly below and in
+[docs/progress.md](docs/progress.md).**
+
+## What runs today
+
+The guided Testnet demo is the shortest live evaluation path. On 2026-12-23, from 08:50:35 to
+08:51:49 HKT, a run from a clean checkout of main `09c551a78c80` completed end to end on the first
+attempt: `pnpm setup:testnet` exited 0 after 20.97 seconds and printed
+`Closing the channel would now cost about 29445 stroops, within the close ceiling of 50000000`, and
+`pnpm demo:testnet` exited 0 after 52.79 seconds. It created fresh throwaway Testnet accounts,
+deployed a fresh one-way MPP channel, performed two real x402 payments, funded/delivered/accepted one
+Soroban escrow hire, streamed four scripted deltas through four cumulative MPP vouchers, and closed
+the channel once for the aggregate amount. Every transaction hash below is in
+[docs/progress.md](docs/progress.md), is listed with its fee in
+[docs/evidence/testnet-demo-20261223.md](docs/evidence/testnet-demo-20261223.md) and is re-checked by
+`pnpm verify`. Fees are in stroops; one XLM is 10,000,000 stroops.
+
+| Operation | Testnet transaction | What the chain recorded |
 |---|---|---|
-| `pnpm demo` | Nothing: no keys, no model, no network after the install | A guided simulated job with receipts, budget lines and follow-up commands |
-| `pnpm setup:testnet` | Network access, Friendbot, Rust and the Stellar CLI | Fresh throwaway Testnet keys, a deployed one-way MPP channel and a mode-0600 config outside the checkout |
-| `pnpm demo:testnet` | The config written by `setup:testnet` | Real Testnet x402 and escrow payments, four per-token MPP vouchers and one aggregate channel close, with explorer links |
-| `pnpm verify` | Node, pnpm, Rust and network access to the Testnet RPC | Every transaction and transfer recorded in the build log re-checked against the chain; the last line says how many were verified and matched |
+| Channel deployment | [`e0dc633b26a61179996cc8cd2d8f206c0e005d22d748d9334ec748ca32b52c7c`](https://stellar.expert/explorer/testnet/tx/e0dc633b26a61179996cc8cd2d8f206c0e005d22d748d9334ec748ca32b52c7c) | 100 stroops from buyer into the fresh channel; buyer charged 149,759 stroops |
+| x402 inference | [`defaa6d3ae30f0113c6ec691566317cc0278a38b0279d241c0362c18f278346c`](https://stellar.expert/explorer/testnet/tx/defaa6d3ae30f0113c6ec691566317cc0278a38b0279d241c0362c18f278346c) | 1 stroop buyer → provider; fee 10,495 stroops, paid by the facilitator |
+| x402 API call | [`d50cb077879508dfc056875d0b748e0efc016e172963ca329c2f30fba1e2d8cd`](https://stellar.expert/explorer/testnet/tx/d50cb077879508dfc056875d0b748e0efc016e172963ca329c2f30fba1e2d8cd) | 1 stroop buyer → provider; fee 10,495 stroops, paid by the facilitator |
+| Escrow fund | [`c86098e8fd91791471a191d0d90d3d502595aee79bd1e72e371e24387a13bd63`](https://stellar.expert/explorer/testnet/tx/c86098e8fd91791471a191d0d90d3d502595aee79bd1e72e371e24387a13bd63) | 1 stroop buyer → escrow `CDJXXCUOSKDMA24B6BWH67GOOALQOGJ3NEMR3XI3MX6ZYLXKQ7H6EWBF`; buyer charged 59,039 stroops |
+| Escrow deliver | [`f04a98c5aca674adab2eccec77c79ae3ec4ff7aefb09b9972bacb0283699e85e`](https://stellar.expert/explorer/testnet/tx/f04a98c5aca674adab2eccec77c79ae3ec4ff7aefb09b9972bacb0283699e85e) | State transition only, no token transfer; provider charged 8,319 stroops |
+| Escrow accept | [`00cc722a896eb0dad4e7dc4e1efe8b07253dc2d3fcbd40220e8265f9dd433cd1`](https://stellar.expert/explorer/testnet/tx/00cc722a896eb0dad4e7dc4e1efe8b07253dc2d3fcbd40220e8265f9dd433cd1) | 1 stroop escrow → provider; buyer charged 8,645 stroops |
+| Channel close | [`d1a8e09731b7ee1d03e92a9c66105a360c3a057f412cddb2f07ca1aa0875ce60`](https://stellar.expert/explorer/testnet/tx/d1a8e09731b7ee1d03e92a9c66105a360c3a057f412cddb2f07ca1aa0875ce60) | 4 stroops channel → provider, 96 returned to buyer for the four vouchers; provider charged 22,749 stroops |
 
-The escrow contract lives on Testnet and every transaction hash is in the build log: [docs/progress.md](docs/progress.md). A terminal recording of the guided Testnet path is at [docs/evidence/testnet-demo-20261223.cast](docs/evidence/testnet-demo-20261223.cast), and [docs/evidence/testnet-demo-20261223.md](docs/evidence/testnet-demo-20261223.md) lists every transaction of that run with what it was charged. This is the run of main `09c551a78c80` on 2026-12-23. Play it with `asciinema play docs/evidence/testnet-demo-20261223.cast` or open the judge-facing evidence page at [docs/index.html](docs/index.html). The recording of 2026-12-21, from before the buyer-fee retry and the close ceiling, is kept at [docs/evidence/testnet-demo.cast](docs/evidence/testnet-demo.cast).
+The seven transactions were charged 269,501 stroops in all: 217,443 by the buyer, 31,068 by the
+provider and 20,990 by the facilitator.
+
+The current Soroban escrow contract is
+[`CDJXXCUOSKDMA24B6BWH67GOOALQOGJ3NEMR3XI3MX6ZYLXKQ7H6EWBF`](https://stellar.expert/explorer/testnet/contract/CDJXXCUOSKDMA24B6BWH67GOOALQOGJ3NEMR3XI3MX6ZYLXKQ7H6EWBF),
+deployed in `9161dfead4ce0ae0f3067a4946e2bfcbb3300853aa7e16df921cb63961988777`
+([build log](docs/progress.md)). At the time of writing, `pnpm verify` passes TypeScript, Biome,
+135 Vitest tests in 10 files and the locked Rust lifecycle test, then independently checks 87
+recorded Testnet transactions plus one expected failure and matches 79 of 79 expected transfers.
+
+Other verified Testnet paths recorded in the build log include:
+
+- **Buyer-paid x402 fee retry:** when a sponsored fee exceeded the facilitator's ceiling, Orbit
+  retried once with the buyer paying the fee from the same signed authorization: inference
+  `6d04e254d964102379f3fb805cecb7d2458a3f4132f79c566944ad0dbfe83386` (95,580 stroops charged) and API
+  `d3f5747b46944ae0179f2b5a614de77e68bc22ef7ca940f55eece34ed8d09678` (96,729 stroops charged).
+- **Escrow refunds:** an XLM missed-delivery refund (`82ee254f...f8330` fund,
+  `3cf62bce...b8d021` refund) on the current escrow, plus earlier USDC fund/deliver/accept and
+  review-timeout refund runs on prior deployments.
+- **Real MLX stream:** one real `mlx_lm.server` Qwen/Qwen3-0.6B generation over channel
+  `CASSE3RFML77C5ZPYHELYXH7RQHENMDNL57GIWSFYLOTYM7JTPF2FDGW`, with four reported tokens and an
+  aggregate close `be49991ab8bdc635cff5362a37d7ea240bb939b85a2bf753d01971b6d82dbca6`.
+- **Channel administration and dispute timing:** buyer `close-start` plus recipient automatic close
+  (`789ab9744af4bf1597d7aa99a997db75c3879ffaca527c39a0e79a6f5f286541`) while the provider was
+  serving, and buyer reclaim (`8f83c09f59534f67b56dec16764b1277005df14476150e4f9465039b6b21b561`)
+  after the deadline. The monitor used a scripted SSE backend for deterministic timing.
+
+A terminal recording of this run is committed at
+[docs/evidence/testnet-demo-20261223.cast](docs/evidence/testnet-demo-20261223.cast) and presented,
+with one card per transaction, at [docs/index.html](docs/index.html). No secret and no home path is
+printed in the recording. The recording of 2026-12-21, from before the buyer-fee retry and the close
+ceiling, is kept at [docs/evidence/testnet-demo.cast](docs/evidence/testnet-demo.cast).
+
+## What is unfinished or mocked
+
+This repository is deliberately explicit about the boundary between real settlement and scripted
+services:
+
+| Area | Status |
+|---|---|
+| Guided Testnet demo services | **Scripted.** Inference text, the paid word-count API response and the specialist delivery are scripted; the keys, x402 settlement, Soroban escrow calls, MPP vouchers and channel close are real Testnet actions. |
+| `pnpm demo` (keyless) | **Fully simulated.** Local temporary HTTP model/provider, fake facilitator and simulated escrow; no model, keys or network after install. |
+| Real model | Tested only with local MLX `Qwen/Qwen3-0.6B`; scripted SSE was used for dispute-monitor timing. Model quality is not claimed and other backends are not verified. |
+| Specialist marketplace | **Not implemented.** The specialist is a scripted service inside the demo; there is no independent specialist deployment or registry. |
+| Service discovery | Inspects a supplied URL only. There is no public registry. |
+| Channel dispute watcher | Runs only inside a live `pnpm orbit serve` process, for the configured channel. There is no hosted or background watcher; buyer reclaim is manual; recovery depends on local cumulative state and RPC history/event retention. |
+| Networks and custody | Testnet only. No Mainnet deployment, production custody model, distributed identity separation, encrypted prompts, service-quality proof or security audit. The upstream one-way channel contract is explicitly unaudited. |
+| Hosted CI | The workflow is committed, but hosted runs documented in [docs/progress.md](docs/progress.md) were blocked by the GitHub account's billing or spending limit before tests started. Hosted CI success is **not verified** from this repository; local `pnpm verify` is the verified path. |
+| Historical evidence | Depends on Testnet RPC retention and can be affected by Testnet resets. Old close recovery without a stored confirmed hash also depends on event retention. |
+| Video | A three-minute shot list is in [docs/demo-script.md](docs/demo-script.md); no uploaded demo video URL is recorded in the repository (optional for the hackathon). |
 
 ## How to run
 
-Use Node 24 and Corepack with Git available. The lockfile pins pnpm and an upstream Stellar MPP build. Initial installation needs network access.
+This section is the complete run guide. [AGENTS.md](AGENTS.md#how-to-run) repeats the commands for
+agents and links back here; there is no second copy of the steps.
+
+**Prerequisites (versions checked on 2026-12-23):**
+
+- Node.js 24.x, tested with **Node 24.24.0** (`package.json` `engines.node: "24.x"`).
+- pnpm **12.29.0** via Corepack (`package.json` `packageManager: "pnpm@12.29.0"`).
+- Git and network access to Stellar Testnet (Friendbot, Horizon, Soroban RPC) for the live path;
+  network access is also needed for the first install.
+- Stable Rust/Cargo, tested with **1.100.1**, and the `wasm32v1-none` target (`rustup target add
+  wasm32v1-none`). Needed by `pnpm verify` (locked Rust test) and by `setup:testnet` (channel build).
+  The preflight inspects the Rust toolchain rustup selects, so when `RUSTUP_TOOLCHAIN` is set,
+  install the target for that toolchain.
+- Stellar CLI **30.1.0** (stellar-xdr 30.0.0), needed by `setup:testnet` to build and deploy the
+  pinned one-way channel contract. Install it e.g. `brew install stellar-cli` or `cargo install
+  --locked stellar-cli`.
+
+**Commands from the repository root:**
 
 ```sh
 corepack enable
 pnpm install --frozen-lockfile
-pnpm demo
-```
-
-**The demo is fully simulated.** It starts a temporary HTTP model and provider, uses a fake facilitator and simulates escrow. The keyless `pnpm demo` needs no MLX server or model weights. Expect three lines, each reserving and spending one atomic unit, followed by the exact commands for inspecting the job and receipts. Data stays in demo.sqlite by default.
-
-```sh
-pnpm demo stats
-pnpm demo job show JOB_ID
-pnpm demo receipt LINE_ID
-pnpm demo infer --task "Hello" --budget 0.0000002
 pnpm verify
-```
-
-The last command requires stable Rust and Cargo. It runs TypeScript, Biome, Vitest and the locked Rust tests before it independently queries Stellar Testnet RPC for the [recorded transactions](docs/progress.md), including XLM and USDC transfer checks. No signing keys required. RPC retention and Testnet resets can make historical transactions unavailable.
-
-## Guided Testnet demo
-
-This is the shortest live evaluation path. It uses only Testnet and creates new throwaway keys; do not substitute Mainnet or personally meaningful keys. Channel setup needs the Stellar CLI and Rust with the `wasm32v1-none` target. Install those once with Homebrew or cargo, for example `brew install stellar-cli` or `cargo install --locked stellar-cli`, then `rustup target add wasm32v1-none`. The setup command checks these prerequisites before funding or deploying anything.
-
-```sh
 pnpm setup:testnet
 pnpm demo:testnet
 ```
 
-`setup:testnet` funds two fresh accounts with Friendbot, builds the pinned upstream one-way channel contract, deploys a small 100-stroop channel, and atomically writes `~/.config/orbit/testnet.env` with mode 0600. Secrets are never printed. Before funding it creates a hidden recovery file; if setup fails after funding, the error names that file so the throwaway keys remain available for recovery. Use `--output PATH`, `--db PATH`, `--no-channel`, `--channel-max-fee STROOPS` or `--force` when needed. The preflight inspects the Rust toolchain rustup selects; when `RUSTUP_TOOLCHAIN` is set, install `wasm32v1-none` for that toolchain. Right after the channel is deployed, setup simulates closing it: if that close would cost more than the ceiling, it exits with code 1 before any payment and says what the close would cost now, the ceiling, and how long to wait or how to raise it. Each fresh buyer gets an isolated ledger by default, so repeated rehearsals do not mix caps, vouchers or receipts.
+`pnpm setup:testnet` writes `~/.config/orbit/testnet.env` by default and prints the exact next
+command (including `--env <path>` if a custom path is used). **The guided Testnet demo needs no
+secrets from you:** setup creates fresh throwaway Testnet keys with Friendbot, writes them only to a
+mode-0600 file outside the checkout, and never prints them. Never put real or Mainnet keys in that
+file.
 
-`demo:testnet` treats that file as the authoritative managed configuration, clearing stale channel settings from the shell before it starts a scripted local OpenAI-compatible backend and provider. It then performs real Testnet settlement. It buys one inference call and one API call through x402, funds/delivers/accepts one escrow hire, streams four scripted deltas through cumulative MPP vouchers, and closes the channel once for the aggregate amount. Service output is scripted; settlement is real. Expect network fees and a few stroops of Testnet XLM to move. The command prints Stellar Expert links for every transaction.
+**What each command prints on success:**
 
-The public facilitator sponsors each x402 fee while it fits the ceiling the facilitator applies. When a Testnet fee exceeds that ceiling, Orbit says so and retries the payment once with the buyer paying the fee from its own balance. The ledger line and the receipt record who paid and how many stroops were charged. The channel close has a ceiling of its own, `ORBIT_CHANNEL_MAX_FEE_STROOPS`: 10,000,000 stroops unless it is set, and 50,000,000 in the configuration `setup:testnet` writes, because Testnet's rent put one close at 47,417,639 stroops on 2026-12-23 and back near 60,000 the same night. The demo prints what every transaction was charged and who paid it, escrow and channel close included. The run of main `09c551a78c80` on 2026-12-23 took 20.97 seconds in setup and 52.79 in the demo; its seven transactions were charged 269,501 stroops in all, listed in [the record](docs/evidence/testnet-demo-20261223.md). See the [build log](docs/progress.md).
+- `pnpm install --frozen-lockfile`: installs the workspace from the pinned lockfile and exits 0,
+  ending with `Done in <n>s using pnpm v12.29.0` (for example `Lockfile is up to date, resolution
+  step is skipped`).
+- `pnpm verify`: runs `pnpm check` (TypeScript), `pnpm lint` (Biome), `pnpm test` (Vitest; 135 tests
+  in 10 files at this commit), `cargo test --locked -j1` (Rust escrow lifecycle), then
+  `tsx scripts/verify.ts`. The independent verifier queries Testnet RPC without signing keys, prints
+  `Verified expected failure
+  c7eb5a4b210b0bc3bb1113057f7a0dee6441be1d8f7475c6bcdbc5b755f448a1`, prints `SUCCESS <hash>` per
+  transaction, and ends with `<N> successful transactions verified plus one expected failure, <M>
+  of <T> transfers matched` (87 and 79 of 79 at this commit). The clean-archive rehearsal of
+  2026-12-23 took 148.547 s. Historical evidence can become unavailable if Testnet RPC retention
+  drops it.
+- `pnpm setup:testnet`: logs account creation/funding, `Building the pinned one-way channel
+  contract`, `Deploying a fresh Testnet channel`, and `Closing the channel would now cost about
+  <stroops> stroops, within the close ceiling of 50000000`; then prints `Buyer: ...`, `Provider:
+  ...`, `Channel: ...`, `Ledger: ...`, `Configuration written with mode 0600: <path>`, `Next: pnpm
+  demo:testnet --env <path>`, and `No secret was printed. The file above contains throwaway Testnet
+  keys.` Exit 0. If the simulated close fee is above the ceiling, setup exits 1 before any payment
+  and prints the fee, the ceiling and the number of minutes to wait, or pass `--channel-max-fee
+  STROOPS` to raise it; the recovery configuration is retained.
+- `pnpm demo:testnet`: prints `Orbit Testnet demo`, `Real x402 and escrow settlement; scripted
+  service output`, the environment/ledger/buyer/provider, then `1. Running a budgeted procurement
+  job` with every landed transaction's explorer link, amount, charged fee and fee payer; `2.
+  Streaming inference through the MPP channel` with the scripted stream and `4 chunks, 4 completion
+  tokens, 4 cumulative vouchers`; `3. Closing the channel with the latest cumulative voucher` with
+  the close link and fee; and suggested next inspection commands (`source <path> && pnpm orbit
+  stats|channels|reconcile`). The default run spends 3 stroops of principal in the job (inference,
+  API, escrow) and 4 stroops through the vouchers, plus network fees; the run of main
+  `09c551a78c80` on 2026-12-23 exited 0 in 52.79 seconds.
 
-The generated file uses shell `export` lines, so it can be loaded directly for inspection:
+Useful setup flags: `--output PATH`, `--db PATH`, `--no-channel`, `--channel-max-fee STROOPS`,
+`--deposit STROOPS`, `--waiting-period LEDGERS`, `--force`. Each fresh buyer gets an isolated SQLite
+ledger by default, so repeated rehearsals do not mix caps, vouchers or receipts. `pnpm demo:testnet`
+uses the default generated environment; pass `--env PATH` to select another generated file. The
+guided demo currently uses native XLM only; USDC x402/escrow evidence is in the build log and
+requires accounts with USDC trustlines and balances for a custom run.
+
+**Optional keyless simulation (no keys, model or network after install):**
 
 ```sh
-source ~/.config/orbit/testnet.env
-pnpm orbit stats
-pnpm orbit channels
-pnpm orbit reconcile
+pnpm demo
+pnpm demo stats
+pnpm demo job show JOB_ID
+pnpm demo receipt LINE_ID
+pnpm demo infer --task "Hello" --budget 0.0000002
 ```
 
-For a custom provider, real model backend, manual channel configuration or recovery drills, use the detailed settings below.
+`pnpm demo` is explicitly simulated: it starts temporary local HTTP model/provider servers, uses a
+fake facilitator and simulated escrow, spends three one-unit atomic lines, and prints follow-up
+commands. It took 2.405 seconds in the clean-archive rehearsal of 2026-12-23 (installation 0.856 s
+reusing a local store, `pnpm verify` 148.547 s; not a cold-network download measurement).
 
-## Evidence and limitations
+**Environment variables (names and meanings only; no secrets are stored in the repository):**
 
-| Feature | Status |
+For the guided path, setup writes the keys, channel, ledger, caps and model settings it needs into
+the mode-0600 file; you do not type them. Guided setup writes `ORBIT_SECRET_KEY`,
+`ORBIT_PROVIDER_SECRET`, `ORBIT_PROVIDERS`, `ORBIT_ASSET`, `ORBIT_ESCROW`, `ORBIT_PAY_TO`,
+`ORBIT_TX_CAP`, `ORBIT_DAY_CAP`, `ORBIT_HIRE_PRICE`, `ORBIT_MODEL`, `ORBIT_PER_1K`, `ORBIT_DB`,
+`ORBIT_CHANNEL_MAX_FEE_STROOPS` and, when a channel is deployed, `ORBIT_CHANNEL`,
+`ORBIT_CHUNK_PRICE`, `ORBIT_COMMITMENT_SECRET`, `ORBIT_COMMITMENT_PUBLIC` and `ORBIT_MPP_SECRET`.
+The remaining variables are optional/custom-provider settings; a file-provided `ORBIT_RPC_URL` is
+honored. `.env.example` lists common names with empty values.
+
+| Variable | Meaning / default |
 |---|---|
-| x402 provider, API and chat | Verified on Testnet with XLM and USDC, sponsored by Coinbase. Scripted backend and API |
-| x402 fee paid by the buyer | Verified on Testnet with XLM on 2026-12-23, once the sponsored fee exceeded the facilitator's ceiling: [inference](https://stellar.expert/explorer/testnet/tx/6d04e254d964102379f3fb805cecb7d2458a3f4132f79c566944ad0dbfe83386) and [API](https://stellar.expert/explorer/testnet/tx/d3f5747b46944ae0179f2b5a614de77e68bc22ef7ca940f55eece34ed8d09678), each with the buyer as the fee source |
-| Escrow | Testnet XLM and USDC fund, deliver and accept. XLM missed-delivery refund and USDC review-timeout refund |
-| MPP | One real MLX stream and one guided scripted stream, each with four reported tokens and cumulative XLM vouchers. Inspect the [MLX close](https://stellar.expert/explorer/testnet/tx/be49991ab8bdc635cff5362a37d7ea240bb939b85a2bf753d01971b6d82dbca6) or [guided close](https://stellar.expert/explorer/testnet/tx/58269582e70bef7ba8a912d76a2cd2adcbfaacc23ee0ece30c2f341ef67773d9) |
-| Local ledger and caps | SQLite, Vitest and CLI demo |
-| Operations | Read-only reconciliation, channel snapshots, recipient close monitoring and buyer close-start/reclaim checked on Testnet |
-| Service discovery | Inspect a supplied URL. No registry |
-| Production operations | No Mainnet, hosted watcher or independent specialist deployment |
+| `ORBIT_SECRET_KEY` | Buyer signing key; administers the buyer's channel. Generated throwaway key in guided setup. |
+| `ORBIT_PROVIDER_SECRET` | Provider/specialist signing key; closes the voucher channel. Generated throwaway key in guided setup. |
+| `ORBIT_PROVIDERS` | Comma-separated allowed payment addresses and channel IDs. Empty denies all. |
+| `ORBIT_ASSET` | Token contract. Guided setup writes native XLM `CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC`; Testnet USDC is `CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA`. |
+| `ORBIT_ESCROW` | Deployed task-escrow contract; guided setup writes `CDJXXCUOSKDMA24B6BWH67GOOALQOGJ3NEMR3XI3MX6ZYLXKQ7H6EWBF`. |
+| `ORBIT_TX_CAP` | Per-item principal cap in decimal token units (default `0.1`); guided setup writes `0.000001`. |
+| `ORBIT_DAY_CAP` | UTC daily principal cap in decimal token units (default `1`); guided setup writes `0.00001`. |
+| `ORBIT_STOP` | Emergency stop when set to `1`. |
+| `ORBIT_DB` | SQLite ledger path (CLI default `orbit.sqlite`). Guided setup defaults to a fresh per-buyer database at `$XDG_STATE_HOME/orbit/<buyer>.sqlite` (i.e. `~/.local/state/orbit/<buyer>.sqlite`), outside the checkout. |
+| `ORBIT_RPC_URL` | Testnet RPC endpoint; blank falls back to SDF Testnet default. A file-provided value is honored. |
+| `ORBIT_URL` | Provider origin (default loopback port `4020`). |
+| `ORBIT_HIRE_PRICE` | Specialist price in decimal token units (default one atomic unit; guided `0.0000001`). |
+| `ORBIT_MODEL` | Model identifier sent to the backend (guided: `local`). |
+| `ORBIT_PAY_TO` | Provider recipient address. |
+| `ORBIT_BACKEND` | OpenAI-compatible backend base URL ending in `/v1`. |
+| `ORBIT_BACKEND_KEY` | Optional bearer key for the backend. |
+| `ORBIT_PER_1K` | Decimal completion price per 1,000 tokens (guided `0.0001`). |
+| `PORT` | Optional provider listen port. |
+| `ORBIT_CHANNEL` | Dedicated one-way XLM channel contract ID. |
+| `ORBIT_CHUNK_PRICE` | Expected decimal price per streamed step (guided `0.0000001`). |
+| `ORBIT_COMMITMENT_SECRET` / `ORBIT_COMMITMENT_PUBLIC` | Buyer commitment signing keypair for MPP vouchers; public address is derived from the secret. Generated throwaway pair in guided setup. |
+| `ORBIT_MPP_SECRET` | Server challenge secret for MPP. Generated random value in guided setup. |
+| `ORBIT_CHANNEL_MAX_FEE_STROOPS` | Channel close fee ceiling in stroops. Unset or `0` uses the pinned MPP build default `10,000,000`; guided setup writes `50,000,000`. |
+| `ORBIT_BUYER` | Public buyer address for reconciliation or legacy settlement without a buyer key. |
+| `PAY` | Recipient for the standalone legacy probe only. |
+| `ORBIT_SIMULATE` | Internal demo flag; leave unset for Testnet (setup/demo refuse simulation mode for the live path). |
 
-Escrow contract [CDJXXCUOSKDMA24B6BWH67GOOALQOGJ3NEMR3XI3MX6ZYLXKQ7H6EWBF](https://stellar.expert/explorer/testnet/contract/CDJXXCUOSKDMA24B6BWH67GOOALQOGJ3NEMR3XI3MX6ZYLXKQ7H6EWBF). Inspect the [inference payment](https://stellar.expert/explorer/testnet/tx/2811f70d329d69836f831d7fe8f906051813be7f8dcf7b2c97f2f20bde1dd7b2), [previous escrow release](https://stellar.expert/explorer/testnet/tx/f8b74f7f77be9e64728676ec6da96ae21464ed76f648d85c092c08df60ab5804), [channel close](https://stellar.expert/explorer/testnet/tx/902315562ad9e33935cc7573a1077b9e00844b03459c1b52a825dc307a59e5a7), [buyer reclaim](https://stellar.expert/explorer/testnet/tx/8f83c09f59534f67b56dec16764b1277005df14476150e4f9465039b6b21b561) and [automatic dispute close](https://stellar.expert/explorer/testnet/tx/789ab9744af4bf1597d7aa99a997db75c3879ffaca527c39a0e79a6f5f286541).
+`.env.example` lists the common variable names with empty values. Keep any file containing keys
+outside the checkout and mode 0600; never commit secrets or use Mainnet keys. For a custom provider
+or real model, see the detailed configuration in the [architecture notes](docs/architecture.md),
+[decisions](docs/decisions/) and the earlier sections of [docs/progress.md](docs/progress.md).
 
-## Testnet purchases
+## How it works
 
-The guided path above writes these settings automatically. This section is the reference for custom integrations. Use two separate Friendbot-funded Testnet accounts. See [.env.example](.env.example) for names. Export only the variables you need. Keep secrets outside the checkout in environment variables or a mode 0600 file. Never use Mainnet keys. Use a new ledger for each asset and mode. Values supplied to the CLI are decimal token amounts with up to seven places. Reports show atomic units. One XLM is ten million stroops.
+All three payment rails run under one local budget ledger. Before signing any purchase, the SDK/CLI
+reserves principal in SQLite against the per-item cap, UTC daily cap and pending obligations; a
+rejected purchase leaves earlier lines intact, and replaying a settlement never double-counts.
+Network fees the buyer pays are recorded on the line outside the principal caps.
 
-| Environment names | Meaning |
+```
+                         Orbit buyer (CLI / SDK + SQLite budget ledger)
+                         reserve principal + record receipt before signing
+                                           |
+          +--------------------------------+--------------------------------+
+          |                                |                                |
+          v                                v                                v
+  (1) x402 v2 exact payment        (2) Soroban task escrow          (3) Stellar MPP channel
+  provider returns 402 offers:     contract CDJXX...                 one-way XLM channel,
+    first: fee sponsored           (fund -> deliver -> accept)      deposit = capacity
+    second: buyer pays fee           |                                |
+          |                          | fund:    buyer -> escrow       | SSE inference stream:
+          | buyer signs one exact    | deliver: state change only     | each nonempty delta
+          | Stellar authorization    |           (no token transfer)  | -> cumulative signed
+          |                        | accept:  escrow -> provider    |    voucher (off-chain)
+          | sponsored route first;   | refund:  escrow -> buyer after | vouchers are not separate
+          | if facilitator refuses   |           missed-delivery or   | on-chain transactions
+          | fee ceiling, retry once  |           review-timeout       | close: provider submits
+          | with SAME signature,     |                                | latest cumulative voucher
+          | buyer is source/pays fee |                                | -> channel pays provider
+          v                          v                                | + returns remainder to buyer
+  provider verifies + settles;     escrow emits Transition events;   | provider monitor sees
+  transfer buyer -> provider;      buyer receipt = SUCCESS/state      | buyer close-start and
+  fee route + stroops recorded     + transfer verification            | auto-submits latest voucher
+  on line and receipt                                               v
+                                                     close ceiling: ORBIT_CHANNEL_MAX_FEE_STROOPS
+                                                     (default 10,000,000; guided 50,000,000);
+                                                     setup prices a close before any payment
+```
+
+More detail, transaction IDs and failure boundaries are in [docs/architecture.md](docs/architecture.md)
+and the ten [decision records](docs/decisions/). In particular: the public facilitator sponsors each
+x402 fee while it fits its unpublished ceiling; if refused, the SDK retries once with the buyer
+paying the fee from the same signed authorization and the provider verifies and broadcasts that
+envelope itself (no facilitator). Lost responses keep the signed draft recoverable through `pnpm
+orbit settle` / `pnpm orbit release`, and `pnpm orbit pay` blocks another purchase on that job until
+resolved. Channel administration is explicit: buyer `pnpm orbit close-start` starts the waiting
+period and `pnpm orbit reclaim` returns remaining funds after the deadline; the recipient watcher
+runs inside `pnpm orbit serve`, so keep the provider process running after a buyer `close-start`
+until the automatic close confirms. `pnpm orbit reconcile` is read-only and reports missing proofs,
+pending reservations and mismatches.
+
+## Repository map
+
+| Path | What is there |
 |---|---|
-| ORBIT_SECRET_KEY, ORBIT_PROVIDER_SECRET | Buyer and provider/specialist signing keys. The buyer key administers its channel; the provider key closes voucher channels |
-| ORBIT_PROVIDERS | Comma-separated allowed payment addresses and channel IDs. Empty denies all. For smoke tests put the specialist address first |
-| ORBIT_ASSET, ORBIT_ESCROW | Token contract and deployed task contract. Select the native XLM contract below to reproduce the run |
-| ORBIT_TX_CAP, ORBIT_DAY_CAP, ORBIT_STOP | Per-item and UTC daily principal limits, default 0.1 and 1. Emergency stop when set to 1 |
-| ORBIT_DB, ORBIT_RPC_URL, ORBIT_URL | SQLite file, Testnet verification and escrow RPC, provider origin. Defaults to orbit.sqlite, SDF Testnet and loopback port 4020 |
-| ORBIT_HIRE_PRICE, ORBIT_MODEL | Specialist price, default one atomic unit, and model identifier |
-| ORBIT_PAY_TO, ORBIT_BACKEND, ORBIT_BACKEND_KEY, ORBIT_PER_1K, PORT | Provider recipient, OpenAI-compatible base ending in /v1, optional bearer key, decimal completion price per thousand and optional listen port |
-| ORBIT_CHANNEL, ORBIT_CHUNK_PRICE | Dedicated one-way XLM channel and expected decimal price per step |
-| ORBIT_COMMITMENT_SECRET, ORBIT_COMMITMENT_PUBLIC, ORBIT_MPP_SECRET | Buyer commitment signing key, corresponding public Stellar address and server challenge secret |
-| ORBIT_BUYER | Public buyer address for reconciliation or legacy settlement without a buyer key |
-| PAY | Recipient for the standalone legacy probe only |
-| ORBIT_SIMULATE | Set internally by the demo. Leave unset for Testnet |
+| `apps/cli/` | `orbit` CLI commands (`index.ts`) and the keyless simulated demo (`demo.ts`). |
+| `apps/providers/` | Loopback HTTP provider/paywall, OpenAI-compatible streaming relay, `serve` startup with channel monitor (`start.ts`, `stream.ts`), and `close.ts`. |
+| `packages/core/` | SQLite ledger: jobs, reservations, drafts, receipts, income, migrations, caps and idempotent writes. |
+| `packages/schemas/` | Decimal-to-atomic parsing, asset constants (XLM/USDC), zod schemas and validation. |
+| `packages/sdk/` | `Orbit` client (`pay`, `run`, `infer`, `settle`, `release`) and audit/reconcile/channel administration. |
+| `packages/rails/` | x402 v2 signing and paid fetch, buyer-fee settlement, Soroban escrow client and lifecycle, sponsored-recovery envelope matching. |
+| `packages/channel/` | Pinned Stellar MPP channel wrapper, SSE stream event parser, cumulative voucher/settle logic and recipient dispute monitor. |
+| `packages/setup/` | Guided Testnet setup helpers: env-file rendering/parsing, mode-0600 secret writes, symlink/output guards, contract constants. |
+| `contracts/task-escrow/` | Rust Soroban escrow contract: `fund`, `deliver`, `accept`, `refund`, typed errors and Transition events. |
+| `scripts/` | `setup-testnet.ts`, `demo-testnet.ts`, `verify.ts`, `transfers.ts` (expected transfer evidence), `smoke.ts`, `close`/refund/lost-response reproductions, `probe.mjs`, `demo.sh`. |
+| `tests/` | 10 Vitest files, 135 tests: ledger/schemas, x402/fee-route/recovery, escrow, stream, close/close-fee/close-RPC, channel-ops/monitor, setup and setup-flow. |
+| `docs/` | [progress.md](docs/progress.md) (build log with transaction hashes), [architecture.md](docs/architecture.md), [decisions/](docs/decisions/) (10 ADRs), [submission.md](docs/submission.md), [submission-plan.md](docs/submission-plan.md), [demo-script.md](docs/demo-script.md), [dev-setup.md](docs/dev-setup.md), [judge-pack/judging-notes.md](docs/judge-pack/judging-notes.md), [evidence/testnet-demo-20261223.cast](docs/evidence/testnet-demo-20261223.cast) with [its record](docs/evidence/testnet-demo-20261223.md), [evidence/testnet-demo.cast](docs/evidence/testnet-demo.cast), [index.html](docs/index.html). |
+| `spike/x402/` | Day-0 x402 v2 payment spike and recorded evidence that informed the design. |
+| Root | `package.json` scripts, `pnpm-workspace.yaml` (workspace + pinned MPP/ws overrides), `pnpm-lock.yaml`, `Cargo.toml`/`Cargo.lock`, `.env.example` (names only), `.github/workflows/ci.yml` (typecheck/lint/test/Rust; hosted runs blocked per build log). |
 
-Native XLM contract is `CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC`. Default Testnet USDC contract is `CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA`. USDC requires balances and trustlines.
+## Judging notes
 
-For the shortest live path configure both account secrets, the provider allowlist, XLM asset and escrow address. Leave channel settings unset. This command uses a scripted backend and **spends Testnet funds** plus escrow network fees.
+The four hackathon questions map to concrete evidence in this repository; the detailed mapping is
+in [docs/judge-pack/judging-notes.md](docs/judge-pack/judging-notes.md).
 
-```sh
-pnpm smoke run --task "Test Orbit" --budget 0.0000003 --json
-```
+| Question (points) | Short answer and where to check |
+|---|---|
+| **Working product (30)** — does it build, run and do what the README says? | `pnpm demo` is the keyless simulated baseline; `pnpm setup:testnet` + `pnpm demo:testnet` runs the live guided path; `pnpm verify` runs TypeScript, Biome, 135 Vitest tests, the locked Rust lifecycle test and independently checks 87 recorded Testnet transactions with 79 of 79 transfers matched. Hashes and timings are in [docs/progress.md](docs/progress.md) and expected transfers in [scripts/transfers.ts](scripts/transfers.ts). Limits: scripted service output, hosted CI blocked, Testnet only. |
+| **Innovation (25)** — new for Stellar or a real twist? | One budgeted procurement loop composes three Stellar payment patterns: x402 v2 exact payments with a sponsored route and one buyer-paid fee retry from the same signature; Soroban escrow with deliver/accept/refund; MPP cumulative per-stream vouchers with one aggregate close and an in-process recipient dispute monitor; plus shared task-level cost attribution and independent reconciliation. See [docs/decisions/001–010](docs/decisions/), `packages/rails/`, `packages/channel/`, `contracts/task-escrow/` and [docs/progress.md](docs/progress.md). Limits: no specialist marketplace or registry, single-operator, no Mainnet. |
+| **Market fit (25)** — who is it for and would they use it? | For TypeScript agent developers/operators who need hard per-task/daily principal caps, paid inference/API access, specialist hiring and auditable receipts. The CLI/SDK (`apps/cli/`, `packages/sdk/`), policy variables (`ORBIT_TX_CAP`, `ORBIT_DAY_CAP`, `ORBIT_STOP`, `ORBIT_PROVIDERS`), budget-aware ledger and `stats`/`channels`/`reconcile`/`settle`/`release` commands are usable today on Testnet; [docs/submission.md](docs/submission.md) states the audience and limits. No hosted control plane, production operations, Mainnet or third-party specialist supply yet. |
+| **Code quality (20)** — would another developer trust and build on it? | Strict TypeScript (`pnpm check`), Biome (`pnpm lint`), 135 Vitest tests in 10 files, locked Rust lifecycle matrix (`cargo test --locked -j1`), frozen pnpm workspace and lockfile, zod schemas, transactional SQLite ledger with migrations and idempotent replay, a read-only independent verifier, 10 ADRs and [docs/architecture.md](docs/architecture.md), plus a committed CI workflow. Limits: hosted CI runs were blocked by account billing/spending limits, no security audit, upstream one-way channel is unaudited, some operation remains manual. |
 
-For a separate provider, configure its recipient, asset, backend and price, then run `pnpm provider`. Use a backend that returns usage.completion_tokens. The proxy accepts model, messages and max_tokens at /v1/chat/completions. It charges requested completion capacity rounded up and records actual tokens separately. A backend failure or early stop can still incur the quoted cost. The CLI requests one token. Use the following in a second terminal.
+## Known limits and next steps
 
-```sh
-pnpm orbit inspect http://127.0.0.1:4020/api
-pnpm orbit pay http://127.0.0.1:4020/api --max-cost 0.0000001
-pnpm orbit run --task "Review this brief" --budget 0.01 --json
-pnpm orbit job show JOB_ID
-pnpm orbit receipt LINE_ID
-pnpm orbit stats
-```
+- **Scripted services vs real settlement:** the guided demo's model, API and specialist output are
+  scripted; real model quality was only exercised with local MLX Qwen/Qwen3-0.6B. Next: broader
+  OpenAI-compatible backend tests and an independent specialist process / marketplace supply.
+- **Discovery and hosting:** no registry; the channel monitor runs only inside a live `pnpm orbit
+  serve`; there is no hosted watcher or operator control plane. Next: separate watcher process,
+  multiple channels, process supervision, and a service registry if the product needs one.
+- **Operations and safety:** buyer `reclaim` is intentionally manual; recovery depends on retained
+  local drafts and RPC/event history; Testnet resets can invalidate evidence/channels; there is no
+  Mainnet deployment, production custody model, distributed identity separation, prompt encryption,
+  service-quality proof or security audit. The upstream one-way channel is explicitly unaudited.
+- **Fees and chain conditions:** the public facilitator's sponsored-fee ceiling is unpublished and
+  Testnet rent moved a channel close from about 61k to 47,417,639 stroops on 2026-12-23; Orbit now
+  exposes `ORBIT_CHANNEL_MAX_FEE_STROOPS` and `setup:testnet` simulates a close before any payment,
+  but a later rent surge can still stop a run. The buyer-paid retry could pay a fee unnecessarily if
+  the live ceiling moves, or spend one refused request before retrying.
+- **Testnet only:** no Mainnet keys or deployment; USDC needs trustlines/balances and the guided
+  demo currently uses XLM. Historical transactions depend on Testnet RPC retention. Never use real
+  or Mainnet keys with this repository.
+- **Hosted CI and submission:** GitHub Actions runs in the build log failed before tests due to the
+  account billing/spending limit; local `pnpm verify` passes. The owner still needs to confirm
+  repository visibility, resolve hosted CI, and optionally publish a demo video (a three-minute shot
+  list is in [docs/demo-script.md](docs/demo-script.md); no video URL is recorded in this
+  repository).
 
-`JOB_ID` is the job identifier printed at the top of the `pay`, `run` or demo output. `LINE_ID` is the `id` field of an entry under `lines` in `pnpm orbit job show JOB_ID`; use that line identifier, not one of its transaction refs, for `receipt`, `settle` and `release`.
+## License
 
-### Recover a pending x402 purchase
-
-Orbit polls for about 30 seconds after a receipt. If the transfer is still missing, use the printed line ID with the same Testnet database and asset. For older receipts, set ORBIT_BUYER to the original buyer address or use the original signing configuration.
-
-```sh
-pnpm orbit settle LINE_ID
-pnpm orbit release LINE_ID
-pnpm orbit receipt LINE_ID
-```
-
-`orbit receipt` also reports which route paid the fee, the facilitator or the buyer, and the stroops it was charged; `orbit stats` sums the fees the buyer paid under `fees`. They are outside the budget caps.
-
-Use `settle` even if the response was lost or malformed. Orbit saves the signed draft before sending it. Protect the SQLite file and backups because the signature can still be redeemed. The facilitator changes the transaction hash. Orbit finds the matching signed authorization, then verifies the submitted hash, payer, recipient, asset and amount. Repeating settlement is harmless. Recovery cannot restore lost output. While a signed draft is pending, the SDK refuses another `pay` on that job and prints both recovery commands. After settlement or release, a new purchase can spend again within the remaining budget. Each standalone `orbit pay` creates a new job, so rerunning it can charge you again. Recover the original line first.
-
-Use `release` to give up an unpaid reservation. It settles confirmed payments instead. For new purchases, wait at least 30 seconds and until the authorization expires on chain. An early check leaves the line pending. Release requires complete RPC history covering the authorization window. Orbit skips failed transactions and checks for a later success. If only failed attempts match after expiry, `settle` points to `release`, which records the failed hash in the receipt reason. A failed attempt was verified on Testnet. The failed-then-successful retry was tested with a fake RPC. Older hash-only receipts can still settle but lack expiry evidence. For legacy lines with no proof, `pnpm orbit release LINE_ID --force` frees the budget even though the signature could still be redeemed. Check history first.
-
-With the two Testnet account secrets, `pnpm exec tsx scripts/lost-response.ts` spends one real Testnet stroop through the facilitator. An in-process provider strips the response header to simulate loss. The script recovers the payment in a temporary in-memory ledger. Malformed responses and legacy force release are tested locally.
-
-### Channel inference with a real model
-
-The guided demo uses a scripted SSE backend so evaluation does not depend on model weights. For a real model, deploy a fresh [one-way channel](https://github.com/stellar-experimental/one-way-channel/tree/25dea1b303495a7a4184af7605bbb7671ff08da6) using the Stellar CLI. Build the channel package with `stellar contract build --package channel`. Use its channel.wasm with constructor arguments for native token, funded buyer, raw hex commitment public key, provider recipient, deposit in stroops and refund waiting period. Use a separate commitment keypair. The recorded channel is closed.
-
-Configure ORBIT_CHANNEL on both sides. Include its ID in ORBIT_PROVIDERS. Set ORBIT_PAY_TO to the recipient, ORBIT_ASSET to native XLM, ORBIT_MODEL to the backend model name, ORBIT_PER_1K to 0.0001 and ORBIT_CHUNK_PRICE to 0.0000001 for one stroop per chunk. Set ORBIT_COMMITMENT_PUBLIC and ORBIT_COMMITMENT_SECRET to the separate commitment keypair and ORBIT_MPP_SECRET to a random challenge secret. Use a persistent ORBIT_DB. The local walkthrough runs both sides on one machine.
-
-Start an OpenAI-compatible backend with streaming chat completions. On Apple silicon with MLX installed, the first `mlx_lm.server` run downloads about 1.5 GB of Qwen3-0.6B weights unless already cached.
-
-```sh
-mlx_lm.server --model Qwen/Qwen3-0.6B --chat-template-args '{"enable_thinking":false}'
-```
-
-In another terminal, with the settings above exported, run the live demo. This spends Testnet XLM. Substitute your Ollama, MLX or vLLM base URL and model name as needed. Only MLX was tested as a real model server; a scripted SSE backend was used for monitor verification.
-
-```sh
-scripts/demo.sh http://127.0.0.1:8080/v1 "Count to ten" 0.0000004
-pnpm close
-pnpm orbit channels
-pnpm orbit reconcile
-```
-
-The script starts and stops Orbit’s provider. Stop the model separately. To run manually, use `pnpm orbit serve --backend http://127.0.0.1:8080/v1` and `pnpm orbit infer --task "Count to ten" --budget 0.0000004` in separate terminals. While serving, the recipient watcher follows channel close events and automatically submits the latest cumulative voucher. Startup retries initial watcher state reads up to ten times, fifteen seconds apart, and does not open paid routes until the watcher is initialized; exhausted retries fail startup. Close submissions use the same retry count. ORBIT_PROVIDER_SECRET is therefore required whenever ORBIT_CHANNEL is set. Stop serving before manually closing with `pnpm close`. If the buyer has invoked close-start, keep serving until the automatic close is confirmed. Use a fresh channel after close.
-
-If a close lands but confirmation is lost, the next automatic or manual `pnpm close` attempt reads channel state and scans Testnet channel events for the final close payout. A verified payout restores the income entry and close receipt in one idempotent SQLite transaction. This recovery needs the local cumulative voucher record and, when no confirmed close hash was stored, RPC event history that still covers the close.
-
-One SSE stream carries text to stderr. Each additional delta needs a separate signed MPP request. Only the aggregate close settles on chain. The job budget caps max_tokens at the number of affordable chunks, up to 4096. The first voucher pays for startup even on empty output. Voucher line tokens count nonempty deltas. Compare chunks and completionTokens in the job summary. Token grouping can vary, and a backend without usage returns a null count. The backend must accept stream_options.include_usage and end with [DONE].
-
-### Close or reclaim a channel
-
-These buyer commands administer the channel named in ORBIT_CHANNEL, or the supplied channel ID. ORBIT_SECRET_KEY must belong to the channel funder.
-
-```sh
-pnpm orbit close-start [CHANNEL]
-pnpm orbit reclaim [CHANNEL]
-```
-
-`close-start` invokes the contract’s waiting period. It moves no tokens and, once a deadline is already visible, exits without another transaction. `reclaim` invokes `refund` after the deadline and returns every remaining unit to the buyer. Before the deadline it exits with the deadline and remaining ledgers. Reclaim is a last resort because it removes unsettled funds that the recipient might otherwise claim; a live recipient watcher is the protection against that outcome. Both commands record submitted or successful transaction refs in the local ledger. Testnet only.
-
-### Inspect and reproduce settlement
-
-`pnpm orbit channels` reads configured and locally recorded channels, including closed channels and channels known only from a close-start or reclaim administration record. Balances and withdrawals are atomic units. A warning appears once a funded channel has a reclaim deadline. Run this periodically: the recipient watcher exists only inside a live `pnpm orbit serve` process. There is no hosted background watcher.
-
-`pnpm orbit reconcile` checks all local spending lines and income against RPC. Use ORBIT_BUYER or the buyer signing key, ORBIT_PAY_TO for income and ORBIT_ESCROW for hires. Missing evidence, pending reservations, simulated entries and unsettled channel totals are reported for investigation. No balances are changed. Check chain history before retrying.
-
-To reproduce a missed delivery, use the Testnet XLM settings above with a fresh ORBIT_DB and the current ORBIT_ESCROW. Run `pnpm exec tsx scripts/missed-delivery.ts`. It locks one stroop, skips delivery and waits for the ledger to reach the 60-second deadline. It prints both transaction hashes and verifies the refund. Network fees apply.
-
-For USDC, create trustlines for both accounts to the issuer returned by the Testnet token contract’s name method. Verify the derived asset contract ID. The [recorded swap](docs/progress.md#usdc-on-testnet) used a direct strict-receive path from native XLM. Check current liquidity and bound the send amount. With a separate USDC ledger, funded buyer and channel unset, run the smoke command above. To reproduce the review refund, run `pnpm exec tsx scripts/review-timeout.ts`. It locks one atomic unit, delivers scripted work and waits for the review deadline before submitting a refund. Network fees apply.
-
-## SDK and tests
-
-From TypeScript in this workspace with tsx, use the same configuration as the CLI.
-
-```ts
-import { Orbit } from "./packages/sdk/index.ts"
-import { parse } from "./packages/schemas/index.ts"
-
-const orbit = new Orbit()
-const job = await orbit.run("Review this brief", parse("0.01"))
-console.log(job.lines)
-```
-
-```sh
-pnpm check
-pnpm lint
-pnpm test
-rustup target add wasm32v1-none
-cargo test --locked -j1
-CARGO_BUILD_JOBS=1 stellar contract build
-```
-
-Tested with Rust 1.100 and Stellar CLI 30.1. See [architecture](docs/architecture.md), [decisions](docs/decisions/) and [progress](docs/progress.md) for recovery limitations, trust boundaries and transaction hashes.
-
-See the [two-terminal demo script](docs/demo-script.md). Orbit is distributed under the [MIT License](LICENSE).
+MIT. See [LICENSE](LICENSE). Orbit is for Stellar Testnet evaluation only in this repository.
