@@ -54,7 +54,7 @@ In our clean-archive rehearsal of this head, `corepack enable` took 0.245 second
 
 ## What is verified on Testnet
 
-Current verification passes TypeScript, Biome, 135 Vitest tests and the locked Rust escrow lifecycle test. The independent Testnet verifier reports 87 successful transactions plus one expected failure, with 79 of 79 expected transfers matched.
+Current verification passes TypeScript, Biome, 142 Vitest tests in 11 files and the locked Rust escrow lifecycle test. The independent Testnet verifier reports 87 successful transactions plus one expected failure, with 79 of 79 expected transfers matched.
 
 Representative public evidence. The guided rows without a date are from the run of 2026-12-21:
 
@@ -92,8 +92,8 @@ The latest guided run is the one in the recording above, of main `09c551a78c80` 
 - `pnpm demo` is simulated: its model, facilitator and escrow are local test doubles.
 - The smoke-test backend, word-count API and specialist output are scripted. The specialist is not an independent marketplace participant.
 - Real model quality was tested with MLX and Qwen/Qwen3-0.6B. The channel-dispute monitor test used a scripted SSE backend to make timing deterministic; it proves payment handling and settlement timing, not model quality.
-- Service discovery inspects a supplied URL. There is no registry.
-- The recipient watcher runs only inside a live `pnpm orbit serve` process. There is no hosted watcher or independent specialist deployment.
+- Service discovery inspects a supplied URL and validates a local JSON registry (`pnpm orbit services PATH`); there is no hosted public registry.
+- The recipient watcher runs inside `pnpm orbit serve` and as a standalone `pnpm orbit watch` process, but there is no hosted or supervised watcher. A reference paid `/specialist` provider route and optional `ORBIT_SPECIALIST_URL` buyer path exist, but output is still scripted and there is no independent model-backed specialist marketplace.
 - The public facilitator sponsors each x402 fee only while it fits an unpublished ceiling. Testnet fees exceeded it from 2026-12-22, and the guided payments of that night settled through a retry with the buyer paying the fee. In the run of main `09c551a78c80` each x402 fee was 10,495 stroops and the facilitator paid it. The ledger and each receipt record which route paid.
 - The pinned MPP build refuses a close whose simulated fee exceeds its ceiling. That ceiling is the setting `ORBIT_CHANNEL_MAX_FEE_STROOPS`, 10,000,000 stroops unless set and 50,000,000 in the guided Testnet configuration, and `setup:testnet` prices a close right after deploying a channel. On 2026-12-23 Testnet's rent put one close at 47,417,639 stroops for some hours, and a run of that night ended with its four vouchers unsettled on chain. In the run of main `09c551a78c80` setup priced the close at 29,445 stroops and it landed at 22,749.
 - There is no Mainnet deployment, production custody model, distributed identity separation, encrypted prompt handling, service-quality proof or security audit. The upstream one-way channel is explicitly unaudited.

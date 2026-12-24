@@ -36,7 +36,9 @@ export function provider(
 			return channel(req, price, () => streams.claim(claim[1]));
 		const streaming = path === "/channel";
 		const chat = path === "/v1/chat/completions" || path === "/channel";
-		if (!chat && path !== "/api") return new Response(null, { status: 404 });
+		const specialist = path === "/specialist";
+		if (!chat && path !== "/api" && !specialist)
+			return new Response(null, { status: 404 });
 		const body =
 			chat && req.method === "POST"
 				? z
@@ -61,13 +63,18 @@ export function provider(
 				)
 			: 1;
 		async function run() {
-			if (!chat)
-				return Response.json({
-					words:
-						new URL(req.url).searchParams.get("task")?.trim().split(/\s+/)
-							.length ?? 0,
-					scripted: true,
-				});
+			if (!chat) {
+				const task = new URL(req.url).searchParams.get("task") ?? "";
+				const words = task.trim() ? task.trim().split(/\s+/).length : 0;
+				if (specialist)
+					return Response.json({
+						output: `Scripted specialist review: ${words} words in brief`,
+						specialist: "scripted",
+						scripted: true,
+						words,
+					});
+				return Response.json({ words, scripted: true });
+			}
 			if (!body) return new Response(null, { status: 405 });
 			const response = await fetch(`${backend}/chat/completions`, {
 				method: "POST",

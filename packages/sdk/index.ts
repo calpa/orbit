@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
 import { setTimeout as sleep } from "node:timers/promises";
-import { Keypair } from "@stellar/stellar-sdk";
+import { Keypair, type rpc } from "@stellar/stellar-sdk";
 import { z } from "zod";
 import { channelClose, channelMaxFee, voucher } from "../channel/index.ts";
 import { events } from "../channel/stream.ts";
@@ -35,7 +35,28 @@ import { asset, hash, parse, USDC, units, XLM } from "../schemas/index.ts";
 function paidDeadline(maxTimeoutSeconds: number) {
 	return 2 * maxTimeoutSeconds * 1000 + PROVIDER_BUDGET_MS + 60000;
 }
-export function config(source: NodeJS.ProcessEnv = process.env) {
+export type OrbitOptions = {
+	ledger: Ledger;
+	token: string;
+	sim: boolean;
+	required: (name: string) => string;
+	client: rpc.Server;
+	rpcUrl?: string;
+	channel?: string;
+	channelMaxFeeStroops: number;
+	port: number;
+	backendKey?: string;
+	model: string;
+	hirePrice: string;
+	payee?: string;
+	escrow?: string;
+	specialistUrl?: string;
+	buyer: () => string | undefined;
+	base: string;
+	warn: (message: string) => void;
+	database: string;
+};
+export function config(source: NodeJS.ProcessEnv = process.env): OrbitOptions {
 	const environment = { ...source };
 	function required(name: string) {
 		const value = environment[name];
@@ -50,13 +71,16 @@ export function config(source: NodeJS.ProcessEnv = process.env) {
 		providers: environment.ORBIT_PROVIDERS?.split(",") ?? [],
 		stop: environment.ORBIT_STOP === "1",
 	};
+	const database =
+		environment.ORBIT_DB ?? (sim ? "demo.sqlite" : "orbit.sqlite");
 	const ledger = new Ledger(
-		environment.ORBIT_DB ?? (sim ? "demo.sqlite" : "orbit.sqlite"),
+		database,
 		policy,
 		(sim ? "simulated:" : "testnet:") + token,
 	);
 	return {
 		ledger,
+		database,
 		token,
 		sim,
 		required,
@@ -73,6 +97,7 @@ export function config(source: NodeJS.ProcessEnv = process.env) {
 		hirePrice: environment.ORBIT_HIRE_PRICE ?? "0.0000001",
 		payee: environment.ORBIT_PAY_TO,
 		escrow: environment.ORBIT_ESCROW,
+		specialistUrl: environment.ORBIT_SPECIALIST_URL,
 		buyer: () =>
 			environment.ORBIT_BUYER ??
 			(environment.ORBIT_SECRET_KEY
@@ -519,6 +544,16 @@ export class Orbit {
 			"inference",
 		);
 		await this.pay(job, `${base}/api?task=${encodeURIComponent(task)}`);
+		if (this.options.specialistUrl) {
+			const separator = this.options.specialistUrl.includes("?") ? "&" : "?";
+			await this.pay(
+				job,
+				`${this.options.specialistUrl}${separator}task=${encodeURIComponent(task)}`,
+				{},
+				"specialist",
+			);
+			return ledger.show(job);
+		}
 		const amount = parse(this.options.hirePrice);
 		const provider = sim
 			? null

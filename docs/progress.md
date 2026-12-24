@@ -449,3 +449,16 @@ After the change, `pnpm install --frozen-lockfile` and `pnpm verify` both exited
 ## Luxor-only CI and public repository
 
 On 2026-12-24 HKT the GitHub Actions workflow (`.github/workflows/ci.yml`) was removed; CI is configured only for Luxor at `.luxor/workflows/ci.yml`. The canonical public repository is https://github.com/calpa/orbit (migrated from the private itsuki2049/orbitguard repository). No code, evidence table or transaction changed; local `pnpm verify` remains the verified path.
+
+## Operations, diagnostics and standalone watcher
+
+On 2026-12-24 HKT added local operations improvements, exercised only with local tests and simulated/mock data; no Testnet transaction, contract deployment or hosted run was performed for this slice.
+
+- `packages/channel/watch.ts` and `pnpm orbit watch [CHANNEL]` start a standalone monitor for multiple comma-separated channel IDs outside `serve`, require a live Testnet ledger and `ORBIT_PROVIDER_SECRET`, forward the close fee ceiling, clean up already-started monitors on a partial failure, and stop on SIGINT/SIGTERM. Covered by mocked monitor tests only.
+- `pnpm orbit doctor` checks Node version, SQLite `quick_check`, schema version, policy caps and configured service names without printing secret values.
+- `pnpm orbit report [--out PATH]` writes a self-contained HTML ledger summary from local SQLite (stats, policy, recent jobs and lines) with HTML escaping and no keys.
+- `pnpm orbit services [PATH] [--kind KIND]` validates a local JSON service registry (`packages/sdk/registry.ts`, example at `services.example.json`); no hosted registry is claimed.
+- The provider exposes a reference paid `/specialist?task=...` x402 route, and `ORBIT_SPECIALIST_URL` lets `Orbit.run` pay an external specialist instead of using escrow hire. Its output is explicitly scripted; it is not a model-backed specialist or marketplace.
+- Added `Dockerfile`, `.dockerignore` and `.devcontainer/devcontainer.json`; JSON configuration was validated, but the image and devcontainer were not built in this environment (no Docker CLI available).
+
+Added `tests/operations.test.ts`. Local checks after the last code edit: `pnpm check` passed, `pnpm lint` passed, `pnpm test` passed 142 tests in 11 files, and `cargo test --locked -j1` passed the escrow lifecycle test. The independent Testnet verifier and its transaction/transfer evidence were unchanged and were not re-run for this slice.
