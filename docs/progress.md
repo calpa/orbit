@@ -461,4 +461,17 @@ On 2026-12-24 HKT added local operations improvements, exercised only with local
 - The provider exposes a reference paid `/specialist?task=...` x402 route, and `ORBIT_SPECIALIST_URL` lets `Orbit.run` pay an external specialist instead of using escrow hire. Its output is explicitly scripted; it is not a model-backed specialist or marketplace.
 - Added `Dockerfile`, `.dockerignore` and `.devcontainer/devcontainer.json`; JSON configuration was validated, but the image and devcontainer were not built in this environment (no Docker CLI available).
 
-Added `tests/operations.test.ts`. Local checks after the last code edit: `pnpm check` passed, `pnpm lint` passed, `pnpm test` passed 142 tests in 11 files, and `cargo test --locked -j1` passed the escrow lifecycle test. The independent Testnet verifier and its transaction/transfer evidence were unchanged and were not re-run for this slice.
+Added `tests/operations.test.ts`. Local checks after the last code edit: `pnpm check` passed, `pnpm lint` passed, `pnpm test` passed 145 tests in 13 files, and `cargo test --locked -j1` passed the Rust contract tests. The independent Testnet verifier and its transaction/transfer evidence were unchanged and were not re-run for this slice.
+
+## Specialist process, policy contract, example and hygiene
+
+On 2026-12-24 HKT added local-only improvements; no Testnet transaction, contract deployment, real-model run or hosted run was performed for this slice.
+
+- `apps/specialists/` and `pnpm specialist` provide a standalone x402 `/specialist` process (default loopback port `4021` via `ORBIT_SPECIALIST_PORT`) with its own ledger/payee configuration. The provider route and standalone handler share the scripted review response; the integration test uses a separate specialist process and ledger. Output remains explicitly scripted.
+- `contracts/spend-policy/` is a new Soroban contract (workspace member) with owner-auth policy updates, transaction/daily caps, provider allowlist, day rollover, emergency stop and `authorize`, plus two Rust unit tests. It is not deployed and is not wired into the TypeScript payment path; `Cargo.lock` was updated.
+- `scripts/demo-testnet.ts` accepts `--backend URL` to route the guided Testnet demo to an external OpenAI-compatible `/v1` server instead of the scripted backend; `--help` was checked, but no real model was run through this new flag. Existing MLX evidence is historical.
+- Added `examples/budgeted-agent.ts` (`pnpm agent`) and included examples in typecheck/lint.
+- Added `scripts/audit.ts` and `pnpm run audit:local`, a secret-shaped-value scan; `tests/audit.test.ts` checks the patterns and `tests/properties.test.ts` adds deterministic ledger invariants and idempotence coverage. `pnpm verify` now runs the local audit before the independent Testnet verifier.
+- Ledger `show`/`stats` return types were named and explicit so examples and tests no longer rely on inferred SQLite row shapes.
+
+Local checks after the last code edit: `pnpm check` passed, `pnpm lint` passed 56 files, `pnpm test` passed 145 tests in 13 files, `cargo test --locked -j1` passed 3 Rust tests (1 escrow + 2 spend-policy), and `pnpm run audit:local` passed 107 files with no findings. `pnpm audit` reports 2 transitive `axios` advisories (1 high, 1 moderate) in the lockfile; they were not fixed in this slice. The independent Testnet verifier and its transaction/transfer evidence were unchanged and were not re-run for this slice.

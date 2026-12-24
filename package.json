@@ -5,6 +5,7 @@
 	"packageManager": "pnpm@12.29.0",
 	"scripts": {
 		"orbit": "tsx apps/cli/index.ts",
+		"agent": "tsx examples/budgeted-agent.ts",
 		"demo": "tsx apps/cli/demo.ts",
 		"setup:testnet": "tsx scripts/setup-testnet.ts",
 		"demo:testnet": "tsx scripts/demo-testnet.ts",
@@ -12,10 +13,11 @@
 		"check": "tsc --noEmit",
 		"provider": "tsx apps/providers/start.ts",
 		"specialist": "tsx apps/specialists/start.ts",
-		"lint": "biome check packages apps scripts tests",
+		"audit:local": "tsx scripts/audit.ts",
+		"lint": "biome check packages apps scripts tests examples",
 		"close": "tsx apps/providers/close.ts",
 		"smoke": "tsx scripts/smoke.ts",
-		"verify": "pnpm check && pnpm lint && pnpm test && cargo test --locked -j1 && tsx scripts/verify.ts"
+		"verify": "pnpm check && pnpm lint && pnpm test && cargo test --locked -j1 && pnpm run audit:local && tsx scripts/verify.ts"
 	},
 	"devDependencies": {
 		"@biomejs/biome": "^2.6.11",

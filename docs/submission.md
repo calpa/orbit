@@ -54,7 +54,7 @@ In our clean-archive rehearsal of this head, `corepack enable` took 0.245 second
 
 ## What is verified on Testnet
 
-Current verification passes TypeScript, Biome, 142 Vitest tests in 11 files and the locked Rust escrow lifecycle test. The independent Testnet verifier reports 87 successful transactions plus one expected failure, with 79 of 79 expected transfers matched.
+Current verification passes TypeScript, Biome, 145 Vitest tests in 13 files and the locked Rust contract tests (escrow and spend-policy). `pnpm run audit:local` passes; `pnpm audit` reports 2 transitive `axios` advisories (1 high, 1 moderate) in the current lockfile. The independent Testnet verifier reports 87 successful transactions plus one expected failure, with 79 of 79 expected transfers matched.
 
 Representative public evidence. The guided rows without a date are from the run of 2026-12-21:
 
@@ -90,7 +90,8 @@ The latest guided run is the one in the recording above, of main `09c551a78c80` 
 ## What is simulated or limited
 
 - `pnpm demo` is simulated: its model, facilitator and escrow are local test doubles.
-- The smoke-test backend, word-count API and specialist output are scripted. The specialist is not an independent marketplace participant.
+- The smoke-test backend, word-count API and specialist output are scripted. The standalone `pnpm specialist` process and provider `/specialist` route are reference paid services, not model-backed marketplace participants.
+- `contracts/spend-policy` is a local Soroban contract with unit tests only; it is not deployed or wired into payment flows. `pnpm demo:testnet --backend URL` wires an external OpenAI-compatible backend into the guided flow, but that flag was not exercised with a real model in this verification environment.
 - Real model quality was tested with MLX and Qwen/Qwen3-0.6B. The channel-dispute monitor test used a scripted SSE backend to make timing deterministic; it proves payment handling and settlement timing, not model quality.
 - Service discovery inspects a supplied URL and validates a local JSON registry (`pnpm orbit services PATH`); there is no hosted public registry.
 - The recipient watcher runs inside `pnpm orbit serve` and as a standalone `pnpm orbit watch` process, but there is no hosted or supervised watcher. A reference paid `/specialist` provider route, a separate `pnpm specialist` process, and the optional `ORBIT_SPECIALIST_URL` buyer path exist, but output is still scripted and there is no model-backed specialist marketplace.

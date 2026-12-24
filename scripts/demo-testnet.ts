@@ -141,6 +141,7 @@ async function main() {
 			budget: { type: "string", default: "0.0000003" },
 			"stream-task": { type: "string", default: "Count to four" },
 			"stream-budget": { type: "string", default: "0.0000004" },
+			backend: { type: "string" },
 			stream: { type: "boolean", default: true },
 			"no-stream": { type: "boolean" },
 			close: { type: "boolean", default: true },
@@ -150,7 +151,7 @@ async function main() {
 	});
 	if (values.help) {
 		console.log(
-			"Usage: pnpm demo:testnet [--env PATH] [--no-stream] [--no-close]\nRuns real Testnet x402 and escrow purchases with scripted service output. When configured, it also streams inference over MPP and closes the channel.",
+			"Usage: pnpm demo:testnet [--env PATH] [--backend URL] [--no-stream] [--no-close]\nRuns real Testnet x402 and escrow purchases; without --backend service output is scripted. --backend uses an OpenAI-compatible /v1 server for inference. When configured, it also streams inference over MPP and closes the channel.",
 		);
 		return;
 	}
@@ -164,8 +165,10 @@ async function main() {
 	const orbit = new Orbit();
 	const { ledger, token, required } = orbit.options;
 	if (token !== XLM) throw Error("The guided Testnet demo currently uses XLM");
-	const backend = scriptedBackend();
-	await once(backend, "listening");
+	const scripted = values.backend ? undefined : scriptedBackend();
+	if (scripted) await once(scripted, "listening");
+	const backendUrl = scripted ? url(scripted) : values.backend;
+	if (!backendUrl) throw Error("Backend URL is required");
 	const channel = orbit.options.channel
 		? channelServer(
 				ledger,
@@ -177,13 +180,19 @@ async function main() {
 		: undefined;
 	const payTo = required("ORBIT_PAY_TO");
 	const server = listen(
-		provider(ledger, payTo, token, url(backend), 1000, undefined, channel),
+		provider(ledger, payTo, token, backendUrl, 1000, undefined, channel, {
+			backendKey: process.env.ORBIT_BACKEND_KEY,
+		}),
 	);
 	await once(server, "listening");
 	orbit.options.base = url(server);
 	try {
 		console.log("Orbit Testnet demo");
-		console.log("Real x402 and escrow settlement; scripted service output");
+		console.log(
+			values.backend
+				? "Real x402 and escrow settlement; external OpenAI-compatible backend"
+				: "Real x402 and escrow settlement; scripted service output",
+		);
 		console.log(`Environment: ${envPath}`);
 		console.log(`Ledger: ${process.env.ORBIT_DB ?? "orbit.sqlite"}`);
 		console.log(`Buyer: ${orbit.options.buyer()}`);
@@ -242,7 +251,7 @@ async function main() {
 		console.log(`  source ${shellQuote(envPath)} && pnpm orbit reconcile`);
 	} finally {
 		server.close();
-		backend.close();
+		scripted?.close();
 		ledger.db.close();
 	}
 }

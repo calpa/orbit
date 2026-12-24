@@ -1,5 +1,5 @@
 [workspace]
-members=["contracts/task-escrow"]
+members=["contracts/task-escrow", "contracts/spend-policy"]
 resolver="2"
 [profile.release]
 opt-level="z"
