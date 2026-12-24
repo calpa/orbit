@@ -2,6 +2,9 @@
 
 ## What it is
 
+- Public repository: https://github.com/calpa/orbit
+- Hosted evidence page: https://calpa.github.io/orbit/
+
 We built Orbit as open-source economic infrastructure for autonomous TypeScript agents on Stellar. An operator gives an agent a task and a spending limit. Orbit reserves money before each purchase, pays for inference and API calls through x402, streams model output through Stellar MPP payment-channel vouchers, hires a specialist through a Soroban escrow contract, and writes local receipts that can be reconciled against public chain evidence.
 
 Orbit is not a hosted payment service. It is a CLI and SDK that operators run themselves. The buyer controls caps and receipts; the provider controls its own service endpoint. Every real payment in the recorded evidence is on Stellar Testnet.

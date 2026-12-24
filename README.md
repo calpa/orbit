@@ -20,6 +20,8 @@ marketplace; you run the CLI and provider yourself.
 demo is scripted, and the gaps are listed explicitly below and in
 [docs/progress.md](docs/progress.md).**
 
+Public repository: https://github.com/calpa/orbit · Hosted evidence page: https://calpa.github.io/orbit/
+
 ## What runs today
 
 The guided Testnet demo is the shortest live evaluation path. On 2026-12-23, from 08:50:35 to
