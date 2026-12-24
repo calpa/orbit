@@ -90,9 +90,8 @@ none are recorded in the repository.
 | Independent chain verification | `scripts/verify.ts` reads hashes from [docs/progress.md](../progress.md), compares exact transfer lists in `scripts/transfers.ts`, asserts an expected failure transaction, and ran with 87 verified + 1 expected failure, 79 of 79 transfers matched on 2026-12-24 | No signing keys; depends on public Testnet RPC availability/retention |
 | Architecture and decision records | [docs/architecture.md](../architecture.md), ten ADRs in [docs/decisions/](../decisions/), [docs/progress.md](../progress.md), [docs/submission.md](../submission.md), [docs/submission-plan.md](../submission-plan.md), [docs/dev-setup.md](../dev-setup.md) | Documents trade-offs and known failure modes honestly; some older narrative sections refer to earlier deployments, with current state in the latest build-log entries |
 | Dependency and timeout discipline | `pnpm-lock.yaml` pins versions and the upstream MPP commit `59a6c8d9...`; `pnpm-workspace.yaml` overrides `ws` to `8.23.2` and `axios` to `1.22.0`; bounded network deadlines documented in [docs/architecture.md](../architecture.md) and tested in `tests/recovery.test.ts`; `pnpm run audit:local` scans tracked text for secret-shaped values | `pnpm audit` is clean at this commit; local secret audit passes; still no third-party security review |
-| CI configuration | `.luxor/workflows/ci.yml` runs install, check, lint, test, Rust test on Node 24 on `luxor-ubuntu-medium-4c-8g`; GitHub Actions was removed | Committed for Luxor; hosted Luxor CI and GitGuardian passed on PR #1 head `d7e207f` on 2026-12-24; local `pnpm verify` also passed on 2026-12-24 |
-
-**Honest gaps for this question:** PR #1 is still open after its hosted Luxor CI pass; no security audit; upstream
+| CI configuration | `.luxor/workflows/ci.yml` runs install, check, lint, test, Rust test on Node 24 on `luxor-ubuntu-medium-4c-8g`; GitHub Actions was removed | Committed for Luxor; hosted Luxor CI and GitGuardian passed on PR #1 head `4a23767` on 2026-12-24; PR #1 merged as `eb96d57`; local `pnpm verify` also passed on 2026-12-24 |
+**Honest gaps for this question:** no security audit; upstream
 one-way channel is unaudited; some operational paths are manual; historical RPC evidence can expire;
 Testnet-only.
 
@@ -101,8 +100,8 @@ Testnet-only.
 These items are documented but cannot be confirmed by reading the checkout alone (and were not
 re-run for the README change):
 
-- A fresh hosted Luxor CI run on `main` after PR #1 merges (hosted Luxor CI and GitGuardian passed
-  on PR #1 head `d7e207f` on 2026-12-24; local gates are verified).
+- A fresh hosted Luxor CI run on `main` after PR #1 merged (hosted Luxor CI and GitGuardian passed
+  on PR #1 head `4a23767` on 2026-12-24, PR #1 merged as `eb96d57`; local gates are verified).
 - An uploaded DoraHacks demo video (optional; owner action).
 - Real model quality and timing beyond the recorded MLX run; the guided demo uses scripted output.
 - Fresh live guided `setup:testnet`/`demo:testnet` execution for this documentation change — it

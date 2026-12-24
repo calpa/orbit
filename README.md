@@ -399,10 +399,11 @@ in [docs/judge-pack/judging-notes.md](docs/judge-pack/judging-notes.md).
   demo currently uses XLM. Historical transactions depend on Testnet RPC retention. Never use real
   or Mainnet keys with this repository.
 - **CI and submission:** the repository uses Luxor CI at `.luxor/workflows/ci.yml`; the GitHub Actions
-  workflow was removed. Hosted Luxor CI and GitGuardian passed on PR #1 head `d7e207f` on 2026-12-24;
-  local `pnpm verify` passes. The owner still needs to merge PR #1, optionally publish a demo video
-  (a three-minute shot list is in [docs/demo-script.md](docs/demo-script.md); no video URL is
-  recorded in this repository) and submit the DoraHacks entry.
+  workflow was removed. Hosted Luxor CI and GitGuardian passed on PR #1 head `4a23767` on 2026-12-24,
+  and PR #1 merged into `main` as `eb96d57` on 2026-12-24; local `pnpm verify` passes. The owner
+  still needs to optionally publish a demo video (a three-minute shot list is in
+  [docs/demo-script.md](docs/demo-script.md); no video URL is recorded in this repository) and
+  submit the DoraHacks entry.
 
 ## 📄 License
 
