@@ -1,4 +1,12 @@
-# Orbit
+# 🛰️ Orbit
+
+[![Public repository](https://img.shields.io/badge/GitHub-calpa%2Forbit-181717?logo=github&logoColor=white)](https://github.com/calpa/orbit)
+[![License: MIT](https://img.shields.io/badge/license-MIT-22c55e.svg)](LICENSE)
+[![Node 24.x](https://img.shields.io/badge/node-24.x-339933?logo=nodedotjs&logoColor=white)](package.json)
+[![Tests: 135 Vitest](https://img.shields.io/badge/tests-135%20Vitest-6E9F18?logo=vitest&logoColor=white)](tests)
+[![Stellar Testnet](https://img.shields.io/badge/Stellar-Testnet-7D00FF?logo=stellar&logoColor=white)](https://stellar.expert/explorer/testnet/contract/CDJXXCUOSKDMA24B6BWH67GOOALQOGJ3NEMR3XI3MX6ZYLXKQ7H6EWBF)
+[![CI: Luxor](https://img.shields.io/badge/CI-Luxor-0ea5e9)](.luxor/workflows/ci.yml)
+[![Evidence live](https://img.shields.io/badge/evidence-live-16a34a?logo=githubpages&logoColor=white)](https://calpa.github.io/orbit/)
 
 **Give an autonomous agent a task and a hard spending limit. Orbit reserves the budget, buys
 inference, paid API calls and specialist work, and leaves receipts anyone can verify on Stellar
@@ -22,7 +30,7 @@ demo is scripted, and the gaps are listed explicitly below and in
 
 Public repository: https://github.com/calpa/orbit · Hosted evidence page: https://calpa.github.io/orbit/
 
-## What runs today
+## 🚀 What runs today
 
 The guided Testnet demo is the shortest live evaluation path. On 2026-12-23, from 08:50:35 to
 08:51:49 HKT, a run from a clean checkout of main `09c551a78c80` completed end to end on the first
@@ -79,7 +87,7 @@ with one card per transaction, at [docs/index.html](docs/index.html). No secret 
 printed in the recording. The recording of 2026-12-21, from before the buyer-fee retry and the close
 ceiling, is kept at [docs/evidence/testnet-demo.cast](docs/evidence/testnet-demo.cast).
 
-## What is unfinished or mocked
+## 🧪 What is unfinished or mocked
 
 This repository is deliberately explicit about the boundary between real settlement and scripted
 services:
@@ -97,7 +105,7 @@ services:
 | Historical evidence | Depends on Testnet RPC retention and can be affected by Testnet resets. Old close recovery without a stored confirmed hash also depends on event retention. |
 | Video | A three-minute shot list is in [docs/demo-script.md](docs/demo-script.md); no uploaded demo video URL is recorded in the repository (optional for the hackathon). |
 
-## How to run
+## ⚡ How to run
 
 This section is the complete run guide. [AGENTS.md](AGENTS.md#how-to-run) repeats the commands for
 agents and links back here; there is no second copy of the steps.
@@ -231,7 +239,7 @@ outside the checkout and mode 0600; never commit secrets or use Mainnet keys. Fo
 or real model, see the detailed configuration in the [architecture notes](docs/architecture.md),
 [decisions](docs/decisions/) and the earlier sections of [docs/progress.md](docs/progress.md).
 
-## How it works
+## 🛠️ How it works
 
 All three payment rails run under one local budget ledger. Before signing any purchase, the SDK/CLI
 reserves principal in SQLite against the per-item cap, UTC daily cap and pending obligations; a
@@ -280,7 +288,7 @@ runs inside `pnpm orbit serve`, so keep the provider process running after a buy
 until the automatic close confirms. `pnpm orbit reconcile` is read-only and reports missing proofs,
 pending reservations and mismatches.
 
-## Repository map
+## 🗂️ Repository map
 
 | Path | What is there |
 |---|---|
@@ -299,7 +307,7 @@ pending reservations and mismatches.
 | `spike/x402/` | Day-0 x402 v2 payment spike and recorded evidence that informed the design. |
 | Root | `package.json` scripts, `pnpm-workspace.yaml` (workspace + pinned MPP/ws overrides), `pnpm-lock.yaml`, `Cargo.toml`/`Cargo.lock`, `.env.example` (names only), `.luxor/workflows/ci.yml` (Luxor CI: typecheck/lint/test/Rust). |
 
-## Judging notes
+## 🏆 Judging notes
 
 The four hackathon questions map to concrete evidence in this repository; the detailed mapping is
 in [docs/judge-pack/judging-notes.md](docs/judge-pack/judging-notes.md).
@@ -311,7 +319,7 @@ in [docs/judge-pack/judging-notes.md](docs/judge-pack/judging-notes.md).
 | **Market fit (25)** — who is it for and would they use it? | For TypeScript agent developers/operators who need hard per-task/daily principal caps, paid inference/API access, specialist hiring and auditable receipts. The CLI/SDK (`apps/cli/`, `packages/sdk/`), policy variables (`ORBIT_TX_CAP`, `ORBIT_DAY_CAP`, `ORBIT_STOP`, `ORBIT_PROVIDERS`), budget-aware ledger and `stats`/`channels`/`reconcile`/`settle`/`release` commands are usable today on Testnet; [docs/submission.md](docs/submission.md) states the audience and limits. No hosted control plane, production operations, Mainnet or third-party specialist supply yet. |
 | **Code quality (20)** — would another developer trust and build on it? | Strict TypeScript (`pnpm check`), Biome (`pnpm lint`), 135 Vitest tests in 10 files, locked Rust lifecycle matrix (`cargo test --locked -j1`), frozen pnpm workspace and lockfile, zod schemas, transactional SQLite ledger with migrations and idempotent replay, a read-only independent verifier, 10 ADRs and [docs/architecture.md](docs/architecture.md), plus a committed Luxor CI workflow. Limits: no security audit, upstream one-way channel is unaudited, some operation remains manual. |
 
-## Known limits and next steps
+## 🧭 Known limits and next steps
 
 - **Scripted services vs real settlement:** the guided demo's model, API and specialist output are
   scripted; real model quality was only exercised with local MLX Qwen/Qwen3-0.6B. Next: broader
@@ -336,6 +344,6 @@ in [docs/judge-pack/judging-notes.md](docs/judge-pack/judging-notes.md).
   demo video (a three-minute shot list is in [docs/demo-script.md](docs/demo-script.md); no video URL
   is recorded in this repository).
 
-## License
+## 📄 License
 
 MIT. See [LICENSE](LICENSE). Orbit is for Stellar Testnet evaluation only in this repository.
