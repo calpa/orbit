@@ -51,7 +51,7 @@ The four judging questions are from the Stellar Hacks: Full Orbit outline read o
 ## Owner decisions outside this session
 
 - Repository is public at https://github.com/calpa/orbit (migrated from itsuki2049/orbitguard).
-- CI is configured for Luxor at `.luxor/workflows/ci.yml`; GitHub Actions was removed. Hosted Luxor CI and GitGuardian passed on PR #1 head `d7e207f` on 2026-12-24; merge is an owner decision.
+- CI is configured for Luxor at `.luxor/workflows/ci.yml`; GitHub Actions was removed. Hosted Luxor CI and GitGuardian passed on PR #1 head `4a23767` on 2026-12-24; PR #1 merged into `main` as `eb96d57` on 2026-12-24.
 - Upload or publish the optional demo video.
 - Create and submit the DoraHacks project entry.
 - Decide whether any Mainnet, paid model, hosted service or production deployment is ever appropriate. This session remains Testnet-only and uses no paid services.
