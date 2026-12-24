@@ -7,5 +7,5 @@
 		"types": ["node"],
 		"allowImportingTsExtensions": true
 	},
-	"include": ["apps", "packages", "tests", "scripts"]
+	"include": ["apps", "examples", "packages", "tests", "scripts"]
 }

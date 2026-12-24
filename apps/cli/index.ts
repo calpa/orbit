@@ -1,5 +1,9 @@
 #!/usr/bin/env -S node --import tsx
 import { parseArgs } from "node:util";
+import {
+	normalizeChannels,
+	watchChannels,
+} from "../../packages/channel/watch.ts";
 import { inspect } from "../../packages/rails/index.ts";
 import { parse } from "../../packages/schemas/index.ts";
 import {
@@ -7,7 +11,10 @@ import {
 	channels,
 	reconcile,
 } from "../../packages/sdk/audit.ts";
+import { doctor } from "../../packages/sdk/doctor.ts";
 import { Orbit } from "../../packages/sdk/index.ts";
+import { readRegistry } from "../../packages/sdk/registry.ts";
+import { writeReport } from "../../packages/sdk/report.ts";
 import { entrypoint } from "../../packages/setup/index.ts";
 import { serve } from "../providers/start.ts";
 
@@ -29,6 +36,8 @@ export async function cli(args: string[], orbit = new Orbit()) {
 			task: { type: "string" },
 			budget: { type: "string" },
 			"max-cost": { type: "string" },
+			kind: { type: "string" },
+			out: { type: "string" },
 			force: { type: "boolean" },
 			json: { type: "boolean" },
 		},
@@ -50,6 +59,46 @@ export async function cli(args: string[], orbit = new Orbit()) {
 		}
 		case "reconcile":
 			return reconcile(orbit.options);
+		case "doctor":
+			return doctor(orbit.options);
+		case "services": {
+			const path = argument ?? "services.json";
+			const registry = await readRegistry(path);
+			return {
+				path,
+				services: flags.kind
+					? registry.services.filter((service) => service.kind === flags.kind)
+					: registry.services,
+			};
+		}
+		case "report":
+			return writeReport(orbit.options, flags.out);
+		case "watch": {
+			if (orbit.options.sim) throw Error("Requires a live Testnet channel");
+			const channels = normalizeChannels(
+				(argument ?? orbit.options.required("ORBIT_CHANNEL")).split(","),
+			);
+			const signer = orbit.options.required("ORBIT_PROVIDER_SECRET");
+			const stop = await watchChannels(ledger, channels, signer, {
+				rpcUrl: orbit.options.rpcUrl,
+				maxFeeStroops: orbit.options.channelMaxFeeStroops,
+				log: (message) => console.error(message),
+			});
+			console.error(
+				`Watching ${channels.length} channel(s): ${channels.join(", ")}. Press Ctrl-C to stop.`,
+			);
+			const { promise, resolve } = Promise.withResolvers<void>();
+			const finish = () => {
+				process.off("SIGINT", finish);
+				process.off("SIGTERM", finish);
+				resolve();
+			};
+			process.once("SIGINT", finish);
+			process.once("SIGTERM", finish);
+			await promise;
+			stop();
+			return { watched: channels, stopped: true };
+		}
 		case "serve": {
 			if (!flags.backend)
 				throw Error("Use channels, reconcile, serve --backend URL");
@@ -87,7 +136,7 @@ export async function cli(args: string[], orbit = new Orbit()) {
 			return ledger.stats();
 	}
 	throw Error(
-		"Use channels, close-start [CHANNEL], reclaim [CHANNEL], reconcile, serve --backend URL, inspect URL, pay URL --max-cost N, infer [--task TEXT] --budget N, run --task TEXT --budget N, job show ID, receipt ID, settle ID, release ID [--force] or stats",
+		"Use channels, close-start [CHANNEL], reclaim [CHANNEL], reconcile, doctor, report [--out PATH], services [PATH] [--kind KIND], watch [CHANNEL], serve --backend URL, inspect URL, pay URL --max-cost N, infer [--task TEXT] --budget N, run --task TEXT --budget N, job show ID, receipt ID, settle ID, release ID [--force] or stats",
 	);
 }
 if (entrypoint(import.meta.url))

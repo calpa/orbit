@@ -1,0 +1,28 @@
+{
+  "services": [
+    {
+      "name": "Local inference provider",
+      "url": "http://127.0.0.1:4020/v1/chat/completions",
+      "kind": "inference",
+      "description": "OpenAI-compatible chat endpoint protected by Orbit x402."
+    },
+    {
+      "name": "Paid word-count API",
+      "url": "http://127.0.0.1:4020/api",
+      "kind": "api",
+      "description": "Reference paid API endpoint."
+    },
+    {
+      "name": "Provider specialist route",
+      "url": "http://127.0.0.1:4020/specialist",
+      "kind": "specialist",
+      "description": "Reference paid specialist route on the provider; scripted output."
+    },
+    {
+      "name": "Standalone specialist service",
+      "url": "http://127.0.0.1:4021/specialist",
+      "kind": "specialist",
+      "description": "Separate process via pnpm specialist; scripted reference output."
+    }
+  ]
+}

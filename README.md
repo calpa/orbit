@@ -3,7 +3,7 @@
 [![Public repository](https://img.shields.io/badge/GitHub-calpa%2Forbit-181717?logo=github&logoColor=white)](https://github.com/calpa/orbit)
 [![License: MIT](https://img.shields.io/badge/license-MIT-22c55e.svg)](LICENSE)
 [![Node 24.x](https://img.shields.io/badge/node-24.x-339933?logo=nodedotjs&logoColor=white)](package.json)
-[![Tests: 135 Vitest](https://img.shields.io/badge/tests-135%20Vitest-6E9F18?logo=vitest&logoColor=white)](tests)
+[![Tests: 145 Vitest](https://img.shields.io/badge/tests-145%20Vitest-6E9F18?logo=vitest&logoColor=white)](tests)
 [![Stellar Testnet](https://img.shields.io/badge/Stellar-Testnet-7D00FF?logo=stellar&logoColor=white)](https://stellar.expert/explorer/testnet/contract/CDJXXCUOSKDMA24B6BWH67GOOALQOGJ3NEMR3XI3MX6ZYLXKQ7H6EWBF)
 [![CI: Luxor](https://img.shields.io/badge/CI-Luxor-0ea5e9)](.luxor/workflows/ci.yml)
 [![Evidence live](https://img.shields.io/badge/evidence-live-16a34a?logo=githubpages&logoColor=white)](https://calpa.github.io/orbit/)
@@ -61,7 +61,7 @@ The current Soroban escrow contract is
 [`CDJXXCUOSKDMA24B6BWH67GOOALQOGJ3NEMR3XI3MX6ZYLXKQ7H6EWBF`](https://stellar.expert/explorer/testnet/contract/CDJXXCUOSKDMA24B6BWH67GOOALQOGJ3NEMR3XI3MX6ZYLXKQ7H6EWBF),
 deployed in `9161dfead4ce0ae0f3067a4946e2bfcbb3300853aa7e16df921cb63961988777`
 ([build log](docs/progress.md)). At the time of writing, `pnpm verify` passes TypeScript, Biome,
-135 Vitest tests in 10 files and the locked Rust lifecycle test, then independently checks 87
+145 Vitest tests in 13 files and the locked Rust contract tests, then independently checks 87
 recorded Testnet transactions plus one expected failure and matches 79 of 79 expected transfers.
 
 Other verified Testnet paths recorded in the build log include:
@@ -96,12 +96,13 @@ services:
 |---|---|
 | Guided Testnet demo services | **Scripted.** Inference text, the paid word-count API response and the specialist delivery are scripted; the keys, x402 settlement, Soroban escrow calls, MPP vouchers and channel close are real Testnet actions. |
 | `pnpm demo` (keyless) | **Fully simulated.** Local temporary HTTP model/provider, fake facilitator and simulated escrow; no model, keys or network after install. |
-| Real model | Tested only with local MLX `Qwen/Qwen3-0.6B`; scripted SSE was used for dispute-monitor timing. Model quality is not claimed and other backends are not verified. |
-| Specialist marketplace | **Not implemented.** The specialist is a scripted service inside the demo; there is no independent specialist deployment or registry. |
-| Service discovery | Inspects a supplied URL only. There is no public registry. |
-| Channel dispute watcher | Runs only inside a live `pnpm orbit serve` process, for the configured channel. There is no hosted or background watcher; buyer reclaim is manual; recovery depends on local cumulative state and RPC history/event retention. |
+| Real model | Tested only with local MLX `Qwen/Qwen3-0.6B`; scripted SSE was used for dispute-monitor timing. `pnpm demo:testnet --backend URL` now wires an OpenAI-compatible `/v1` server into the guided flow, but that flag was not exercised with a real model in this verification environment. Model quality is not claimed and other backends are not verified. |
+| Specialist marketplace | A reference paid `/specialist` x402 endpoint exists on the provider and as a separate `pnpm specialist` process (default port 4021; `ORBIT_SPECIALIST_PORT`), and `ORBIT_SPECIALIST_URL` lets `Orbit.run` pay it instead of using scripted escrow hire. Its output is still **scripted**; there is no public marketplace, reputation, or model-backed specialist. |
+| Service discovery | `pnpm orbit inspect URL` inspects a supplied URL; `pnpm orbit services PATH [--kind KIND]` validates a local JSON registry (see `services.example.json`). There is no hosted public registry. |
+| Channel dispute watcher | Runs inside `pnpm orbit serve` and as a standalone `pnpm orbit watch [CHANNEL]` process for one or more channels. No hosted or supervised background watcher; buyer reclaim is manual; recovery depends on local cumulative state and RPC history/event retention. |
+| On-chain policy | The TypeScript ledger enforces transaction/daily caps, providers and emergency stop before reservations. `contracts/spend-policy` is a local Soroban contract with unit tests only; it is not deployed or wired into payments. |
 | Networks and custody | Testnet only. No Mainnet deployment, production custody model, distributed identity separation, encrypted prompts, service-quality proof or security audit. The upstream one-way channel contract is explicitly unaudited. |
-| CI | Configured for Luxor at `.luxor/workflows/ci.yml` (Node 24 install, typecheck, lint, Vitest, Rust lifecycle). The GitHub Actions workflow was removed; local `pnpm verify` is the verified path. |
+| CI | Configured for Luxor at `.luxor/workflows/ci.yml` (Node 24 install, typecheck, lint, Vitest, Rust contract tests). Hosted Luxor CI and GitGuardian passed on PR #1 head `d7e207f` on 2026-12-24; the GitHub Actions workflow was removed, and local `pnpm verify` remains the verified path for main. |
 | Historical evidence | Depends on Testnet RPC retention and can be affected by Testnet resets. Old close recovery without a stored confirmed hash also depends on event retention. |
 | Video | A three-minute shot list is in [docs/demo-script.md](docs/demo-script.md); no uploaded demo video URL is recorded in the repository (optional for the hackathon). |
 
@@ -145,9 +146,10 @@ file.
 - `pnpm install --frozen-lockfile`: installs the workspace from the pinned lockfile and exits 0,
   ending with `Done in <n>s using pnpm v12.29.0` (for example `Lockfile is up to date, resolution
   step is skipped`).
-- `pnpm verify`: runs `pnpm check` (TypeScript), `pnpm lint` (Biome), `pnpm test` (Vitest; 135 tests
-  in 10 files at this commit), `cargo test --locked -j1` (Rust escrow lifecycle), then
-  `tsx scripts/verify.ts`. The independent verifier queries Testnet RPC without signing keys, prints
+- `pnpm verify`: runs `pnpm check` (TypeScript), `pnpm lint` (Biome), `pnpm test` (Vitest; 145 tests
+  in 13 files at this commit), `cargo test --locked -j1` (Rust contract tests), `pnpm run audit:local`
+  (secret hygiene scan), then `tsx scripts/verify.ts`. The independent verifier queries Testnet RPC
+  without signing keys, prints
   `Verified expected failure
   c7eb5a4b210b0bc3bb1113057f7a0dee6441be1d8f7475c6bcdbc5b755f448a1`, prints `SUCCESS <hash>` per
   transaction, and ends with `<N> successful transactions verified plus one expected failure, <M>
@@ -194,6 +196,53 @@ fake facilitator and simulated escrow, spends three one-unit atomic lines, and p
 commands. It took 2.405 seconds in the clean-archive rehearsal of 2026-12-23 (installation 0.856 s
 reusing a local store, `pnpm verify` 148.547 s; not a cold-network download measurement).
 
+For a model-backed guided Testnet run instead of the scripted backend, pass an OpenAI-compatible
+`/v1` server:
+
+```sh
+pnpm demo:testnet --backend http://127.0.0.1:8000/v1
+```
+
+Set `ORBIT_MODEL` to the model name the server expects and optionally `ORBIT_BACKEND_KEY`; this
+flag was added without a real-model run in this environment.
+
+**Operations and diagnostics (local, no signing required):**
+
+```sh
+pnpm orbit doctor
+pnpm orbit report --out orbit-report.html
+pnpm orbit services services.example.json --kind specialist
+pnpm run audit:local
+pnpm agent "Review this brief"
+```
+
+`watch` requires a live Testnet ledger and `ORBIT_PROVIDER_SECRET`; it stops monitors cleanly on
+SIGINT/SIGTERM and on a partial-start failure. `services` validates a local JSON registry and filters
+by kind; the example registry points at the local provider routes, including `/specialist`. A
+separate reference specialist service can be started with `pnpm specialist` (it reads the same
+`ORBIT_PAY_TO`, `ORBIT_DB`, `ORBIT_ASSET` and optional `ORBIT_RPC_URL`/`ORBIT_SPECIALIST_PORT`
+settings); its output is explicitly scripted. `audit:local` scans repository text for secret seeds,
+provider tokens and private-key headers; `agent` is a small SDK example and requires a configured
+provider (or `source ~/.config/orbit/testnet.env` plus a running provider).
+
+`doctor` checks Node version, SQLite integrity and schema, policy caps and configured service names
+without printing secret values. `report` writes a self-contained HTML ledger summary (stats, policy,
+recent jobs and lines) and never includes keys. A live standalone watcher is available for one or
+more comma-separated channel IDs:
+
+```sh
+source ~/.config/orbit/testnet.env
+pnpm orbit watch "$ORBIT_CHANNEL"
+pnpm orbit watch CHANNEL_A,CHANNEL_B
+```
+
+`watch` requires a live Testnet ledger and `ORBIT_PROVIDER_SECRET`; it stops monitors cleanly on
+SIGINT/SIGTERM and on a partial-start failure. `services` validates a local JSON registry and filters
+by kind; the example registry points at the local provider routes, including `/specialist`. A
+separate reference specialist service can be started with `pnpm specialist` (it reads the same
+`ORBIT_PAY_TO`, `ORBIT_DB`, `ORBIT_ASSET` and optional `ORBIT_RPC_URL`/`ORBIT_SPECIALIST_PORT`
+settings); its output is explicitly scripted.
+
 **Environment variables (names and meanings only; no secrets are stored in the repository):**
 
 For the guided path, setup writes the keys, channel, ledger, caps and model settings it needs into
@@ -219,6 +268,8 @@ honored. `.env.example` lists common names with empty values.
 | `ORBIT_RPC_URL` | Testnet RPC endpoint; blank falls back to SDF Testnet default. A file-provided value is honored. |
 | `ORBIT_URL` | Provider origin (default loopback port `4020`). |
 | `ORBIT_HIRE_PRICE` | Specialist price in decimal token units (default one atomic unit; guided `0.0000001`). |
+| `ORBIT_SPECIALIST_URL` | Optional external paid specialist endpoint; when set, `Orbit.run` pays it via x402 instead of using escrow hire. Reference output is scripted. |
+| `ORBIT_SPECIALIST_PORT` | Standalone `pnpm specialist` listen port on loopback; default `4021`. |
 | `ORBIT_MODEL` | Model identifier sent to the backend (guided: `local`). |
 | `ORBIT_PAY_TO` | Provider recipient address. |
 | `ORBIT_BACKEND` | OpenAI-compatible backend base URL ending in `/v1`. |
@@ -298,14 +349,16 @@ pending reservations and mismatches.
 | `packages/schemas/` | Decimal-to-atomic parsing, asset constants (XLM/USDC), zod schemas and validation. |
 | `packages/sdk/` | `Orbit` client (`pay`, `run`, `infer`, `settle`, `release`) and audit/reconcile/channel administration. |
 | `packages/rails/` | x402 v2 signing and paid fetch, buyer-fee settlement, Soroban escrow client and lifecycle, sponsored-recovery envelope matching. |
-| `packages/channel/` | Pinned Stellar MPP channel wrapper, SSE stream event parser, cumulative voucher/settle logic and recipient dispute monitor. |
+| `packages/channel/` | Pinned Stellar MPP channel wrapper, SSE stream event parser, cumulative voucher/settle logic, recipient dispute monitor and standalone multi-channel watcher. |
 | `packages/setup/` | Guided Testnet setup helpers: env-file rendering/parsing, mode-0600 secret writes, symlink/output guards, contract constants. |
 | `contracts/task-escrow/` | Rust Soroban escrow contract: `fund`, `deliver`, `accept`, `refund`, typed errors and Transition events. |
-| `scripts/` | `setup-testnet.ts`, `demo-testnet.ts`, `verify.ts`, `transfers.ts` (expected transfer evidence), `smoke.ts`, `close`/refund/lost-response reproductions, `probe.mjs`, `demo.sh`. |
-| `tests/` | 10 Vitest files, 135 tests: ledger/schemas, x402/fee-route/recovery, escrow, stream, close/close-fee/close-RPC, channel-ops/monitor, setup and setup-flow. |
+| `contracts/spend-policy/` | Local Soroban spend-policy contract: owner auth, transaction/daily caps, provider allowlist, day rollover, stop flag and `authorize`; unit tests only, not deployed or wired into payments. |
+| `examples/` | `budgeted-agent.ts`, a small SDK procurement example (`pnpm agent`). |
+| `scripts/` | `setup-testnet.ts`, `demo-testnet.ts`, `verify.ts`, `transfers.ts` (expected transfer evidence), `smoke.ts`, `audit.ts` (local secret hygiene scan), `close`/refund/lost-response reproductions, `probe.mjs`, `demo.sh`. |
+| `tests/` | 13 Vitest files, 145 tests: ledger/schemas, x402/fee-route/recovery, escrow, stream, close/close-fee/close-RPC, channel-ops/monitor, setup/setup-flow, operations (watch/doctor/report/registry), ledger properties, reconciliation/audit and audit pattern checks. |
 | `docs/` | [progress.md](docs/progress.md) (build log with transaction hashes), [architecture.md](docs/architecture.md), [decisions/](docs/decisions/) (10 ADRs), [submission.md](docs/submission.md), [submission-plan.md](docs/submission-plan.md), [demo-script.md](docs/demo-script.md), [dev-setup.md](docs/dev-setup.md), [judge-pack/judging-notes.md](docs/judge-pack/judging-notes.md), [evidence/testnet-demo-20261223.cast](docs/evidence/testnet-demo-20261223.cast) with [its record](docs/evidence/testnet-demo-20261223.md), [evidence/testnet-demo.cast](docs/evidence/testnet-demo.cast), [index.html](docs/index.html). |
 | `spike/x402/` | Day-0 x402 v2 payment spike and recorded evidence that informed the design. |
-| Root | `package.json` scripts, `pnpm-workspace.yaml` (workspace + pinned MPP/ws overrides), `pnpm-lock.yaml`, `Cargo.toml`/`Cargo.lock`, `.env.example` (names only), `.luxor/workflows/ci.yml` (Luxor CI: typecheck/lint/test/Rust). |
+| Root | `package.json` scripts, `pnpm-workspace.yaml` (workspace + pinned MPP/ws overrides), `pnpm-lock.yaml`, `Cargo.toml`/`Cargo.lock`, `.env.example` (names only), `.luxor/workflows/ci.yml` (Luxor CI: typecheck/lint/test/Rust), `services.example.json`, `Dockerfile`, `.devcontainer/`. |
 
 ## 🏆 Judging notes
 
@@ -314,19 +367,25 @@ in [docs/judge-pack/judging-notes.md](docs/judge-pack/judging-notes.md).
 
 | Question (points) | Short answer and where to check |
 |---|---|
-| **Working product (30)** — does it build, run and do what the README says? | `pnpm demo` is the keyless simulated baseline; `pnpm setup:testnet` + `pnpm demo:testnet` runs the live guided path; `pnpm verify` runs TypeScript, Biome, 135 Vitest tests, the locked Rust lifecycle test and independently checks 87 recorded Testnet transactions with 79 of 79 transfers matched. Hashes and timings are in [docs/progress.md](docs/progress.md) and expected transfers in [scripts/transfers.ts](scripts/transfers.ts). Limits: scripted service output, Testnet only. |
-| **Innovation (25)** — new for Stellar or a real twist? | One budgeted procurement loop composes three Stellar payment patterns: x402 v2 exact payments with a sponsored route and one buyer-paid fee retry from the same signature; Soroban escrow with deliver/accept/refund; MPP cumulative per-stream vouchers with one aggregate close and an in-process recipient dispute monitor; plus shared task-level cost attribution and independent reconciliation. See [docs/decisions/001–010](docs/decisions/), `packages/rails/`, `packages/channel/`, `contracts/task-escrow/` and [docs/progress.md](docs/progress.md). Limits: no specialist marketplace or registry, single-operator, no Mainnet. |
+| **Working product (30)** — does it build, run and do what the README says? | `pnpm demo` is the keyless simulated baseline; `pnpm setup:testnet` + `pnpm demo:testnet` runs the live guided path; `pnpm orbit doctor`, `report`, `services` and `watch` cover local diagnostics and operations; `pnpm verify` runs TypeScript, Biome, 145 Vitest tests, the locked Rust contract tests, the local secret audit and independently checks 87 recorded Testnet transactions with 79 of 79 transfers matched. Hashes and timings are in [docs/progress.md](docs/progress.md) and expected transfers in [scripts/transfers.ts](scripts/transfers.ts). Limits: scripted service output, Testnet only. |
+| **Innovation (25)** — new for Stellar or a real twist? | One budgeted procurement loop composes three Stellar payment patterns: x402 v2 exact payments with a sponsored route and one buyer-paid fee retry from the same signature; Soroban escrow with deliver/accept/refund; MPP cumulative per-stream vouchers with one aggregate close and a recipient dispute monitor available in-process and via standalone watch; plus shared task-level cost attribution and independent reconciliation. See [docs/decisions/001–010](docs/decisions/), `packages/rails/`, `packages/channel/`, `contracts/task-escrow/` and [docs/progress.md](docs/progress.md). The paid `/specialist` route and local JSON registry are reference pieces; there is no public marketplace, reputation system, or Mainnet deployment. |
 | **Market fit (25)** — who is it for and would they use it? | For TypeScript agent developers/operators who need hard per-task/daily principal caps, paid inference/API access, specialist hiring and auditable receipts. The CLI/SDK (`apps/cli/`, `packages/sdk/`), policy variables (`ORBIT_TX_CAP`, `ORBIT_DAY_CAP`, `ORBIT_STOP`, `ORBIT_PROVIDERS`), budget-aware ledger and `stats`/`channels`/`reconcile`/`settle`/`release` commands are usable today on Testnet; [docs/submission.md](docs/submission.md) states the audience and limits. No hosted control plane, production operations, Mainnet or third-party specialist supply yet. |
-| **Code quality (20)** — would another developer trust and build on it? | Strict TypeScript (`pnpm check`), Biome (`pnpm lint`), 135 Vitest tests in 10 files, locked Rust lifecycle matrix (`cargo test --locked -j1`), frozen pnpm workspace and lockfile, zod schemas, transactional SQLite ledger with migrations and idempotent replay, a read-only independent verifier, 10 ADRs and [docs/architecture.md](docs/architecture.md), plus a committed Luxor CI workflow. Limits: no security audit, upstream one-way channel is unaudited, some operation remains manual. |
+| **Code quality (20)** — would another developer trust and build on it? | Strict TypeScript (`pnpm check`), Biome (`pnpm lint`), 145 Vitest tests in 13 files, locked Rust contract tests (`cargo test --locked -j1`), a local secret-hygiene audit, frozen pnpm workspace and lockfile, zod schemas, transactional SQLite ledger with migrations and idempotent replay, a read-only independent verifier, 10 ADRs and [docs/architecture.md](docs/architecture.md), plus a committed Luxor CI workflow. Limits: no third-party security audit, upstream one-way channel is unaudited, some operation remains manual. `pnpm audit` is clean at this commit. |
 
 ## 🧭 Known limits and next steps
 
 - **Scripted services vs real settlement:** the guided demo's model, API and specialist output are
-  scripted; real model quality was only exercised with local MLX Qwen/Qwen3-0.6B. Next: broader
-  OpenAI-compatible backend tests and an independent specialist process / marketplace supply.
-- **Discovery and hosting:** no registry; the channel monitor runs only inside a live `pnpm orbit
-  serve`; there is no hosted watcher or operator control plane. Next: separate watcher process,
-  multiple channels, process supervision, and a service registry if the product needs one.
+  scripted; real model quality was only exercised with local MLX Qwen/Qwen3-0.6B. The optional paid
+  `/specialist` route and separate `pnpm specialist` process exist, but their output is still scripted. Next:
+  broader OpenAI-compatible backend tests and model-backed specialist supply.
+- **Policy boundary and hygiene:** `contracts/spend-policy` is tested locally but not deployed or
+  wired into payments; `pnpm run audit:local` scans secrets only. `pnpm audit` is clean after
+  overriding transitive `axios` to `1.22.0`; this is not a substitute for a security audit.
+- **Discovery and hosting:** local JSON registry and URL inspection only; there is no hosted
+  registry, watcher, or operator control plane. `pnpm orbit watch` runs standalone for multiple
+  channels but needs process supervision and a Testnet soak. `pnpm orbit doctor` and
+  `pnpm orbit report` cover local diagnostics; Docker and devcontainer files are included but were
+  not built in this verification environment.
 - **Operations and safety:** buyer `reclaim` is intentionally manual; recovery depends on retained
   local drafts and RPC/event history; Testnet resets can invalidate evidence/channels; there is no
   Mainnet deployment, production custody model, distributed identity separation, prompt encryption,
@@ -340,9 +399,10 @@ in [docs/judge-pack/judging-notes.md](docs/judge-pack/judging-notes.md).
   demo currently uses XLM. Historical transactions depend on Testnet RPC retention. Never use real
   or Mainnet keys with this repository.
 - **CI and submission:** the repository uses Luxor CI at `.luxor/workflows/ci.yml`; the GitHub Actions
-  workflow was removed. Local `pnpm verify` passes. The owner still needs to optionally publish a
-  demo video (a three-minute shot list is in [docs/demo-script.md](docs/demo-script.md); no video URL
-  is recorded in this repository).
+  workflow was removed. Hosted Luxor CI and GitGuardian passed on PR #1 head `d7e207f` on 2026-12-24;
+  local `pnpm verify` passes. The owner still needs to merge PR #1, optionally publish a demo video
+  (a three-minute shot list is in [docs/demo-script.md](docs/demo-script.md); no video URL is
+  recorded in this repository) and submit the DoraHacks entry.
 
 ## 📄 License
 

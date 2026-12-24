@@ -449,3 +449,35 @@ After the change, `pnpm install --frozen-lockfile` and `pnpm verify` both exited
 ## Luxor-only CI and public repository
 
 On 2026-12-24 HKT the GitHub Actions workflow (`.github/workflows/ci.yml`) was removed; CI is configured only for Luxor at `.luxor/workflows/ci.yml`. The canonical public repository is https://github.com/calpa/orbit (migrated from the private itsuki2049/orbitguard repository). No code, evidence table or transaction changed; local `pnpm verify` remains the verified path.
+
+## Operations, diagnostics and standalone watcher
+
+On 2026-12-24 HKT added local operations improvements, exercised only with local tests and simulated/mock data; no Testnet transaction, contract deployment or hosted run was performed for this slice.
+
+- `packages/channel/watch.ts` and `pnpm orbit watch [CHANNEL]` start a standalone monitor for multiple comma-separated channel IDs outside `serve`, require a live Testnet ledger and `ORBIT_PROVIDER_SECRET`, forward the close fee ceiling, clean up already-started monitors on a partial failure, and stop on SIGINT/SIGTERM. Covered by mocked monitor tests only.
+- `pnpm orbit doctor` checks Node version, SQLite `quick_check`, schema version, policy caps and configured service names without printing secret values.
+- `pnpm orbit report [--out PATH]` writes a self-contained HTML ledger summary from local SQLite (stats, policy, recent jobs and lines) with HTML escaping and no keys.
+- `pnpm orbit services [PATH] [--kind KIND]` validates a local JSON service registry (`packages/sdk/registry.ts`, example at `services.example.json`); no hosted registry is claimed.
+- The provider exposes a reference paid `/specialist?task=...` x402 route, and `ORBIT_SPECIALIST_URL` lets `Orbit.run` pay an external specialist instead of using escrow hire. Its output is explicitly scripted; it is not a model-backed specialist or marketplace.
+- Added `Dockerfile`, `.dockerignore` and `.devcontainer/devcontainer.json`; JSON configuration was validated, but the image and devcontainer were not built in this environment (no Docker CLI available).
+
+Added `tests/operations.test.ts`. Local checks after the last code edit: `pnpm check` passed, `pnpm lint` passed, `pnpm test` passed 145 tests in 13 files, and `cargo test --locked -j1` passed the Rust contract tests. The independent Testnet verifier and its transaction/transfer evidence were unchanged and were not re-run for this slice.
+
+## Specialist process, policy contract, example and hygiene
+
+On 2026-12-24 HKT added local-only improvements; no Testnet transaction, contract deployment, real-model run or hosted run was performed for this slice.
+
+- `apps/specialists/` and `pnpm specialist` provide a standalone x402 `/specialist` process (default loopback port `4021` via `ORBIT_SPECIALIST_PORT`) with its own ledger/payee configuration. The provider route and standalone handler share the scripted review response; the integration test uses a separate specialist process and ledger. Output remains explicitly scripted.
+- `contracts/spend-policy/` is a new Soroban contract (workspace member) with owner-auth policy updates, transaction/daily caps, provider allowlist, day rollover, emergency stop and `authorize`, plus two Rust unit tests. It is not deployed and is not wired into the TypeScript payment path; `Cargo.lock` was updated.
+- `scripts/demo-testnet.ts` accepts `--backend URL` to route the guided Testnet demo to an external OpenAI-compatible `/v1` server instead of the scripted backend; `--help` was checked, but no real model was run through this new flag. Existing MLX evidence is historical.
+- Added `examples/budgeted-agent.ts` (`pnpm agent`) and included examples in typecheck/lint.
+- Added `scripts/audit.ts` and `pnpm run audit:local`, a secret-shaped-value scan; `tests/audit.test.ts` checks the patterns and `tests/properties.test.ts` adds deterministic ledger invariants and idempotence coverage. `pnpm verify` now runs the local audit before the independent Testnet verifier.
+- Ledger `show`/`stats` return types were named and explicit so examples and tests no longer rely on inferred SQLite row shapes.
+
+Local checks after the last code edit: `pnpm check` passed, `pnpm lint` passed 56 files, `pnpm test` passed 145 tests in 13 files, `cargo test --locked -j1` passed 3 Rust tests (1 escrow + 2 spend-policy), and `pnpm run audit:local` passed 107 files with no findings. After `pnpm audit` flagged 2 transitive `axios` advisories (1 high, 1 moderate), `pnpm-workspace.yaml` overrides `axios` to `1.22.0`; `pnpm-lock.yaml` was updated, `pnpm install --frozen-lockfile` passed, and `pnpm audit` now reports no known vulnerabilities.
+
+After all code and documentation edits, `pnpm verify` exited 0 on 2026-12-24: TypeScript, Biome (56 files), Vitest (145 tests in 13 files), the locked Rust contract tests (3 tests), and the local secret audit passed, then the independent read-only Testnet verifier reported **87 successful transactions verified plus one expected failure, 79 of 79 transfers matched**. No new Testnet transaction was created and no evidence table entry changed.
+
+## Hosted Luxor CI on pull request 1
+
+On 2026-12-24 HKT, pull request 1 at head `d7e207ffd6bc369fd393ebaba2919a71c53da2d3` reported two hosted checks: GitGuardian Security Checks passed and Luxor CI passed in 1 m 28 s (run `11efa82a-f1b9-5711-99f8-ce25f368dcb6`). The hosted run covered install, typecheck, lint, Vitest and Rust tests on Node 24. Local `pnpm check`, `pnpm lint`, `pnpm test` (145 tests in 13 files) and `cargo test --locked -j1` (3 tests) were re-run on the same head and passed. No Testnet transaction, evidence table entry or contract changed. PR 1 remains open; merging it and any hosted run on `main` after the merge remain owner actions.

@@ -1,0 +1,14 @@
+.git
+node_modules
+target
+.worktrees
+*.sqlite
+*.sqlite-*
+*.db
+*.db-*
+.env
+.env.*
+!.env.example
+docs/evidence
+coverage
+.DS_Store

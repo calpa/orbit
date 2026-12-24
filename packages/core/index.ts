@@ -12,6 +12,32 @@ export type Submission = {
 // Which route paid an x402 fee. Settlement sets it from the submitted envelope.
 export type FeePayer = "facilitator" | "buyer";
 export type Fee = { payer: FeePayer; stroops: number | null };
+export type LedgerStats = {
+	asset: string;
+	spend: number;
+	tokens: number;
+	transactions: number;
+	pending: number;
+	fees: number;
+	income: number;
+};
+type JobRow = { id: string; task: string | null; cap: number };
+type LineRow = {
+	id: string;
+	job: string;
+	kind: string;
+	provider: string | null;
+	reserved: number;
+	actual: number | null;
+	day: string;
+	tokens: number;
+	proof: string | null;
+	output: string;
+	payer?: string | null;
+	reason?: string | null;
+	fee_payer?: string | null;
+	fee?: number | null;
+};
 export type Policy = {
 	transaction: number;
 	daily: number;
@@ -299,17 +325,20 @@ ALTER TABLE lines ADD COLUMN payer TEXT;
 		return this.db.prepare("SELECT * FROM lines WHERE id=?").get(id);
 	}
 	show(id: string) {
+		const job = this.db.prepare("SELECT * FROM jobs WHERE id=?").get(id) as
+			| JobRow
+			| undefined;
+		const lines = this.db
+			.prepare("SELECT * FROM lines WHERE job=?")
+			.all(id) as LineRow[];
 		return {
-			...this.db.prepare("SELECT * FROM jobs WHERE id=?").get(id),
+			...(job ?? ({} as JobRow)),
 			asset: this.asset,
-			lines: this.db
-				.prepare("SELECT * FROM lines WHERE job=?")
-				.all(id)
-				.map((row) => ({
-					...row,
-					output: JSON.parse(String(row.output)),
-					refs: this.refs(String(row.id)),
-				})),
+			lines: lines.map((row) => ({
+				...row,
+				output: JSON.parse(String(row.output)),
+				refs: this.refs(String(row.id)),
+			})),
 		};
 	}
 	refs(id: string) {
@@ -318,14 +347,20 @@ ALTER TABLE lines ADD COLUMN payer TEXT;
 			.all(id)
 			.map((r) => String(r.ref));
 	}
-	stats() {
+	stats(): LedgerStats {
+		const row = this.db
+			.prepare(
+				"SELECT coalesce(sum(actual),0) spend,coalesce(sum(tokens),0) tokens,count(actual) FILTER(WHERE actual>0 OR kind NOT IN ('api','inference')) transactions,coalesce(sum(reserved) FILTER(WHERE actual IS NULL),0) pending,coalesce(sum(fee) FILTER(WHERE fee_payer='buyer'),0) fees,(SELECT coalesce(sum(amount),0) FROM income) income FROM lines",
+			)
+			.get() as Record<string, number> | undefined;
 		return {
 			asset: this.asset,
-			...this.db
-				.prepare(
-					"SELECT coalesce(sum(actual),0) spend,coalesce(sum(tokens),0) tokens,count(actual) FILTER(WHERE actual>0 OR kind NOT IN ('api','inference')) transactions,coalesce(sum(reserved) FILTER(WHERE actual IS NULL),0) pending,coalesce(sum(fee) FILTER(WHERE fee_payer='buyer'),0) fees,(SELECT coalesce(sum(amount),0) FROM income) income FROM lines",
-				)
-				.get(),
+			spend: Number(row?.spend ?? 0),
+			tokens: Number(row?.tokens ?? 0),
+			transactions: Number(row?.transactions ?? 0),
+			pending: Number(row?.pending ?? 0),
+			fees: Number(row?.fees ?? 0),
+			income: Number(row?.income ?? 0),
 		};
 	}
 }
