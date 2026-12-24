@@ -97,7 +97,7 @@ services:
 | Guided Testnet demo services | **Scripted.** Inference text, the paid word-count API response and the specialist delivery are scripted; the keys, x402 settlement, Soroban escrow calls, MPP vouchers and channel close are real Testnet actions. |
 | `pnpm demo` (keyless) | **Fully simulated.** Local temporary HTTP model/provider, fake facilitator and simulated escrow; no model, keys or network after install. |
 | Real model | Tested only with local MLX `Qwen/Qwen3-0.6B`; scripted SSE was used for dispute-monitor timing. Model quality is not claimed and other backends are not verified. |
-| Specialist marketplace | A reference paid `/specialist` x402 endpoint exists on the provider and `ORBIT_SPECIALIST_URL` lets `Orbit.run` pay it instead of using scripted escrow hire. Its output is still **scripted**; there is no public marketplace, reputation, or model-backed specialist. |
+| Specialist marketplace | A reference paid `/specialist` x402 endpoint exists on the provider and as a separate `pnpm specialist` process (default port 4021; `ORBIT_SPECIALIST_PORT`), and `ORBIT_SPECIALIST_URL` lets `Orbit.run` pay it instead of using scripted escrow hire. Its output is still **scripted**; there is no public marketplace, reputation, or model-backed specialist. |
 | Service discovery | `pnpm orbit inspect URL` inspects a supplied URL; `pnpm orbit services PATH [--kind KIND]` validates a local JSON registry (see `services.example.json`). There is no hosted public registry. |
 | Channel dispute watcher | Runs inside `pnpm orbit serve` and as a standalone `pnpm orbit watch [CHANNEL]` process for one or more channels. No hosted or supervised background watcher; buyer reclaim is manual; recovery depends on local cumulative state and RPC history/event retention. |
 | Networks and custody | Testnet only. No Mainnet deployment, production custody model, distributed identity separation, encrypted prompts, service-quality proof or security audit. The upstream one-way channel contract is explicitly unaudited. |
@@ -215,7 +215,10 @@ pnpm orbit watch CHANNEL_A,CHANNEL_B
 
 `watch` requires a live Testnet ledger and `ORBIT_PROVIDER_SECRET`; it stops monitors cleanly on
 SIGINT/SIGTERM and on a partial-start failure. `services` validates a local JSON registry and filters
-by kind; the example registry points at the local provider routes, including `/specialist`.
+by kind; the example registry points at the local provider routes, including `/specialist`. A
+separate reference specialist service can be started with `pnpm specialist` (it reads the same
+`ORBIT_PAY_TO`, `ORBIT_DB`, `ORBIT_ASSET` and optional `ORBIT_RPC_URL`/`ORBIT_SPECIALIST_PORT`
+settings); its output is explicitly scripted.
 
 **Environment variables (names and meanings only; no secrets are stored in the repository):**
 
@@ -243,6 +246,7 @@ honored. `.env.example` lists common names with empty values.
 | `ORBIT_URL` | Provider origin (default loopback port `4020`). |
 | `ORBIT_HIRE_PRICE` | Specialist price in decimal token units (default one atomic unit; guided `0.0000001`). |
 | `ORBIT_SPECIALIST_URL` | Optional external paid specialist endpoint; when set, `Orbit.run` pays it via x402 instead of using escrow hire. Reference output is scripted. |
+| `ORBIT_SPECIALIST_PORT` | Standalone `pnpm specialist` listen port on loopback; default `4021`. |
 | `ORBIT_MODEL` | Model identifier sent to the backend (guided: `local`). |
 | `ORBIT_PAY_TO` | Provider recipient address. |
 | `ORBIT_BACKEND` | OpenAI-compatible backend base URL ending in `/v1`. |
@@ -347,7 +351,7 @@ in [docs/judge-pack/judging-notes.md](docs/judge-pack/judging-notes.md).
 
 - **Scripted services vs real settlement:** the guided demo's model, API and specialist output are
   scripted; real model quality was only exercised with local MLX Qwen/Qwen3-0.6B. The optional paid
-  `/specialist` route can run in a separate provider process, but its output is still scripted. Next:
+  `/specialist` route and separate `pnpm specialist` process exist, but their output is still scripted. Next:
   broader OpenAI-compatible backend tests and model-backed specialist supply.
 - **Discovery and hosting:** local JSON registry and URL inspection only; there is no hosted
   registry, watcher, or operator control plane. `pnpm orbit watch` runs standalone for multiple

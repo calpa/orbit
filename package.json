@@ -11,6 +11,7 @@
 		"test": "vitest run",
 		"check": "tsc --noEmit",
 		"provider": "tsx apps/providers/start.ts",
+		"specialist": "tsx apps/specialists/start.ts",
 		"lint": "biome check packages apps scripts tests",
 		"close": "tsx apps/providers/close.ts",
 		"smoke": "tsx scripts/smoke.ts",

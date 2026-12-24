@@ -9,6 +9,7 @@ import {
 	type Relay,
 } from "../../packages/rails/index.ts";
 import { quote, units } from "../../packages/schemas/index.ts";
+import { scriptedSpecialistReview } from "../specialists/index.ts";
 import { Streams } from "./stream.ts";
 export function provider(
 	ledger: Ledger,
@@ -66,13 +67,7 @@ export function provider(
 			if (!chat) {
 				const task = new URL(req.url).searchParams.get("task") ?? "";
 				const words = task.trim() ? task.trim().split(/\s+/).length : 0;
-				if (specialist)
-					return Response.json({
-						output: `Scripted specialist review: ${words} words in brief`,
-						specialist: "scripted",
-						scripted: true,
-						words,
-					});
+				if (specialist) return Response.json(scriptedSpecialistReview(task));
 				return Response.json({ words, scripted: true });
 			}
 			if (!body) return new Response(null, { status: 405 });

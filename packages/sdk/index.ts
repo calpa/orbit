@@ -45,6 +45,7 @@ export type OrbitOptions = {
 	channel?: string;
 	channelMaxFeeStroops: number;
 	port: number;
+	specialistPort: number;
 	backendKey?: string;
 	model: string;
 	hirePrice: string;
@@ -92,6 +93,7 @@ export function config(source: NodeJS.ProcessEnv = process.env): OrbitOptions {
 			environment.ORBIT_CHANNEL_MAX_FEE_STROOPS,
 		),
 		port: Number(environment.PORT ?? 4020),
+		specialistPort: Number(environment.ORBIT_SPECIALIST_PORT ?? 4021),
 		backendKey: environment.ORBIT_BACKEND_KEY,
 		model: environment.ORBIT_MODEL ?? "local",
 		hirePrice: environment.ORBIT_HIRE_PRICE ?? "0.0000001",

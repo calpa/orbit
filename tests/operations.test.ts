@@ -8,9 +8,10 @@ import { Keypair } from "@stellar/stellar-sdk";
 import { afterEach, expect, test, vi } from "vitest";
 import { cli } from "../apps/cli/index.ts";
 import { listen, provider } from "../apps/providers/index.ts";
+import { specialist } from "../apps/specialists/index.ts";
 import type { monitorChannel } from "../packages/channel/monitor.ts";
 import { watchChannels } from "../packages/channel/watch.ts";
-import type { Ledger } from "../packages/core/index.ts";
+import { Ledger } from "../packages/core/index.ts";
 import { parse } from "../packages/schemas/index.ts";
 import { doctor } from "../packages/sdk/doctor.ts";
 import { config, Orbit } from "../packages/sdk/index.ts";
@@ -179,6 +180,17 @@ test("Orbit.run pays a configured external specialist endpoint", async () => {
 	);
 	await once(backend, "listening");
 	const backendOrigin = `http://127.0.0.1:${(backend.address() as AddressInfo).port}`;
+	const relay = async (op: string, payload: unknown) =>
+		op === "verify"
+			? {
+					isValid:
+						!!payload && typeof payload === "object" && "simulated" in payload,
+				}
+			: {
+					network: "stellar:testnet",
+					transaction: randomUUID(),
+					success: true,
+				};
 	const server = listen(
 		provider(
 			orbit.options.ledger,
@@ -186,28 +198,29 @@ test("Orbit.run pays a configured external specialist endpoint", async () => {
 			orbit.options.token,
 			backendOrigin,
 			1000,
-			async (op, payload) =>
-				op === "verify"
-					? {
-							isValid:
-								!!payload &&
-								typeof payload === "object" &&
-								"simulated" in payload,
-						}
-					: {
-							network: "stellar:testnet",
-							transaction: randomUUID(),
-							success: true,
-						},
+			relay,
 			undefined,
 			{ verifyReceipt: () => randomUUID() },
 		),
 	);
 	await once(server, "listening");
+	const specialistLedger = new Ledger(
+		":memory:",
+		{ transaction: 10, daily: 10, providers: ["specialist"], stop: false },
+		`simulated:${orbit.options.token}`,
+	);
+	const specialistServer = listen(
+		specialist(specialistLedger, recipient, orbit.options.token, {
+			relay,
+			verifyReceipt: () => randomUUID(),
+		}),
+	);
+	await once(specialistServer, "listening");
 	try {
 		const origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+		const specialistOrigin = `http://127.0.0.1:${(specialistServer.address() as AddressInfo).port}`;
 		orbit.options.base = origin;
-		orbit.options.specialistUrl = `${origin}/specialist`;
+		orbit.options.specialistUrl = `${specialistOrigin}/specialist`;
 		const job = await orbit.run("review this brief", parse("0.000001"));
 		const lines = job.lines as unknown as {
 			kind: string;
@@ -223,8 +236,10 @@ test("Orbit.run pays a configured external specialist endpoint", async () => {
 			words: 3,
 		});
 	} finally {
+		specialistServer.close();
 		server.close();
 		backend.close();
+		specialistLedger.db.close();
 		orbit.options.ledger.db.close();
 	}
 });
