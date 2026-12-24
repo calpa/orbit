@@ -1,4 +1,4 @@
-# Luxor CI migration source: ".github/workflows/ci.yml"
+# Luxor CI workflow for Orbit
 name: CI
 on: [push, pull_request]
 permissions:

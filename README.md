@@ -91,7 +91,7 @@ services:
 | Service discovery | Inspects a supplied URL only. There is no public registry. |
 | Channel dispute watcher | Runs only inside a live `pnpm orbit serve` process, for the configured channel. There is no hosted or background watcher; buyer reclaim is manual; recovery depends on local cumulative state and RPC history/event retention. |
 | Networks and custody | Testnet only. No Mainnet deployment, production custody model, distributed identity separation, encrypted prompts, service-quality proof or security audit. The upstream one-way channel contract is explicitly unaudited. |
-| Hosted CI | The workflow is committed, but hosted runs documented in [docs/progress.md](docs/progress.md) were blocked by the GitHub account's billing or spending limit before tests started. Hosted CI success is **not verified** from this repository; local `pnpm verify` is the verified path. |
+| CI | Configured for Luxor at `.luxor/workflows/ci.yml` (Node 24 install, typecheck, lint, Vitest, Rust lifecycle). The GitHub Actions workflow was removed; local `pnpm verify` is the verified path. |
 | Historical evidence | Depends on Testnet RPC retention and can be affected by Testnet resets. Old close recovery without a stored confirmed hash also depends on event retention. |
 | Video | A three-minute shot list is in [docs/demo-script.md](docs/demo-script.md); no uploaded demo video URL is recorded in the repository (optional for the hackathon). |
 
@@ -295,7 +295,7 @@ pending reservations and mismatches.
 | `tests/` | 10 Vitest files, 135 tests: ledger/schemas, x402/fee-route/recovery, escrow, stream, close/close-fee/close-RPC, channel-ops/monitor, setup and setup-flow. |
 | `docs/` | [progress.md](docs/progress.md) (build log with transaction hashes), [architecture.md](docs/architecture.md), [decisions/](docs/decisions/) (10 ADRs), [submission.md](docs/submission.md), [submission-plan.md](docs/submission-plan.md), [demo-script.md](docs/demo-script.md), [dev-setup.md](docs/dev-setup.md), [judge-pack/judging-notes.md](docs/judge-pack/judging-notes.md), [evidence/testnet-demo-20261223.cast](docs/evidence/testnet-demo-20261223.cast) with [its record](docs/evidence/testnet-demo-20261223.md), [evidence/testnet-demo.cast](docs/evidence/testnet-demo.cast), [index.html](docs/index.html). |
 | `spike/x402/` | Day-0 x402 v2 payment spike and recorded evidence that informed the design. |
-| Root | `package.json` scripts, `pnpm-workspace.yaml` (workspace + pinned MPP/ws overrides), `pnpm-lock.yaml`, `Cargo.toml`/`Cargo.lock`, `.env.example` (names only), `.github/workflows/ci.yml` (typecheck/lint/test/Rust; hosted runs blocked per build log). |
+| Root | `package.json` scripts, `pnpm-workspace.yaml` (workspace + pinned MPP/ws overrides), `pnpm-lock.yaml`, `Cargo.toml`/`Cargo.lock`, `.env.example` (names only), `.luxor/workflows/ci.yml` (Luxor CI: typecheck/lint/test/Rust). |
 
 ## Judging notes
 
@@ -304,10 +304,10 @@ in [docs/judge-pack/judging-notes.md](docs/judge-pack/judging-notes.md).
 
 | Question (points) | Short answer and where to check |
 |---|---|
-| **Working product (30)** — does it build, run and do what the README says? | `pnpm demo` is the keyless simulated baseline; `pnpm setup:testnet` + `pnpm demo:testnet` runs the live guided path; `pnpm verify` runs TypeScript, Biome, 135 Vitest tests, the locked Rust lifecycle test and independently checks 87 recorded Testnet transactions with 79 of 79 transfers matched. Hashes and timings are in [docs/progress.md](docs/progress.md) and expected transfers in [scripts/transfers.ts](scripts/transfers.ts). Limits: scripted service output, hosted CI blocked, Testnet only. |
+| **Working product (30)** — does it build, run and do what the README says? | `pnpm demo` is the keyless simulated baseline; `pnpm setup:testnet` + `pnpm demo:testnet` runs the live guided path; `pnpm verify` runs TypeScript, Biome, 135 Vitest tests, the locked Rust lifecycle test and independently checks 87 recorded Testnet transactions with 79 of 79 transfers matched. Hashes and timings are in [docs/progress.md](docs/progress.md) and expected transfers in [scripts/transfers.ts](scripts/transfers.ts). Limits: scripted service output, Testnet only. |
 | **Innovation (25)** — new for Stellar or a real twist? | One budgeted procurement loop composes three Stellar payment patterns: x402 v2 exact payments with a sponsored route and one buyer-paid fee retry from the same signature; Soroban escrow with deliver/accept/refund; MPP cumulative per-stream vouchers with one aggregate close and an in-process recipient dispute monitor; plus shared task-level cost attribution and independent reconciliation. See [docs/decisions/001–010](docs/decisions/), `packages/rails/`, `packages/channel/`, `contracts/task-escrow/` and [docs/progress.md](docs/progress.md). Limits: no specialist marketplace or registry, single-operator, no Mainnet. |
 | **Market fit (25)** — who is it for and would they use it? | For TypeScript agent developers/operators who need hard per-task/daily principal caps, paid inference/API access, specialist hiring and auditable receipts. The CLI/SDK (`apps/cli/`, `packages/sdk/`), policy variables (`ORBIT_TX_CAP`, `ORBIT_DAY_CAP`, `ORBIT_STOP`, `ORBIT_PROVIDERS`), budget-aware ledger and `stats`/`channels`/`reconcile`/`settle`/`release` commands are usable today on Testnet; [docs/submission.md](docs/submission.md) states the audience and limits. No hosted control plane, production operations, Mainnet or third-party specialist supply yet. |
-| **Code quality (20)** — would another developer trust and build on it? | Strict TypeScript (`pnpm check`), Biome (`pnpm lint`), 135 Vitest tests in 10 files, locked Rust lifecycle matrix (`cargo test --locked -j1`), frozen pnpm workspace and lockfile, zod schemas, transactional SQLite ledger with migrations and idempotent replay, a read-only independent verifier, 10 ADRs and [docs/architecture.md](docs/architecture.md), plus a committed CI workflow. Limits: hosted CI runs were blocked by account billing/spending limits, no security audit, upstream one-way channel is unaudited, some operation remains manual. |
+| **Code quality (20)** — would another developer trust and build on it? | Strict TypeScript (`pnpm check`), Biome (`pnpm lint`), 135 Vitest tests in 10 files, locked Rust lifecycle matrix (`cargo test --locked -j1`), frozen pnpm workspace and lockfile, zod schemas, transactional SQLite ledger with migrations and idempotent replay, a read-only independent verifier, 10 ADRs and [docs/architecture.md](docs/architecture.md), plus a committed Luxor CI workflow. Limits: no security audit, upstream one-way channel is unaudited, some operation remains manual. |
 
 ## Known limits and next steps
 
@@ -329,11 +329,10 @@ in [docs/judge-pack/judging-notes.md](docs/judge-pack/judging-notes.md).
 - **Testnet only:** no Mainnet keys or deployment; USDC needs trustlines/balances and the guided
   demo currently uses XLM. Historical transactions depend on Testnet RPC retention. Never use real
   or Mainnet keys with this repository.
-- **Hosted CI and submission:** GitHub Actions runs in the build log failed before tests due to the
-  account billing/spending limit; local `pnpm verify` passes. The owner still needs to confirm
-  repository visibility, resolve hosted CI, and optionally publish a demo video (a three-minute shot
-  list is in [docs/demo-script.md](docs/demo-script.md); no video URL is recorded in this
-  repository).
+- **CI and submission:** the repository uses Luxor CI at `.luxor/workflows/ci.yml`; the GitHub Actions
+  workflow was removed. Local `pnpm verify` passes. The owner still needs to optionally publish a
+  demo video (a three-minute shot list is in [docs/demo-script.md](docs/demo-script.md); no video URL
+  is recorded in this repository).
 
 ## License
 

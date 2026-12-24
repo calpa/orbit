@@ -8,4 +8,4 @@ Reconciliation reads the ledger without clearing reservations. Match x402 transf
 
 ## Verification boundary
 
-CI exercises the lockfile, TypeScript, lint, Vitest and the Rust contract without keys. Run the separate network verifier when reviewing evidence because RPC retention and resets can remove old transactions. The first GitHub Actions runs were blocked before runner startup by account billing or spending limits. Recheck hosted execution when the account allows it.
+CI exercises the lockfile, TypeScript, lint, Vitest and the Rust contract without keys. Run the separate network verifier when reviewing evidence because RPC retention and resets can remove old transactions. The first GitHub Actions runs were blocked before runner startup by account billing or spending limits; the GitHub Actions workflow was later removed in favour of Luxor CI at `.luxor/workflows/ci.yml`.
