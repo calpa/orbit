@@ -102,7 +102,7 @@ services:
 | Channel dispute watcher | Runs inside `pnpm orbit serve` and as a standalone `pnpm orbit watch [CHANNEL]` process for one or more channels. No hosted or supervised background watcher; buyer reclaim is manual; recovery depends on local cumulative state and RPC history/event retention. |
 | On-chain policy | The TypeScript ledger enforces transaction/daily caps, providers and emergency stop before reservations. `contracts/spend-policy` is a local Soroban contract with unit tests only; it is not deployed or wired into payments. |
 | Networks and custody | Testnet only. No Mainnet deployment, production custody model, distributed identity separation, encrypted prompts, service-quality proof or security audit. The upstream one-way channel contract is explicitly unaudited. |
-| CI | Configured for Luxor at `.luxor/workflows/ci.yml` (Node 24 install, typecheck, lint, Vitest, Rust lifecycle). The GitHub Actions workflow was removed; local `pnpm verify` is the verified path. |
+| CI | Configured for Luxor at `.luxor/workflows/ci.yml` (Node 24 install, typecheck, lint, Vitest, Rust contract tests). Hosted Luxor CI and GitGuardian passed on PR #1 head `d7e207f` on 2026-12-24; the GitHub Actions workflow was removed, and local `pnpm verify` remains the verified path for main. |
 | Historical evidence | Depends on Testnet RPC retention and can be affected by Testnet resets. Old close recovery without a stored confirmed hash also depends on event retention. |
 | Video | A three-minute shot list is in [docs/demo-script.md](docs/demo-script.md); no uploaded demo video URL is recorded in the repository (optional for the hackathon). |
 
@@ -399,9 +399,10 @@ in [docs/judge-pack/judging-notes.md](docs/judge-pack/judging-notes.md).
   demo currently uses XLM. Historical transactions depend on Testnet RPC retention. Never use real
   or Mainnet keys with this repository.
 - **CI and submission:** the repository uses Luxor CI at `.luxor/workflows/ci.yml`; the GitHub Actions
-  workflow was removed. Local `pnpm verify` passes. The owner still needs to optionally publish a
-  demo video (a three-minute shot list is in [docs/demo-script.md](docs/demo-script.md); no video URL
-  is recorded in this repository).
+  workflow was removed. Hosted Luxor CI and GitGuardian passed on PR #1 head `d7e207f` on 2026-12-24;
+  local `pnpm verify` passes. The owner still needs to merge PR #1, optionally publish a demo video
+  (a three-minute shot list is in [docs/demo-script.md](docs/demo-script.md); no video URL is
+  recorded in this repository) and submit the DoraHacks entry.
 
 ## 📄 License
 
