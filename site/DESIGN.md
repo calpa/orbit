@@ -59,6 +59,23 @@
 - Sections separated by full-width 1px `line` borders and 80–96px vertical padding.
 - Grids collapse to one column on mobile (`sm`/`md`/`lg` breakpoints).
 
+## Motion (GSAP)
+
+GSAP 3 + ScrollTrigger only; no other animation library, no gradients or glow effects.
+
+- **Hero entrance:** eyebrow, `h1`, lede, buttons and stats rise 26px and fade in one timeline
+  (`power3.out`, 0.08 s stagger).
+- **Scroll reveals:** section headings and `.lede` fade up; `.card` and list rows enter in small
+  staggered batches with `ScrollTrigger.batch(..., { once: true })`.
+- **Count-up numbers:** any element with `data-count` (optional `data-count-prefix` /
+  `data-count-suffix`) animates from 0 to target over 1.1 s.
+- **Hero diagram:** `RailsDiagram.vue` loops a brand-blue dot along each of the three rails
+  (x402, MPP, Soroban escrow) to show money moving from the buyer ledger to settlement.
+- **Logo:** the black dot orbits the blue ring continuously (CSS keyframe, 16 s).
+- **Hover:** link and article cards lift 2px with a slightly darker border (CSS transition).
+- **Reduced motion:** with `prefers-reduced-motion: reduce` every animation is skipped (GSAP is not
+  initialised, the logo stops, hover transforms are off) and all content renders statically.
+
 ## Files
 
 - `index.html` — SPA shell (`#app`, asciinema CSS/JS from the pinned CDN bundle).

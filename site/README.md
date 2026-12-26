@@ -40,6 +40,14 @@ npm run deploy  # check && build && cf deploy (needs the Cloudflare CLI logged i
 (`single-page-application` fallback for client routes) and `domains: ["orbit.calpa.me"]`. `workersDev`
 is off: the only public entry is the custom domain.
 
+The Vite config also has a tiny `orbit-route-shells` build plugin: after the client build it copies
+`index.html` into `architecture/`, `run/`, `evidence/` and `progress/` under the assets directory, so
+deep links answer 200 (or a 307 to the trailing-slash directory) for browsers, curl and link
+unfurlers without relying on Worker fallback.
+
+Motion uses GSAP 3 + ScrollTrigger (`src/lib/motion.ts`, `src/components/RailsDiagram.vue`); all of
+it is skipped under `prefers-reduced-motion`. See `DESIGN.md#motion-gsap`.
+
 ## Content rules
 
 Evidence facts on the site (tx hashes, counts, timings) must match `README.md`, `docs/progress.md`

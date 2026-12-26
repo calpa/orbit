@@ -12,7 +12,9 @@ import { VERIFY_RESULT } from "../data/evidence";
     </div>
     <ul class="divide-y divide-line text-[14px]">
       <li class="flex items-center justify-between gap-4 px-5 py-3.5">
-        <span class="text-muted">Types · Biome · {{ VERIFY_RESULT.tests }} tests</span>
+        <span class="text-muted">
+          Types · Biome · <span data-count="145">{{ VERIFY_RESULT.tests }}</span> tests
+        </span>
         <span class="font-medium text-ink tabular-nums">pass</span>
       </li>
       <li class="flex items-center justify-between gap-4 px-5 py-3.5">
@@ -21,7 +23,9 @@ import { VERIFY_RESULT } from "../data/evidence";
       </li>
       <li class="flex items-center justify-between gap-4 px-5 py-3.5">
         <span class="text-muted">Recorded Testnet txs verified</span>
-        <span class="font-medium text-ink tabular-nums">{{ VERIFY_RESULT.verified }}</span>
+        <span class="font-medium text-ink tabular-nums" data-count="32">
+          {{ VERIFY_RESULT.verified }}
+        </span>
       </li>
       <li class="flex items-center justify-between gap-4 px-5 py-3.5">
         <span class="text-muted">Expected transfers in window</span>

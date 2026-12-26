@@ -1,4 +1,8 @@
 <script setup lang="ts">
+import { usePageMotion } from "../lib/motion";
+
+usePageMotion();
+
 const timeline = [
   {
     date: "2026-12-19",
