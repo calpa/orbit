@@ -19,7 +19,9 @@ const links = [
       >
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
           <circle cx="11.5" cy="12.5" r="7.5" stroke="#0075DE" stroke-width="2" />
-          <circle cx="19" cy="6.5" r="2.4" fill="#0a0a0a" />
+          <g class="logo-orbit">
+            <circle cx="19" cy="6.5" r="2.4" fill="#0a0a0a" />
+          </g>
         </svg>
         Orbit
       </RouterLink>

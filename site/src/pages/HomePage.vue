@@ -1,7 +1,11 @@
 <script setup lang="ts">
 import { RouterLink } from "vue-router";
+import RailsDiagram from "../components/RailsDiagram.vue";
 import StatusCard from "../components/StatusCard.vue";
 import { VERIFY_RESULT } from "../data/evidence";
+import { usePageMotion } from "../lib/motion";
+
+usePageMotion();
 
 const steps = [
   {
@@ -88,17 +92,22 @@ const limited = [
           <div>
             <dt class="label">Test suite</dt>
             <dd class="mt-1 text-[15px] font-semibold tabular-nums">
-              {{ VERIFY_RESULT.tests }} Vitest tests
+              <span data-count="145">{{ VERIFY_RESULT.tests }}</span> Vitest tests
             </dd>
           </div>
           <div>
             <dt class="label">Latest guided run</dt>
-            <dd class="mt-1 text-[15px] font-semibold tabular-nums">7 transactions</dd>
+            <dd class="mt-1 text-[15px] font-semibold tabular-nums">
+              <span data-count="7">7</span> transactions
+            </dd>
           </div>
           <div>
             <dt class="label">Transfer match</dt>
             <dd class="mt-1 text-[15px] font-semibold tabular-nums">
-              {{ VERIFY_RESULT.totalTransfers }} / {{ VERIFY_RESULT.totalTransfers }}
+              <span
+                data-count="79"
+                :data-count-suffix="` / ${VERIFY_RESULT.totalTransfers}`"
+              >{{ VERIFY_RESULT.totalTransfers }} / {{ VERIFY_RESULT.totalTransfers }}</span>
             </dd>
           </div>
         </dl>
@@ -114,7 +123,10 @@ const limited = [
         One budgeted procurement loop across three Stellar payment patterns, with a single receipt
         model. Operators keep the caps; the agent never holds the keys to the budget.
       </p>
-      <div class="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div class="mt-10">
+        <RailsDiagram />
+      </div>
+      <div class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <article v-for="step in steps" :key="step.n" class="card p-5">
           <span class="font-mono text-[12px] text-dim">{{ step.n }}</span>
           <h3 class="mt-3 text-[16px] font-semibold">{{ step.title }}</h3>

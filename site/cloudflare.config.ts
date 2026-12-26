@@ -1,7 +1,9 @@
 import { defineConfig } from "cf/config";
 import * as entrypoint from "./worker/index.ts" with { type: "cf-worker" };
 
-// Orbit 網站：orbit.calpa.me。靜態頁面由平台直接回，只有找不到資產的請求進 Worker。
+// Orbit 網站：orbit.calpa.me。靜態資產由平台直接回；build 會把 SPA 殼複製到
+// architecture/、run/、evidence/、progress/，所以深層連結對瀏覽器、curl 與
+// 連結預覽都是真的 200 HTML，不需要 Worker 做 fallback。
 export default defineConfig({
   accountId: "75c5e8e4977bce38b2f03154210bd1aa",
   worker: {

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { usePageMotion } from "../lib/motion";
 import {
   CONTRACT_DEPLOY_TX,
   CONTRACT_ID,
@@ -9,6 +10,8 @@ import {
   explorerTx,
   short,
 } from "../data/evidence";
+
+usePageMotion();
 </script>
 
 <template>
@@ -26,7 +29,8 @@ import {
       <div class="card p-5">
         <p class="label">Verified on {{ VERIFY_RESULT.date }}</p>
         <p class="mt-2 text-[28px] font-bold tabular-nums">
-          {{ VERIFY_RESULT.verified }} / {{ VERIFY_RESULT.totalRecorded }}
+          <span data-count="32">{{ VERIFY_RESULT.verified }}</span> /
+          {{ VERIFY_RESULT.totalRecorded }}
         </p>
         <p class="mt-1 text-[13px] leading-[1.5] text-muted">
           recorded transactions inside the public Soroban RPC retention window
@@ -34,14 +38,18 @@ import {
       </div>
       <div class="card p-5">
         <p class="label">Transfers matched in window</p>
-        <p class="mt-2 text-[28px] font-bold tabular-nums">{{ VERIFY_RESULT.transfersInWindow }}</p>
+        <p class="mt-2 text-[28px] font-bold tabular-nums">
+          <span data-count="30" data-count-suffix=" / 30">{{ VERIFY_RESULT.transfersInWindow }}</span>
+        </p>
         <p class="mt-1 text-[13px] leading-[1.5] text-muted">
           exact transfer events checked ({{ VERIFY_RESULT.totalTransfers }} expected in total)
         </p>
       </div>
       <div class="card p-5">
         <p class="label">Automated tests</p>
-        <p class="mt-2 text-[28px] font-bold tabular-nums">{{ VERIFY_RESULT.tests }}</p>
+        <p class="mt-2 text-[28px] font-bold tabular-nums">
+          <span data-count="145">{{ VERIFY_RESULT.tests }}</span>
+        </p>
         <p class="mt-1 text-[13px] leading-[1.5] text-muted">
           Vitest tests in 13 files, plus locked Rust contract tests
         </p>
