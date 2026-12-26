@@ -12,5 +12,5 @@
     "types": ["vite/client", "@cloudflare/workers-types"],
     "allowImportingTsExtensions": true
   },
-  "include": ["src/**/*.ts", "worker/**/*.ts", "vite.config.ts", "cloudflare.config.ts"]
+  "include": ["src/**/*.ts", "src/**/*.vue", "worker/**/*.ts", "vite.config.ts", "cloudflare.config.ts"]
 }
