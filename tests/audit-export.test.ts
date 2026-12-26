@@ -148,7 +148,8 @@ test("repeated snapshots have a deterministic head and one-based, ordered entrie
 
 test("optional policy checks use every column in line order, independently of column order", () => {
 	const db = ledger();
-	db.db.exec(`CREATE TABLE policy_checks(line TEXT PRIMARY KEY, day INTEGER NOT NULL,
+	db.db.exec(`DROP TABLE IF EXISTS policy_checks;
+			CREATE TABLE policy_checks(line TEXT PRIMARY KEY, day INTEGER NOT NULL,
 		provider TEXT NOT NULL, amount INTEGER NOT NULL, ref TEXT NOT NULL, spent INTEGER);
 		INSERT INTO policy_checks VALUES ('b',2,'p',4,'second',4), ('a',1,'p',3,'first',NULL)`);
 	const bundle = exportAudit(db);
