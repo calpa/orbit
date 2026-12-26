@@ -13,7 +13,7 @@ import { VERIFY_RESULT } from "../data/evidence";
     <ul class="divide-y divide-line text-[14px]">
       <li class="flex items-center justify-between gap-4 px-5 py-3.5">
         <span class="text-muted">
-          Types · Biome · <span data-count="145">{{ VERIFY_RESULT.tests }}</span> tests
+          Types · Biome · <span data-count="160">{{ VERIFY_RESULT.tests }}</span> tests
         </span>
         <span class="font-medium text-ink tabular-nums">pass</span>
       </li>

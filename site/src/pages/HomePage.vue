@@ -45,11 +45,11 @@ const ways = [
   },
   {
     title: "3. Independent verification",
-    body: "Runs typecheck, Biome, 145 Vitest tests and the Rust contract tests, then compares every reachable recorded hash with exact Testnet transfer events.",
+    body: "Runs typecheck, Biome, 160 Vitest tests and the Rust contract tests, then compares every recorded Testnet transaction with its evidence, on the RPC inside its retention window and on Horizon outside it.",
     cmd: "pnpm verify",
     bullets: [
       "no signing keys required",
-      `${VERIFY_RESULT.verified} verified · ${VERIFY_RESULT.outside} outside retention`,
+      `${VERIFY_RESULT.verified} verified in full · ${VERIFY_RESULT.transfersMatchedOnHorizon + VERIFY_RESULT.tiedToOrbit + VERIFY_RESULT.notTied} confirmed on Horizon outside the window`,
     ],
   },
 ];
@@ -67,7 +67,7 @@ const limited = [
   "The specialist is not an independent marketplace participant yet",
   "Service discovery inspects a supplied URL; there is no registry",
   "No Mainnet, hosted watcher, production custody or security audit",
-  "History depends on Testnet RPC retention; aged-out hashes stay on stellar.expert",
+  "Transfers of hashes older than the RPC retention window are not re-checked; those hashes are confirmed on Horizon and stay on stellar.expert",
 ];
 </script>
 
@@ -92,7 +92,7 @@ const limited = [
           <div>
             <dt class="label">Test suite</dt>
             <dd class="mt-1 text-[15px] font-semibold tabular-nums">
-              <span data-count="145">{{ VERIFY_RESULT.tests }}</span> Vitest tests
+              <span data-count="160">{{ VERIFY_RESULT.tests }}</span> Vitest tests
             </dd>
           </div>
           <div>
@@ -201,7 +201,7 @@ const limited = [
         <p class="label">Evidence</p>
         <h3 class="mt-2 text-[18px] font-semibold">The seven transactions and the contract</h3>
         <p class="mt-2 text-[14px] leading-[1.6] text-muted">
-          Open any row on stellar.expert, see the retention-aware verifier result, and check the
+          Open any row on stellar.expert, see what the verifier checked and what it could not, and check the
           extra verified paths.
         </p>
         <p class="mt-4 text-[14px] font-medium text-brand">Open evidence →</p>

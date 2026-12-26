@@ -80,14 +80,21 @@ export const EXTRA_PATHS: { label: string; hash: string }[] = [
   },
 ];
 
+// What `pnpm verify` reported from a clean checkout on Testnet. The public
+// Soroban RPC keeps about seven days: inside it the transfers are rebuilt and
+// compared one by one, outside it Horizon must confirm each hash exists and
+// succeeded, and the envelope says whether it ties back to Orbit.
 export const VERIFY_RESULT = {
-  date: "2026-12-26",
+  date: "2026-12-27",
   verified: 32,
-  outside: 55,
   transfersInWindow: "30 / 30",
   totalRecorded: 87,
   totalTransfers: 79,
-  tests: 145,
+  transfersMatchedOnHorizon: 13,
+  tiedToOrbit: 40,
+  notTied: 2,
+  tests: 160,
+  testFiles: 14,
 };
 
 export const explorerTx = (hash: string): string =>

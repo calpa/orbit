@@ -48,18 +48,23 @@ usePageMotion();
       <div class="card p-5">
         <p class="label">Automated tests</p>
         <p class="mt-2 text-[28px] font-bold tabular-nums">
-          <span data-count="145">{{ VERIFY_RESULT.tests }}</span>
+          <span data-count="160">{{ VERIFY_RESULT.tests }}</span>
         </p>
         <p class="mt-1 text-[13px] leading-[1.5] text-muted">
-          Vitest tests in 13 files, plus locked Rust contract tests
+          Vitest tests in {{ VERIFY_RESULT.testFiles }} files, plus locked Rust contract tests
         </p>
       </div>
     </div>
     <p class="mt-4 max-w-[84ch] text-[13px] leading-relaxed text-dim">
-      The remaining {{ VERIFY_RESULT.outside }} recorded transactions are older than the Soroban RPC's
-      ~7-day retention window (120,960 ledgers); on 2026-12-24 all {{ VERIFY_RESULT.totalRecorded }}
-      transactions and {{ VERIFY_RESULT.totalTransfers }} of {{ VERIFY_RESULT.totalTransfers }}
-      transfers were still inside it. Aged-out hashes remain visible on Horizon and stellar.expert.
+      The remaining {{ VERIFY_RESULT.transfersMatchedOnHorizon + VERIFY_RESULT.tiedToOrbit + VERIFY_RESULT.notTied }}
+      recorded transactions are older than the Soroban RPC's ~7-day retention window (120,960 ledgers).
+      Horizon confirms each one exists and succeeded: {{ VERIFY_RESULT.transfersMatchedOnHorizon }} are plain
+      transfers whose sender, recipient and amount also match the record, {{ VERIFY_RESULT.tiedToOrbit }} are calls
+      to Orbit contracts or recorded WASM uploads and deployments, and {{ VERIFY_RESULT.notTied }} could not be tied
+      back. Transfers caused inside a contract call are not re-checked outside the window. A hash that was never on
+      chain fails <code class="font-mono text-[13px]">pnpm verify</code>. On 2026-12-24 all
+      {{ VERIFY_RESULT.totalRecorded }} transactions and
+      {{ VERIFY_RESULT.totalTransfers }} of {{ VERIFY_RESULT.totalTransfers }} transfers were still inside the window.
     </p>
   </section>
 
@@ -150,9 +155,9 @@ usePageMotion();
           <span class="font-mono text-[12px] text-dim">02</span>
           <h3 class="mt-2 text-[16px] font-semibold">Re-run the verifier</h3>
           <p class="mt-2 text-[15px] leading-[1.6] text-muted">
-            From a clean clone, <code class="font-mono text-[13px]">pnpm verify</code> checks every
-            hash still inside the RPC retention window and reports aged-out ones as
-            <code class="font-mono text-[13px]">OUTSIDE_RETENTION</code>.
+            From a clean clone, <code class="font-mono text-[13px]">pnpm verify</code> compares every
+            hash inside the RPC retention window with its recorded transfers. Outside it, Horizon must
+            confirm each hash exists and succeeded; one that was never on chain fails the run.
           </p>
         </article>
         <article class="card p-6">

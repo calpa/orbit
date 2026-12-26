@@ -61,7 +61,7 @@ const steps = [
   {
     n: "03",
     title: "Independently verify",
-    body: "Typecheck, Biome, 145 Vitest tests in 13 files, the locked Rust contract tests and the local secret audit, then the independent read-only Testnet verifier compares recorded hashes with exact transfer events. No signing keys needed.",
+    body: "Typecheck, Biome, 160 Vitest tests in 14 files, the locked Rust contract tests and the local secret audit, then the independent read-only Testnet verifier compares each recorded transaction with its evidence: transfers in full inside the RPC retention window, existence and success on Horizon outside it. No signing keys needed.",
     cmd: "pnpm verify",
   },
   {

@@ -30,9 +30,9 @@ const timeline = [
     body: "Operations diagnostics and a standalone channel watcher (PR #1), docs follow-ups, the judge-facing README swap, and Luxor CI on the pull request.",
   },
   {
-    date: "2026-12-26",
-    title: "Retention-aware verifier, fresh Testnet run, rebuilt site",
-    body: "The public Soroban RPC keeps ~7 days of history, so pnpm verify now counts aged-out hashes as OUTSIDE_RETENTION instead of failing (32 verified, 55 outside, 30 of 30 in-window transfers). The evidence page moved to orbit.calpa.me, and the guided Testnet path was run again end to end (exit 0).",
+    date: "2026-12-27",
+    title: "Verifier checks Horizon outside the window, fresh Testnet run, rebuilt site",
+    body: "The public Soroban RPC keeps ~7 days of history, so pnpm verify now asks Horizon about every hash it no longer has: one that was never on chain, or a recorded success that failed, fails the run (32 verified in full, 13 transfers matched on Horizon, 40 tied to Orbit, 2 not tied, 30 of 30 in-window transfers). The evidence page moved to orbit.calpa.me, and the guided Testnet path was run again end to end (exit 0).",
   },
 ];
 
@@ -42,7 +42,7 @@ const limits = [
   "No specialist marketplace or registry; the specialist output is scripted. spend-policy is a tested local contract, not deployed or wired into payments.",
   "The channel watcher runs inside orbit serve or as standalone orbit watch; there is no hosted watcher, and buyer reclaim is manual.",
   "No hosted control plane, production custody model, distributed identity separation, encrypted prompts, service-quality proof or security audit. The upstream one-way channel contract is unaudited.",
-  "Historical evidence depends on Testnet RPC retention; aged-out hashes stay visible on Horizon and stellar.expert.",
+  "Transfers of hashes older than about seven days are not re-checked; the hashes themselves are confirmed on Horizon and stay visible on stellar.expert.",
   "CI runs on Luxor (.luxor/workflows/ci.yml); hosted Luxor CI and GitGuardian passed on PR #1 head.",
 ];
 
