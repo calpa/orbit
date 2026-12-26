@@ -35,8 +35,8 @@ contracts is hard-coded to one issuer or one asset.
 | Contract | Status | Controls | Limitations |
 |---|---|---|---|
 | `contracts/task-escrow` | Deployed: `CDJXXCUOSKDMA24B6BWH67GOOALQOGJ3NEMR3XI3MX6ZYLXKQ7H6EWBF` (deploy tx `9161dfead4ce0ae0f3067a4946e2bfcbb3300853aa7e16df921cb63961988777`) | Buyer and provider must differ; positive amount; `due < review`; single-use task id; buyer auth on fund/accept/refund; provider auth on deliver; state machine `Funded -> Delivered -> Released / Refunded`; SEP-41 transfers into and out of the contract; a failed token transfer rolls back state and event; `Transition` event on every state change | Payment requires buyer `accept`; after delivery, if the buyer never accepts, only the buyer can `refund` after the review window — a provider has no unilateral claim (use `policy-vault` pull payments or off-chain terms for that case). No storage-TTL extension: a task untouched past the entry TTL must be restored before reading. Orbit's own contracts have not been independently audited. |
-| `contracts/spend-policy` | Deployed by `setup:testnet` (contract id recorded in the generated env as `ORBIT_SPEND_POLICY`); [evidence link in progress.md] | Owner-auth policy changes; per-transaction cap; UTC-day cap with rollover; provider allowlist; emergency stop; `authorize(owner, provider, amount, day)` checks every rule, updates the daily bucket and emits `SpendAuthorized`; `policy()` / `daily()` views | Holds no funds: it is a guard record and pre-authorization, not custody. The owner key signs each `authorize`; an agent that holds the owner key can still bypass the guard. Use `policy-vault` when the budget must be enforced against a compromised agent key. Orbit's own contracts have not been independently audited. |
-| `contracts/policy-vault` | New in the enterprise upgrade; deployed on Testnet [contract id in progress.md] | Holds SEP-41 funds (XLM or USDC). Built on **OpenZeppelin Stellar Contracts v0.8.0** (`stellar-access` `Ownable`, `stellar-contract-utils` `Pausable`, pinned `=0.8.0`): `owner()` / `transfer_ownership()` / `pause()` / `unpause()` follow the audited library. The **owner** controls policy, operator rotation, pause and `withdraw`; the **operator** (agent hot key) can only call `pay(provider, amount, day)`, which enforces paused state, positive amount, per-transaction cap, provider allowlist, UTC-day cap with rollover and SEP-41 transfer from the vault. `withdraw` works while paused (emergency escape); `deposit` is always allowed. Events: `Deposit`, `Paid`, `Withdrawn`, `PolicyChanged`, `OperatorChanged` | Not upgradeable. Not independently audited as an application (its OpenZeppelin building blocks are). A token with transfer fees or rebasing semantics is not supported; the SEP-41 asset must transfer the exact amount. |
+| `contracts/spend-policy` | Deployed on Testnet: `CAVRDZJTQAUX3QYKPLQG44XUSRIC4TGKFBDCFC5NRG4W75FNA2SU2KB7` (upload `f140b20a72df7068e10240449f8df82e15a4d8a169e14a69e9eb65d71d7da0ed`, deploy `f58d97ee64af89bedb2327aca0c18b212ee0d7cfed8eae4808e36d6ab201b4e4`, initialize `180b38e85d67fc00eaf758ab155c5bc438071b984fc5e326ce1e75c287e08540`; evidence in `docs/progress.md`) | Owner-auth policy changes; per-transaction cap; UTC-day cap with rollover; provider allowlist; emergency stop; `authorize(owner, provider, amount, day)` checks every rule, updates the daily bucket and emits `SpendAuthorized`; `policy()` / `daily()` views | Holds no funds: it is a guard record and pre-authorization, not custody. The owner key signs each `authorize`; an agent that holds the owner key can still bypass the guard. Use `policy-vault` when the budget must be enforced against a compromised agent key. Orbit's own contracts have not been independently audited. |
+| `contracts/policy-vault` | Deployed on Testnet: `CDBKZJFTFIMGPT7QHKFV672ZLCV3DYQXOM3ITTIZMR3I2XYHAJ2UXICV` (upload `7ac812948f0bf7613002ba45bd143d32b6d49cdf18ed74aad1afec5d2d68bf37`, deploy `7746a950e39df73bbefcddcf3e4089315ff2e10376e8f99f86252161d6e23833`, deposit / set_policy / pay / withdraw evidence in `docs/progress.md`) | Holds SEP-41 funds (XLM or USDC). Built on **OpenZeppelin Stellar Contracts v0.8.0** (`stellar-access` `Ownable`, `stellar-contract-utils` `Pausable`, pinned `=0.8.0`): `owner()` / `transfer_ownership()` / `pause()` / `unpause()` follow the audited library. The **owner** controls policy, operator rotation, pause and `withdraw`; the **operator** (agent hot key) can only call `pay(provider, amount, day)`, which enforces paused state, positive amount, per-transaction cap, provider allowlist, UTC-day cap with rollover and SEP-41 transfer from the vault. `withdraw` works while paused (emergency escape); `deposit` is always allowed. Events: `Deposit`, `Paid`, `Withdrawn`, `PolicyChanged`, `OperatorChanged` | Not upgradeable. Not independently audited as an application (its OpenZeppelin building blocks are). A token with transfer fees or rebasing semantics is not supported; the SEP-41 asset must transfer the exact amount. |
 | One-way MPP channel (upstream `stellar-experimental/one-way-channel`) | Deployed by `setup:testnet` from pinned commit `25dea1b303495a7a4184af7605bbb7671ff08da6` | Cumulative vouchers; close and refund windows; buyer reclaim after deadline; provider close-start | **Unaudited upstream code.** Orbit does not modify it. |
 
 OpenZeppelin Stellar Contracts v0.8.0 is published as separate crates (`stellar-access`,
@@ -45,7 +45,9 @@ OpenZeppelin Stellar Contracts v0.8.0 is published as separate crates (`stellar-
 `Pausable` and `stellar-macros` were covered by the v0.7.0 release audit (April 2026), `Ownable` and
 access control by the v0.6.0 audit (January 2026) plus a Certora formal-verification assessment of
 `packages/access/src/ownable`, and the v0.8.0 release audit (October 20, 2026; Stellar Security Portal
-report 90) covers the current release. Orbit pins the exact crate versions (`=0.8.0`) in `Cargo.toml`.
+report 90) covers the current release. Orbit pins the exact crate versions (`=0.8.0`) in `Cargo.toml`. The vendored crates under
+`vendor/openzeppelin/` are upstream v0.8.0 source with only `Cargo.toml` updated to Soroban SDK
+30.1.0; Orbit has not independently audited that compatibility build.
 
 ## Independent authorities and ecosystem tooling
 
@@ -63,8 +65,10 @@ report 90) covers the current release. Orbit pins the exact crate versions (`=0.
   a public source archive pinned by SHA-256 plus build arguments, rebuilds the contract in an isolated
   sandbox using a build environment derived from the deployed Wasm metadata, and publishes a
   byte-for-byte comparison attributed to that verifier. No account or API key is needed. Reports are
-  written to Arweave/Irys and cannot be withdrawn. [fill after submission: archive URL, sha256,
-  verification record id, recipe source and image trust level, result].
+  written to Arweave/Irys and cannot be withdrawn. No SEP-58 metadata archive or production Soroban
+  Verifier submission was published for the enterprise contracts, so no verified record exists. Two
+  staging submissions of the older task-escrow archive mismatched the deployed hash (local rebuild
+  matches), as documented in `docs/verification.md`.
 - **SEP-55 artifact attestation (GitHub)** — not claimed: there is no GitHub Actions release workflow
   in this repository (CI runs on Luxor), so no `actions/attest-build-provenance` attestation exists.
 - **CoinFabrik Scout static analysis** — not run: both `cargo-scout-audit` 0.3.19 and 0.3.17 failed to
@@ -72,12 +76,19 @@ report 90) covers the current release. Orbit pins the exact crate versions (`=0.
   `cargo-platform 0.3.5` requires Rust 1.97. This is recorded as not run, not as a clean result.
 - **Stellar Security Portal** — public index of Soroban audit reports (used to look up OpenZeppelin's
   audit); Orbit itself has no audit listed.
-- **NethermindEth/rs-soroban-ultrahonk (Noir UltraHonk on Soroban)** — [fill: verifier contract id,
-  proof tx, flavour, privacy caveat].
+- **NethermindEth/rs-soroban-ultrahonk (Noir UltraHonk on Soroban)** — deployed on Testnet in
+  `5a88bed4c75f0f58622d14493babe79833d34b89d29fbf1e8190e29f066aa81f` at verifier contract
+  `CDR6N6E5A4TBQXTF6IQX3TLC3Q77Z2LAZ2OQG62YZCBU5AAEVQHCHHIC`; a proof verified in
+  `0d595a231fa0a15e54e77f966891b3ec119814537b92aaf6c4d98ba72d0d240d`. The verifier uses
+  **UltraKeccakZKFlavor (flavour 1, bb target `evm`)** with Nargo 1.0.0, bb 6.1.0 and Soroban SDK
+  30.0.0, so the witness is hidden. The published sample proves four synthetic receipts only and does
+  not authenticate settlement or daily completeness; see `docs/zk.md`.
 - **Horizon and the Soroban RPC** — the public Soroban RPC keeps a rolling retention window
-  (about seven days in December 2026). `scripts/verify.ts` treats `NOT_FOUND` as
-  `OUTSIDE_RETENTION` instead of failing and still asserts every transfer for transactions inside the
-  window. Horizon and stellar.expert keep full history.
+  (about seven days in December 2026). Inside the window `scripts/verify.ts` asserts exact transfer
+  events. Outside it, `scripts/verify-window.ts` asks Horizon: a hash that was never on chain (404)
+  or failed fails the script, and the envelope is reported per hash as a matched transfer, a call to
+  an Orbit contract, a recorded WASM upload/deployment, or unmatched. Horizon and stellar.expert
+  keep full history.
 
 ## Client and ledger controls
 
@@ -104,7 +115,10 @@ report 90) covers the current release. Orbit pins the exact crate versions (`=0.
   lines, proof events, income, policy checks) with a SHA-256 hash chain and a `head`; `verifyAudit`
   recomputes the chain and rejects edits, deletions, reordering, and head changes. Bearer authorization
   drafts (`submissions`) are deliberately excluded. `anchorAudit` records the head prefix in a Stellar
-  transaction memo so the chain can be anchored independently.
+  transaction memo and writes the full head to the source account's `orbit.audit` data entry so the
+  chain can be anchored independently. Live anchor for the 2026-12-27 enterprise run: tx
+  `97ff2e350b8b29e110a1eba3a8f6dc786d4ce64b336d0ee78c74d2844fde68ea` (28 entries;
+  `--verify --anchor` returned `ok: true`).
 - **MCP server.** `packages/mcp` exposes typed tools over stdio (stats, policy, pay, infer, run,
   receipt, audit export/verify). Tools go through the same SDK and ledger policy enforcement, return
   JSON text content, catch errors, never print environment secrets, and expose no arbitrary shell.
@@ -132,14 +146,17 @@ report 90) covers the current release. Orbit pins the exact crate versions (`=0.
   `pnpm demo` is fully simulated.
 - **Only historical real-model run**: local MLX `Qwen/Qwen3-0.6B` on one earlier date; no model quality
   claim.
-- **No zero-knowledge privacy claim unless explicitly marked.** The default UltraHonk flavour
-  (`UltraKeccakFlavor`) certifies a public statement and does **not** hide the witness.
+- **Zero-knowledge scope.** The deployed rs-soroban-ultrahonk verifier uses UltraKeccakZKFlavor
+  (flavour 1), which hides the witness for that proof system. The published sample proves four
+  synthetic receipts; it does not prove settlement, ledger completeness or the deployed SpendPolicy
+  state, and no broader privacy claim is made.
 - **Source verification limitations.** The original `task-escrow` deployment predates SEP-58 metadata
   (`cli-legacy`); a staging rebuild produced a different byte count, so no source-verification record
   exists for that Wasm. A `verified` result would mean "this source, built this way, yields these
   bytes", not a security audit or endorsement.
 - **Scout static analysis** was attempted and could not be installed on this machine (upstream
   rustc pin mismatch); no clean static-analysis result is claimed.
-- **Storage-TTL caveat.** Neither `task-escrow` nor `spend-policy` extends entry TTL; untouched entries
-  can require restoration after the Testnet TTL window. `policy-vault` [fill: TTL handling decision].
+- **Storage-TTL caveat.** None of `task-escrow`, `spend-policy` or `policy-vault` extends entry TTL;
+  untouched entries can require restoration after the Testnet TTL window. This is accepted as a
+  Testnet-only limitation, not solved in the contracts.
 - **No legal/compliance opinion**, no issuer relationship with Circle, and no production SLOs.

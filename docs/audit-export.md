@@ -74,10 +74,13 @@ A later export can reorder entries as jobs are added or reservations settle.
 
 ## Optional Stellar Testnet anchor
 
-**Live anchoring has only been tested with a fake RPC client.** The first
-command below signs and broadcasts a Testnet transaction. It requires
-`ORBIT_SECRET_KEY`, refuses simulation and can incur a network fee and an
-account reserve for a new data entry. The second command only reads RPC data.
+**Live anchoring was exercised on Stellar Testnet on 2026-12-27** for the
+28-entry enterprise ledger: anchor tx
+`97ff2e350b8b29e110a1eba3a8f6dc786d4ce64b336d0ee78c74d2844fde68ea`, and
+`--verify --anchor` returned `ok: true`. The first command below signs and
+broadcasts a Testnet transaction. It requires `ORBIT_SECRET_KEY`, refuses
+simulation and can incur a network fee and an account reserve for a new data
+entry. The second command only reads RPC data.
 
 ```sh
 pnpm -s audit:export --anchor --out anchored.json
