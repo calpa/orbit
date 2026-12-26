@@ -105,7 +105,7 @@ impl Escrow {
         save(&env, &id, &task);
         token::Client::new(&env, &task.asset).transfer(
             &task.buyer,
-            &env.current_contract_address(),
+            env.current_contract_address(),
             &amount,
         );
         Ok(())
