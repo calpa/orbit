@@ -18,6 +18,8 @@ Mac with 16 GB of RAM.
 
 The CLI (30.1.0), the SDK (30.x) and protocol 30 line up. The x402 packages
 implement version 2 of the x402 specification and need Node 22.23.4 or newer.
+The repository itself targets Node 24.x (tested 24.24.0) and pnpm 12.29.0 via Corepack; see the
+README prerequisites.
 
 ## Install
 

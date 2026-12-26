@@ -1,5 +1,8 @@
 # Architecture: where the escrow contract sits in x402
 
+> **Day-0 historical note (2026-12-19).** Superseded by [architecture.md](architecture.md) as the
+> system description; kept for the decision trail behind the escrow choice.
+
 Day-0 note, 2026-12-19. It decides where a Soroban contract sits in an x402 v2
 payment on Stellar: the task escrow chosen for OrbitGuard, and, as a side case, an
 agent policy vault. Nothing is integrated yet. The decision rests on the recorded

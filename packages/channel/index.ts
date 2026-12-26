@@ -20,7 +20,7 @@ import type { Store } from "mppx";
 import { Mppx as Client } from "mppx/client";
 import { Mppx as Server } from "mppx/server";
 import type { Ledger } from "../core/index.ts";
-import { decimal, XLM } from "../schemas/index.ts";
+import { asset, decimal } from "../schemas/index.ts";
 
 function store(ledger: Ledger): Store.AtomicStore {
 	const db = ledger.db;
@@ -130,7 +130,7 @@ export function channelServer(
 				channel,
 				commitmentKey,
 				recipient,
-				currency: XLM,
+				currency: asset.parse(ledger.asset.split(":").at(-1)),
 				network: "stellar:testnet",
 				store: store(ledger),
 			}),

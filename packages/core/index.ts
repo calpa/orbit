@@ -38,6 +38,15 @@ type LineRow = {
 	fee_payer?: string | null;
 	fee?: number | null;
 };
+export const LEDGER_VERSION = 5;
+type PolicyCheck = {
+	line: string;
+	day: number;
+	provider: string;
+	amount: number;
+	ref: string;
+	spent: number | null;
+};
 export type Policy = {
 	transaction: number;
 	daily: number;
@@ -69,8 +78,8 @@ export class Ledger {
 		const version = Number(
 			this.db.prepare("PRAGMA user_version").get()?.user_version,
 		);
-		if (version === 4) return;
-		if (![0, 1, 2, 3].includes(version))
+		if (version === LEDGER_VERSION) return;
+		if (version < 0 || version > LEDGER_VERSION)
 			throw Error(`Unsupported ledger schema version ${version}`);
 		if (version === 0) {
 			this.db.exec(`
@@ -89,11 +98,15 @@ ALTER TABLE lines ADD COLUMN payer TEXT;
 		if (version < 3) this.db.exec(`ALTER TABLE lines ADD COLUMN reason TEXT;`);
 		// Version 4 records which route paid each x402 fee. Earlier lines could
 		// only settle through the facilitator.
-		this.db.exec(`
+		if (version < 4)
+			this.db.exec(`
  ALTER TABLE lines ADD COLUMN fee_payer TEXT;
  ALTER TABLE lines ADD COLUMN fee INTEGER;
  UPDATE lines SET fee_payer='facilitator' WHERE kind IN ('api','inference');
- PRAGMA user_version=4;
+`);
+		this.db.exec(`
+ CREATE TABLE IF NOT EXISTS policy_checks(line TEXT PRIMARY KEY, day INTEGER NOT NULL, provider TEXT NOT NULL, amount INTEGER NOT NULL, ref TEXT NOT NULL, spent INTEGER);
+ PRAGMA user_version=${LEDGER_VERSION};
 `);
 	}
 	atomic<T>(fn: () => T) {
@@ -161,6 +174,36 @@ ALTER TABLE lines ADD COLUMN payer TEXT;
 			id
 		)
 			throw Error("Duplicate proof");
+	}
+	// An authorization consumes policy headroom but is never a transfer proof.
+	recordPolicyCheck(
+		line: string,
+		check: Omit<PolicyCheck, "line" | "spent"> & { spent?: number | bigint },
+	) {
+		const { day, provider, amount, ref, spent } = check;
+		// A contract's i128 total can exceed the safe integer range for receipts.
+		const total = Number(spent);
+		this.db
+			.prepare(
+				"INSERT INTO policy_checks VALUES(?,?,?,?,?,?) ON CONFLICT(line) DO NOTHING",
+			)
+			.run(
+				line,
+				day,
+				provider,
+				units.parse(amount),
+				ref,
+				Number.isSafeInteger(total) ? total : null,
+			);
+		if (this.policyCheck(line)?.ref !== ref)
+			throw Error("Policy check conflict");
+	}
+	policyCheck(line: string): PolicyCheck | null {
+		return (
+			(this.db.prepare("SELECT * FROM policy_checks WHERE line=?").get(line) as
+				| PolicyCheck
+				| undefined) ?? null
+		);
 	}
 	assertNoPendingDraft(job: string) {
 		const pending = this.db
@@ -348,9 +391,10 @@ ALTER TABLE lines ADD COLUMN payer TEXT;
 			.map((r) => String(r.ref));
 	}
 	stats(): LedgerStats {
+		// A refunded hire has proofs even at zero cost. An abandoned line has none.
 		const row = this.db
 			.prepare(
-				"SELECT coalesce(sum(actual),0) spend,coalesce(sum(tokens),0) tokens,count(actual) FILTER(WHERE actual>0 OR kind NOT IN ('api','inference')) transactions,coalesce(sum(reserved) FILTER(WHERE actual IS NULL),0) pending,coalesce(sum(fee) FILTER(WHERE fee_payer='buyer'),0) fees,(SELECT coalesce(sum(amount),0) FROM income) income FROM lines",
+				"SELECT coalesce(sum(actual),0) spend,coalesce(sum(tokens),0) tokens,count(actual) FILTER(WHERE actual>0 OR (kind NOT IN ('api','inference','specialist') AND proof<>'[]')) transactions,coalesce(sum(reserved) FILTER(WHERE actual IS NULL),0) pending,coalesce(sum(fee) FILTER(WHERE fee_payer='buyer'),0) fees,(SELECT coalesce(sum(amount),0) FROM income) income FROM lines",
 			)
 			.get() as Record<string, number> | undefined;
 		return {

@@ -27,8 +27,9 @@ import {
 	type Quote,
 	sign,
 } from "../rails/index.ts";
+import { authorizePayment, policyDay } from "../rails/policy.ts";
 import { draft, type FeeRoute, locate } from "../rails/recovery.ts";
-import { asset, hash, parse, USDC, units, XLM } from "../schemas/index.ts";
+import { asset, hash, parse, USDC, units } from "../schemas/index.ts";
 
 // A paid fetch must outlast the provider: twice the budget the quote declares
 // plus the facilitator and backend deadlines, with headroom for the transport.
@@ -51,6 +52,7 @@ export type OrbitOptions = {
 	hirePrice: string;
 	payee?: string;
 	escrow?: string;
+	spendPolicy?: string;
 	specialistUrl?: string;
 	buyer: () => string | undefined;
 	base: string;
@@ -99,6 +101,7 @@ export function config(source: NodeJS.ProcessEnv = process.env): OrbitOptions {
 		hirePrice: environment.ORBIT_HIRE_PRICE ?? "0.0000001",
 		payee: environment.ORBIT_PAY_TO,
 		escrow: environment.ORBIT_ESCROW,
+		spendPolicy: environment.ORBIT_SPEND_POLICY || undefined,
 		specialistUrl: environment.ORBIT_SPECIALIST_URL,
 		buyer: () =>
 			environment.ORBIT_BUYER ??
@@ -119,6 +122,35 @@ function parseJson(text: string) {
 }
 export class Orbit {
 	constructor(readonly options = config()) {}
+	// Authorize the reservation once, before any payment signature. Retries
+	// replace or resend a draft on the same line without consuming more cap.
+	private async reserve(
+		job: string,
+		kind: string,
+		provider: string,
+		amount: number,
+	) {
+		const { ledger, sim, spendPolicy, required, client } = this.options;
+		const id = ledger.reserve(job, kind, provider, amount);
+		if (sim || !spendPolicy) return id;
+		try {
+			if (ledger.policyCheck(id)) return id;
+			const day = policyDay();
+			const result = await authorizePayment({
+				client,
+				contract: spendPolicy,
+				ownerKey: required("ORBIT_SECRET_KEY"),
+				provider,
+				amount,
+				day,
+			});
+			ledger.recordPolicyCheck(id, { day, provider, amount, ...result });
+			return id;
+		} catch (error) {
+			ledger.abandon(id, undefined);
+			throw error;
+		}
+	}
 	async pay(
 		job: string,
 		url: string,
@@ -133,7 +165,7 @@ export class Orbit {
 		const amount = units.parse(Number(terms.amount));
 		if (amount > remaining) return;
 		// A signature can be redeemed even when the HTTP response is lost.
-		const id = ledger.reserve(job, kind, terms.payTo, amount);
+		const id = await this.reserve(job, kind, terms.payTo, amount);
 		let payload: unknown,
 			// Set while a sponsored draft is out and its fee has not been retried.
 			retry: (() => Promise<void>) | undefined,
@@ -345,7 +377,7 @@ export class Orbit {
 		const { ledger, token, sim, client, buyer } = this.options;
 		const line = ledger.line(id);
 		if (!line) throw Error("Unknown receipt");
-		if (sim || !["api", "inference"].includes(String(line.kind)))
+		if (sim || !["api", "inference", "specialist"].includes(String(line.kind)))
 			throw Error("Requires a Testnet x402 receipt");
 		if (line.actual !== null)
 			return { id, status: line.actual === 0 ? "released" : "settled" };
@@ -446,16 +478,15 @@ export class Orbit {
 		};
 	}
 	async infer(task: string, budget: number, emit: (s: string) => void) {
-		const { ledger, base, sim, token } = this.options,
+		const { ledger, base, sim } = this.options,
 			job = ledger.job(task, budget);
 		if (!sim) {
-			if (token !== XLM) throw Error("Use a dedicated Testnet XLM channel");
 			const price = parse(this.options.required("ORBIT_CHUNK_PRICE"));
 			const limit = Math.min(4096, Math.floor(budget / price));
 			if (!limit) return ledger.show(job);
 			const channel = this.options.required("ORBIT_CHANNEL");
 			const buy = async (path: string, init: RequestInit) => {
-				const id = ledger.reserve(job, "voucher", channel, price);
+				const id = await this.reserve(job, "voucher", channel, price);
 				const paid = await voucher(
 					ledger,
 					channel,
@@ -560,7 +591,7 @@ export class Orbit {
 		const provider = sim
 			? null
 			: Keypair.fromSecret(this.options.required("ORBIT_PROVIDER_SECRET"));
-		const id = ledger.reserve(
+		const id = await this.reserve(
 			job,
 			"hire",
 			provider?.publicKey() ?? "scripted",
@@ -600,6 +631,7 @@ export class Orbit {
 		const settled = ledger.line(id);
 		return {
 			line: settled,
+			policy: ledger.policyCheck(id),
 			// Which route paid an x402 fee, and what it was charged once settled.
 			fee: settled?.fee_payer
 				? { payer: settled.fee_payer, stroops: settled.fee }

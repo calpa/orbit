@@ -53,6 +53,14 @@ const evidenceProvider =
 	"GCMCB7MSJPKGLDJOU32NJNJKFASHAKDENO6VXHUK6KEKGESX2ODYZT4D";
 const evidenceChannel =
 	"CCGDAGGBJIHFSYB4Y7YXKN6QKNNQ2GX7MO3DGASTHDQLTS6OHBCUZ7LU";
+// The enterprise upgrade round of 2026-12-27: USDC, on-chain SpendPolicy,
+// OpenZeppelin PolicyVault, Noir verifier and the anchored audit export.
+const usdcBuyer = "GDLWYLRU2T7JY4VRCBAHJV5SGINY4PXOL7KC4YFPII65LN7WEDT3ACMH";
+const usdcProvider = "GCPZ5QUJBUIZI6KDADWISSLEJM4F6J5ZRZ2PEQR6DGFLX5YP5HUDRBVT";
+const usdcChannel = "CCHEGZIFHWRF5SUSU2U55XMUVUZXVGJMHZBRTNUFFJYBLFCA5KIPJ5GN";
+const spendPolicy = "CAVRDZJTQAUX3QYKPLQG44XUSRIC4TGKFBDCFC5NRG4W75FNA2SU2KB7";
+const policyVault = "CDBKZJFTFIMGPT7QHKFV672ZLCV3DYQXOM3ITTIZMR3I2XYHAJ2UXICV";
+const zkVerifier = "CDR6N6E5A4TBQXTF6IQX3TLC3Q77Z2LAZ2OQG62YZCBU5AAEVQHCHHIC";
 const pool = "LBGND5W67ORDP3WLYX7P4JM7RHV4JNPN2SIRNPVVKNWEANH4JDLD7Q7I";
 // Public Testnet evidence in log order. Empty arrays explicitly require no transfers.
 export type Transfer = readonly [
@@ -61,6 +69,32 @@ export type Transfer = readonly [
 	asset: string,
 	amount: bigint,
 ];
+// Every contract the evidence table records a call to: the two tokens, the
+// payment channels and the escrows. `scripts/verify.ts` accepts a recorded
+// transaction outside the RPC retention window as Orbit's only when it calls
+// one of them.
+export const contracts = new Set([
+	XLM,
+	USDC,
+	streamChannel,
+	upstreamChannel,
+	baselineChannel,
+	escrow,
+	typedEscrow,
+	previousEscrow,
+	scriptedChannel,
+	walkthroughChannel,
+	reclaimChannel,
+	watchedChannel,
+	guidedChannel,
+	pricedChannel,
+	evidenceChannel,
+	usdcChannel,
+	spendPolicy,
+	policyVault,
+	zkVerifier,
+]);
+
 export const expected: Record<string, Transfer[]> = {
 	"3cf778bbc68383d53d7c2bccd4f7db558454ca8f7a26a9b82a7a4696f61e9336": [],
 	"78ef968c5dbad875b7dce1bf53cca797779b1c59c4124c7c7cc4daef2dd18973": [
@@ -296,4 +330,54 @@ export const expected: Record<string, Transfer[]> = {
 		[evidenceChannel, evidenceProvider, XLM, 4n],
 		[evidenceChannel, evidenceBuyer, XLM, 96n],
 	],
+	"87a782c85613a8d5d0b5c62632792649d75fe477f0f622d4d77c75cdecf5ab88": [
+		[usdcBuyer, pool, XLM, 5929n],
+		[pool, usdcBuyer, USDC, 10000n],
+		[usdcBuyer, usdcBuyer, USDC, 10000n],
+	],
+	"1e4d8fa46e968ef41e4cd786f86df8b0cb6f314c3397c0d5781b2a79f0762d59": [
+		[usdcBuyer, usdcChannel, USDC, 100n],
+	],
+	f140b20a72df7068e10240449f8df82e15a4d8a169e14a69e9eb65d71d7da0ed: [],
+	f58d97ee64af89bedb2327aca0c18b212ee0d7cfed8eae4808e36d6ab201b4e4: [],
+	"180b38e85d67fc00eaf758ab155c5bc438071b984fc5e326ce1e75c287e08540": [],
+	"2169086189be4ac765b2be6e9d0e167f70d51a6863650cb4ac3e9f837be42529": [],
+	fcffa282ae8afa53c509e6d3574cac2aa408eba19ce1166783293dba27a248ef: [
+		[usdcBuyer, usdcProvider, USDC, 1n],
+	],
+	ae3679602aa852bdee29db876924f506f7a599a6e419fed4b62f127588add893: [],
+	"64800b0e693796de6217fb26bc93e955d4a406f59d37616880d0191753f1197e": [
+		[usdcBuyer, usdcProvider, USDC, 1n],
+	],
+	"188af4fec30d0d66591077f7afee3eee87cb1bafd2a229f838dbb7b14085d713": [],
+	"797e92096ce40c0ba26db575a07171c72b8bde26cbc4d29d159973f2180111a7": [
+		[usdcBuyer, escrow, USDC, 1n],
+	],
+	dc9c5460175474361d05d0e23c1b7abb1fe74c9ba180b6d65352dc805df2ec44: [],
+	"7587eb616296d59a8c54517e49ae67465aac71473a0f1abe963fb18f41e465e3": [
+		[escrow, usdcProvider, USDC, 1n],
+	],
+	a42bb5d863f551b1f84559387f22c30b73e0fa1788c400f3cfdc3d8cc3adb0c8: [],
+	"6e4c541022782caf499330faf5f32bd66c9b0ba4d26ba15286a9b084b19c1aa7": [],
+	"0477537a5092290b8ee4ce9f20e5973a024b4efd7ce1cec033e85253cad31424": [],
+	"29f178270652ee12222785bbf77db78c5c0c0085a7365c65936b2205fb96c44b": [],
+	"2c25ee8dd7d176cfe531653b5661029ff153043e2b91d7069b78e084a817f3dc": [
+		[usdcChannel, usdcProvider, USDC, 4n],
+		[usdcChannel, usdcBuyer, USDC, 96n],
+	],
+	"7ac812948f0bf7613002ba45bd143d32b6d49cdf18ed74aad1afec5d2d68bf37": [],
+	"7746a950e39df73bbefcddcf3e4089315ff2e10376e8f99f86252161d6e23833": [],
+	"6ed551cbcbd6cb4315c293ffcb01a5a653ebb4f5c615b02af765542433913afa": [
+		[usdcBuyer, policyVault, USDC, 5000n],
+	],
+	"3b6fa9d0afef9f934d06a84a3a53b2984d62292ba41b74b24971e91677ad935d": [],
+	"27ac61b37ff1cf4015ef6e863d081e4bd11265343dd0064ee5601c63e72a28dc": [
+		[policyVault, usdcProvider, USDC, 100n],
+	],
+	"0cdaf0fb23af52b789e0c5ae4470a76080004dbe48d51abbbbfeb4759701b848": [
+		[policyVault, usdcBuyer, USDC, 4900n],
+	],
+	"97ff2e350b8b29e110a1eba3a8f6dc786d4ce64b336d0ee78c74d2844fde68ea": [],
+	"5a88bed4c75f0f58622d14493babe79833d34b89d29fbf1e8190e29f066aa81f": [],
+	"0d595a231fa0a15e54e77f966891b3ec119814537b92aaf6c4d98ba72d0d240d": [],
 };
