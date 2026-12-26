@@ -3,6 +3,10 @@ import {
 	type ExpertNetwork,
 	witnessContracts,
 } from "../packages/sdk/witness.ts";
+import {
+	entrypoint,
+	TESTNET_ESCROW_CONTRACT,
+} from "../packages/setup/index.ts";
 
 // Independent read-only witness: asks the public stellar.expert Explorer API
 // about each deployed Testnet contract (creator, wasm hash, invocations,
