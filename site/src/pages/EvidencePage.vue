@@ -113,8 +113,8 @@ const contracts = [
       </div>
 
       <p class="mt-4 max-w-[80ch] text-[13.5px] leading-relaxed text-muted">
-        27 new transactions in this run: 7 on-chain SpendPolicy authorizations, a 50 USDC PolicyVault
-        deposit, a 1 USDC operator payment and a 49 USDC owner withdrawal. The 28-entry audit bundle
+        27 new transactions in this run: 7 on-chain SpendPolicy authorizations, a 5,000-base-unit PolicyVault
+        deposit, a 100-base-unit operator payment and a 4,900-base-unit owner withdrawal. The 28-entry audit bundle
         head is anchored in
         <a
           class="font-mono text-muted underline decoration-line underline-offset-4 hover:text-ink"
