@@ -86,11 +86,11 @@ const limited = [
         </div>
         <dl class="mt-10 grid max-w-md grid-cols-3 gap-6 border-t border-line pt-6">
           <div>
-            <dt class="label">Tests</dt>
+            <dt class="label">Vitest</dt>
             <dd class="mt-1 text-[20px] font-semibold tabular-nums">
               <span :data-count="VERIFY_RESULT.tests">{{ VERIFY_RESULT.tests }}</span>
             </dd>
-            <dd class="text-[12px] text-dim">Vitest + Rust</dd>
+            <dd class="text-[12px] text-dim">{{ VERIFY_RESULT.testFiles }} files · {{ VERIFY_RESULT.rustTests }} Rust</dd>
           </div>
           <div>
             <dt class="label">Transfers</dt>
@@ -104,8 +104,8 @@ const limited = [
           </div>
           <div>
             <dt class="label">Contracts</dt>
-            <dd class="mt-1 text-[20px] font-semibold tabular-nums">3</dd>
-            <dd class="text-[12px] text-dim">escrow · policy · vault</dd>
+            <dd class="mt-1 text-[20px] font-semibold tabular-nums">4</dd>
+            <dd class="text-[12px] text-dim">escrow · policy · vault · ZK</dd>
           </div>
         </dl>
       </div>

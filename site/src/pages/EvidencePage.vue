@@ -1,17 +1,29 @@
 <script setup lang="ts">
 import { usePageMotion } from "../lib/motion";
 import {
-  CONTRACT_DEPLOY_TX,
+  AUDIT_ANCHOR_TX,
   CONTRACT_ID,
+  CONTRACT_DEPLOY_TX,
+  ENTERPRISE_RUN_TXS,
   EXTRA_PATHS,
-  GUIDED_RUN_TXS,
+  POLICY_VAULT_ID,
+  SPEND_POLICY_ID,
   VERIFY_RESULT,
+  XLM_RUN,
+  ZK_VERIFIER_ID,
   explorerContract,
   explorerTx,
   short,
 } from "../data/evidence";
 
 usePageMotion();
+
+const contracts = [
+  { label: "task-escrow", id: CONTRACT_ID },
+  { label: "spend-policy", id: SPEND_POLICY_ID },
+  { label: "policy-vault", id: POLICY_VAULT_ID },
+  { label: "Noir verifier", id: ZK_VERIFIER_ID },
+];
 </script>
 
 <template>
@@ -28,7 +40,7 @@ usePageMotion();
       <div class="card p-6">
         <p class="label">Verified · {{ VERIFY_RESULT.date }}</p>
         <p class="mt-2 text-[30px] font-bold tracking-[-0.02em] tabular-nums">
-          <span data-count="32">{{ VERIFY_RESULT.verified }}</span>
+          <span :data-count="VERIFY_RESULT.verified">{{ VERIFY_RESULT.verified }}</span>
           <span class="text-[18px] font-semibold text-dim">/ {{ VERIFY_RESULT.totalRecorded }}</span>
         </p>
         <p class="mt-1 text-[13px] leading-[1.5] text-muted">recorded txs inside RPC retention</p>
@@ -36,7 +48,7 @@ usePageMotion();
       <div class="card p-6">
         <p class="label">Transfers matched</p>
         <p class="mt-2 text-[30px] font-bold tracking-[-0.02em] tabular-nums">
-          <span data-count="30" data-count-suffix=" / 30">{{ VERIFY_RESULT.transfersInWindow }}</span>
+          {{ VERIFY_RESULT.transfersInWindow }}
         </p>
         <p class="mt-1 text-[13px] leading-[1.5] text-muted">
           exact transfer events in window ({{ VERIFY_RESULT.totalTransfers }} total)
@@ -45,23 +57,29 @@ usePageMotion();
       <div class="card p-6">
         <p class="label">Automated tests</p>
         <p class="mt-2 text-[30px] font-bold tracking-[-0.02em] tabular-nums">
-          <span data-count="145">{{ VERIFY_RESULT.tests }}</span>
+          <span :data-count="VERIFY_RESULT.tests">{{ VERIFY_RESULT.tests }}</span>
         </p>
-        <p class="mt-1 text-[13px] leading-[1.5] text-muted">Vitest + locked Rust contract tests</p>
+        <p class="mt-1 text-[13px] leading-[1.5] text-muted">
+          Vitest ({{ VERIFY_RESULT.testFiles }} files) + {{ VERIFY_RESULT.rustTests }} Rust tests
+        </p>
       </div>
     </div>
     <p class="mt-4 max-w-[80ch] text-[13px] leading-relaxed text-dim">
       {{ VERIFY_RESULT.outside }} older txs are outside the Soroban RPC's ~7-day window (120,960
-      ledgers); they stay on Horizon and stellar.expert.
+      ledgers); Horizon confirms they exist and reports envelope evidence, and every hash stays on
+      stellar.expert.
     </p>
   </section>
 
   <section class="border-t border-line bg-surface">
     <div class="page py-16 sm:py-20">
-      <h2 class="h2">Latest guided run</h2>
-      <p class="lede">The seven transactions of the 2026-12-23 Testnet run. Click any row to open it.</p>
+      <h2 class="h2">Latest enterprise run</h2>
+      <p class="lede">
+        Key transactions of the 2026-12-27 USDC + on-chain policy + PolicyVault + Noir run. Click
+        any row to open it.
+      </p>
       <ol class="mt-10 overflow-hidden rounded-[12px] border border-line bg-surface shadow-sm">
-        <li v-for="tx in GUIDED_RUN_TXS" :key="tx.hash" class="border-b border-line last:border-b-0">
+        <li v-for="tx in ENTERPRISE_RUN_TXS" :key="tx.hash" class="border-b border-line last:border-b-0">
           <a
             class="grid grid-cols-[2rem_1fr_auto] items-center gap-x-4 gap-y-1 px-5 py-3.5 hover:bg-hover"
             :href="explorerTx(tx.hash)"
@@ -77,6 +95,33 @@ usePageMotion();
           </a>
         </li>
       </ol>
+
+      <div class="mt-6 grid gap-3 sm:grid-cols-2">
+        <div
+          v-for="c in contracts"
+          :key="c.id"
+          class="rounded-[12px] border border-line bg-surface px-5 py-4 shadow-sm"
+        >
+          <p class="label">{{ c.label }}</p>
+          <p class="mt-1 font-mono text-[12px] break-all text-ink">{{ c.id }}</p>
+          <p class="mt-1 text-[12px] text-dim">
+            <a
+              class="font-mono text-muted underline decoration-line underline-offset-4 hover:text-ink"
+              :href="explorerContract(c.id)"
+            >stellar.expert ↗</a>
+          </p>
+        </div>
+      </div>
+
+      <p class="mt-4 max-w-[80ch] text-[13.5px] leading-relaxed text-muted">
+        27 new transactions in this run: 7 on-chain SpendPolicy authorizations, a 50 USDC PolicyVault
+        deposit, a 1 USDC operator payment and a 49 USDC owner withdrawal. The 28-entry audit bundle
+        head is anchored in
+        <a
+          class="font-mono text-muted underline decoration-line underline-offset-4 hover:text-ink"
+          :href="explorerTx(AUDIT_ANCHOR_TX)"
+        >{{ short(AUDIT_ANCHOR_TX) }}</a>.
+      </p>
 
       <div
         class="mt-6 flex flex-col gap-3 rounded-[12px] border border-line bg-surface px-5 py-4 shadow-sm sm:flex-row sm:items-center sm:justify-between"
@@ -98,11 +143,26 @@ usePageMotion();
         >stellar.expert ↗</a>
       </div>
 
-      <p class="mt-4 text-[13.5px] text-muted">
-        Total charged: 269,501 stroops — buyer 217,443 · provider 31,068 · facilitator 20,990.
-      </p>
-
       <details class="group mt-8">
+        <summary
+          class="cursor-pointer text-[14px] font-semibold text-muted marker:text-dim hover:text-ink"
+        >Earlier XLM guided run (2026-12-23)</summary>
+        <ul class="mt-3 space-y-2 border-t border-line pt-4 text-[13.5px]">
+          <li
+            v-for="item in XLM_RUN"
+            :key="item.hash"
+            class="flex flex-wrap justify-between gap-x-6 gap-y-1"
+          >
+            <span class="text-muted">{{ item.label }}</span>
+            <a
+              class="font-mono text-[12px] text-dim hover:text-brand"
+              :href="explorerTx(item.hash)"
+            >{{ short(item.hash) }} ↗</a>
+          </li>
+        </ul>
+      </details>
+
+      <details class="group mt-4">
         <summary
           class="cursor-pointer text-[14px] font-semibold text-muted marker:text-dim hover:text-ink"
         >More verified Testnet paths</summary>

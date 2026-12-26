@@ -21,14 +21,14 @@ import { VERIFY_RESULT } from "../data/evidence";
         </span>
       </li>
       <li class="flex items-center justify-between gap-4 px-5 py-3">
-        <span class="text-muted">Rust contract tests</span>
+        <span class="text-muted">Rust tests · {{ VERIFY_RESULT.rustTests }}</span>
         <span class="flex items-center gap-1.5 font-medium text-ink tabular-nums">
           <span class="text-accent-deep">✓</span> pass
         </span>
       </li>
       <li class="flex items-center justify-between gap-4 px-5 py-3">
         <span class="text-muted">Recorded Testnet txs verified</span>
-        <span class="font-semibold text-ink tabular-nums" data-count="32">
+        <span class="font-semibold text-ink tabular-nums" :data-count="VERIFY_RESULT.verified">
           {{ VERIFY_RESULT.verified }}
         </span>
       </li>

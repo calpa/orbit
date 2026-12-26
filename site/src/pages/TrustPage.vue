@@ -30,15 +30,15 @@ const contracts = [
   },
   {
     name: "spend-policy",
-    tag: "Deployed by setup · wired",
+    tag: "Deployed Testnet · wired",
     body: "Owner-auth per-tx cap, daily cap with rollover, allowlist and emergency stop. Every payment confirms authorize() on chain before signing when ORBIT_SPEND_POLICY is set.",
     limit: "Holds no funds; the owner key signs each authorize.",
   },
   {
     name: "policy-vault",
-    tag: "OpenZeppelin v0.8.0",
-    body: "SEP-41 custody vault on OpenZeppelin Ownable + Pausable. Owner controls policy, operator rotation, pause and withdraw; the operator key can only pay allowlisted providers inside caps.",
-    limit: "Not upgradeable; not independently audited; fee-on-transfer tokens unsupported.",
+    tag: "Deployed · OpenZeppelin v0.8.0",
+    body: "SEP-41 custody vault on OpenZeppelin Ownable + Pausable, deployed on Testnet and exercised deposit → pay → withdraw. Owner controls policy, operator rotation, pause and withdraw; the operator key can only pay allowlisted providers inside caps.",
+    limit: "Not upgradeable; compatibility build not independently audited; fee-on-transfer tokens unsupported.",
   },
   {
     name: "One-way MPP channel",
@@ -63,13 +63,13 @@ const authorities = [
   },
   {
     name: "Soroban Verifier · SEP-58",
-    detail: "Sandboxed rebuild-and-compare source verification for deployed Wasm, pinned by SHA-256.",
+    detail: "Sandboxed rebuild-and-compare source verification for deployed Wasm, pinned by SHA-256. No verified source record has been published for Orbit yet.",
     href: "https://sv.blocksmith.co",
     label: "Soroban Verifier ↗",
   },
   {
     name: "Noir UltraHonk on Soroban",
-    detail: "Nethermind rs-soroban-ultrahonk verifies Noir proofs on Stellar. Non-ZK flavour certifies the statement without hiding the witness.",
+    detail: "Deployed rs-soroban-ultrahonk verifier with UltraKeccakZKFlavor (flavour 1) accepted a proof on Testnet. The sample covers four synthetic receipts and hides the witness.",
     href: "https://github.com/NethermindEth/rs-soroban-ultrahonk",
     label: "rs-soroban-ultrahonk ↗",
   },
@@ -86,10 +86,10 @@ const controls = [
 
 const limits = [
   "Testnet only — no Mainnet deployment or production custody.",
-  "No third-party audit of Orbit's own contracts; upstream channel unaudited.",
+  "No third-party audit of Orbit's own contracts; upstream channel unaudited; OpenZeppelin compatibility build not independently audited.",
   "Guided service output is scripted; pnpm demo is fully simulated.",
-  "task-escrow and spend-policy do not extend storage TTL.",
-  "Non-ZK UltraHonk proofs do not hide the witness; no privacy claim.",
+  "Contracts do not extend storage TTL; Testnet-only limitation.",
+  "ZK sample proves four synthetic receipts; no settlement or completeness proof. No Soroban Verifier record published.",
 ];
 </script>
 
