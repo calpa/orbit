@@ -11,6 +11,7 @@ import {
 	xdr,
 } from "@stellar/stellar-sdk";
 import { expect, test } from "vitest";
+import { XLM } from "../packages/schemas/index.ts";
 import {
 	classify,
 	guard,
@@ -22,7 +23,8 @@ import {
 } from "../scripts/verify-window.ts";
 
 const HASH = `${"ab".repeat(32)}`;
-const TOKEN = "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC";
+// the XLM asset contract, the same constant the evidence table names it by
+const TOKEN = XLM;
 const alice = Keypair.random().publicKey();
 const bob = Keypair.random().publicKey();
 const account = new Account(Keypair.random().publicKey(), "7");
