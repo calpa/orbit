@@ -1,0 +1,7 @@
+[package]
+name = "policy_attestation"
+type = "bin"
+compiler_version = "1.0.0"
+
+[dependencies]
+keccak256 = { git = "https://github.com/noir-lang/keccak256", tag = "v0.1.3" }

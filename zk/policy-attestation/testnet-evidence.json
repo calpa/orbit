@@ -1,0 +1,52 @@
+{
+  "network": "Test SDF Network ; September 2015",
+  "protocol": 30,
+  "contractId": "CDR6N6E5A4TBQXTF6IQX3TLC3Q77Z2LAZ2OQG62YZCBU5AAEVQHCHHIC",
+  "explorer": "https://stellar.expert/explorer/testnet/contract/CDR6N6E5A4TBQXTF6IQX3TLC3Q77Z2LAZ2OQG62YZCBU5AAEVQHCHHIC",
+  "sourceAccount": "GABIVJGHWDFQM2JYK6HB76TWGIYB6OWO3IVUWKQYQGVWN3M4SKCNM6PU",
+  "deployment": {
+    "txHash": "5a88bed4c75f0f58622d14493babe79833d34b89d29fbf1e8190e29f066aa81f",
+    "status": "SUCCESS",
+    "ledger": 6455769,
+    "timestamp": "2026-12-26T16:28:25.000Z",
+    "explorer": "https://stellar.expert/explorer/testnet/tx/5a88bed4c75f0f58622d14493babe79833d34b89d29fbf1e8190e29f066aa81f"
+  },
+  "verification": {
+    "txHash": "0d595a231fa0a15e54e77f966891b3ec119814537b92aaf6c4d98ba72d0d240d",
+    "status": "SUCCESS",
+    "ledger": 6455780,
+    "timestamp": "2026-12-26T16:29:20.000Z",
+    "explorer": "https://stellar.expert/explorer/testnet/tx/0d595a231fa0a15e54e77f966891b3ec119814537b92aaf6c4d98ba72d0d240d"
+  },
+  "verifier": {
+    "repository": "https://github.com/NethermindEth/rs-soroban-ultrahonk",
+    "revision": "9985e0671b7124af559d8cb02b2b0fac47064c1e",
+    "wasmSha256": "ab4838012fb000edf6dc3d1e491d944a45f897ad0106163c7abfa56053bdcad6",
+    "flavour": 1,
+    "name": "UltraKeccakZKFlavor",
+    "bbTarget": "evm"
+  },
+  "tools": {
+    "nargo": "1.0.0",
+    "noirc": "1.0.0+275d3ab1a5c916c6ea73e8d6b943f685f574500c",
+    "bb": "6.1.0",
+    "stellarCli": "30.1.0",
+    "sorobanSdk": "30.0.0",
+    "rustc": "1.100.1",
+    "node": "24.24.0"
+  },
+  "publicInputs": {
+    "tx_cap": 400000,
+    "day_cap": 1000000,
+    "allowlist_root": "0x564fd7199adabb645c298063e9bbb7c5b6e3a6a9263a54ddb3e26171f7ccffc2",
+    "receipts_commitment": "0xc8ca8a4f7c27cbee7194cbcf3ba8826105906f33a369e371c8a9289b2591434c"
+  },
+  "artifactSha256": {
+    "proof": "c7b66b51a81670ecdcf59bde3be6e3d31ef2dcfb1218413bfac889ca3558cc0e",
+    "public_inputs": "6e25fd3be2fcfa2051af2d4cf1f61c619295aede4b40e21668757d772a762995",
+    "vk": "4ecc4900a63b1d99b32f952df1e2ebcffe3e30846b2e2aaea7ac4988ac58a003",
+    "vk_hash": "3168834a1c11a9c9a996baed874c961d49bf92de12619ccd9c9ff7b9c3aa3cbf"
+  },
+  "bbVkHash": "1dabe96a34f40d0aeeea7f8877257a36e84b186affb553272c7dd456934eb14d",
+  "note": "Public Testnet verified a ZK proof for four synthetic receipts. The sample witness and salt are public. No payment, ledger completeness or SpendPolicy state was verified. vk_bytes matched artifacts/vk and flavour returned 1."
+}
