@@ -61,6 +61,28 @@ export type Transfer = readonly [
 	asset: string,
 	amount: bigint,
 ];
+// Every contract the evidence table records a call to: the two tokens, the
+// payment channels and the escrows. `scripts/verify.ts` accepts a recorded
+// transaction outside the RPC retention window as Orbit's only when it calls
+// one of them.
+export const contracts = new Set([
+	XLM,
+	USDC,
+	streamChannel,
+	upstreamChannel,
+	baselineChannel,
+	escrow,
+	typedEscrow,
+	previousEscrow,
+	scriptedChannel,
+	walkthroughChannel,
+	reclaimChannel,
+	watchedChannel,
+	guidedChannel,
+	pricedChannel,
+	evidenceChannel,
+]);
+
 export const expected: Record<string, Transfer[]> = {
 	"3cf778bbc68383d53d7c2bccd4f7db558454ca8f7a26a9b82a7a4696f61e9336": [],
 	"78ef968c5dbad875b7dce1bf53cca797779b1c59c4124c7c7cc4daef2dd18973": [
