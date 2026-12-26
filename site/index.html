@@ -1,0 +1,539 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#ffffff" />
+    <title>Orbit — a budget an agent cannot break</title>
+    <meta
+      name="description"
+      content="Orbit is an open-source CLI and TypeScript SDK that reserves budget before every purchase, settles inference, API calls and specialist work on Stellar, and leaves receipts anyone can verify."
+    />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/asciinema-player@3.17.0/dist/bundle/asciinema-player.css"
+      integrity="sha384-05cmIVRzN7mR7nmqajPpGPUPqJ5VyTAGHL1xJuiGWfhpWDp5hEfBk50kr21f3ILM"
+      crossorigin="anonymous"
+    />
+  </head>
+  <body>
+    <header class="sticky top-0 z-20 border-b border-line bg-bg">
+      <div class="mx-auto flex h-16 max-w-[1120px] items-center justify-between px-5 sm:px-6">
+        <a href="#top" class="flex items-center gap-2.5 text-[15px] font-semibold tracking-[-0.01em] text-ink">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <circle cx="11.5" cy="12.5" r="7.5" stroke="#0075DE" stroke-width="2" />
+            <circle cx="19" cy="6.5" r="2.4" fill="#0a0a0a" />
+          </svg>
+          Orbit
+        </a>
+        <nav class="hidden items-center gap-7 text-[14px] text-muted md:flex" aria-label="Primary">
+          <a class="hover:text-ink" href="#how">How it works</a>
+          <a class="hover:text-ink" href="#evaluate">Evaluate</a>
+          <a class="hover:text-ink" href="#replay">Replay</a>
+          <a class="hover:text-ink" href="#evidence">Evidence</a>
+          <a class="hover:text-ink" href="#limits">Limits</a>
+        </nav>
+        <div class="flex items-center gap-3">
+          <a
+            class="hidden text-[14px] text-muted hover:text-ink sm:inline"
+            href="https://github.com/calpa/orbit"
+          >GitHub ↗</a>
+          <a
+            class="inline-flex h-9 items-center rounded-lg bg-brand px-3.5 text-[14px] font-medium text-white hover:bg-brand-deep"
+            href="#evaluate"
+          >Run the demo</a>
+        </div>
+      </div>
+    </header>
+
+    <main id="top">
+      <!-- Hero -->
+      <section class="mx-auto max-w-[1120px] px-5 pt-16 pb-20 sm:px-6 sm:pt-24 sm:pb-28">
+        <div class="grid gap-14 lg:grid-cols-[1.1fr_0.9fr] lg:items-start lg:gap-16">
+          <div>
+            <span
+              class="inline-flex items-center gap-2 rounded-full bg-surface px-3 py-1 text-[12px] font-medium text-muted"
+            >
+              <span class="size-1.5 rounded-full bg-brand"></span>
+              Stellar Testnet · MIT open source
+            </span>
+            <h1
+              class="mt-6 max-w-[13ch] text-[42px] leading-[1.04] font-bold tracking-[-0.035em] text-ink sm:text-[58px]"
+            >
+              A budget an agent cannot break.
+            </h1>
+            <p class="mt-6 max-w-[52ch] text-[17px] leading-[1.65] text-muted">
+              Orbit is an open-source CLI and TypeScript SDK for autonomous agents. It reserves budget
+              before every purchase, pays through Stellar, and leaves receipts anyone can verify.
+            </p>
+            <div class="mt-8 flex flex-wrap items-center gap-3">
+              <a
+                class="inline-flex h-10 items-center rounded-lg bg-brand px-4 text-[15px] font-medium text-white hover:bg-brand-deep"
+                href="#evidence"
+              >See Testnet evidence</a>
+              <a
+                class="inline-flex h-10 items-center rounded-lg border border-line bg-bg px-4 text-[15px] font-medium text-ink hover:bg-surface"
+                href="https://github.com/calpa/orbit"
+              >Read the README</a>
+            </div>
+            <dl class="mt-10 flex flex-wrap gap-x-10 gap-y-4 border-t border-line pt-6">
+              <div>
+                <dt class="text-[12px] font-medium text-dim">Test suite</dt>
+                <dd class="mt-1 text-[15px] font-semibold tabular-nums">145 Vitest tests</dd>
+              </div>
+              <div>
+                <dt class="text-[12px] font-medium text-dim">Latest guided run</dt>
+                <dd class="mt-1 text-[15px] font-semibold tabular-nums">7 transactions</dd>
+              </div>
+              <div>
+                <dt class="text-[12px] font-medium text-dim">Transfer match</dt>
+                <dd class="mt-1 text-[15px] font-semibold tabular-nums">79 / 79</dd>
+              </div>
+            </dl>
+          </div>
+
+          <aside class="rounded-[10px] border border-line bg-bg">
+            <div class="flex items-center justify-between border-b border-line px-5 py-3.5">
+              <span class="font-mono text-[13px] font-medium text-ink">pnpm verify</span>
+              <span class="rounded-full bg-tint px-2.5 py-0.5 text-[12px] font-medium text-brand-deep"
+              >Testnet</span>
+            </div>
+            <ul class="divide-y divide-line text-[14px]">
+              <li class="flex items-center justify-between gap-4 px-5 py-3.5">
+                <span class="text-muted">Types · Biome · 145 tests</span>
+                <span class="font-medium text-ink tabular-nums">pass</span>
+              </li>
+              <li class="flex items-center justify-between gap-4 px-5 py-3.5">
+                <span class="text-muted">Rust contract tests</span>
+                <span class="font-medium text-ink tabular-nums">pass</span>
+              </li>
+              <li class="flex items-center justify-between gap-4 px-5 py-3.5">
+                <span class="text-muted">Recorded Testnet txs verified</span>
+                <span class="font-medium text-ink tabular-nums">32</span>
+              </li>
+              <li class="flex items-center justify-between gap-4 px-5 py-3.5">
+                <span class="text-muted">Expected transfers in window</span>
+                <span class="font-medium text-ink tabular-nums">30 / 30</span>
+              </li>
+            </ul>
+            <p class="border-t border-line px-5 py-3.5 text-[12px] leading-relaxed text-dim">
+              Checked 2026-12-26. Hashes older than the public Soroban RPC's ~7-day retention window are
+              counted separately and remain visible on stellar.expert.
+            </p>
+          </aside>
+        </div>
+      </section>
+
+      <!-- How it works -->
+      <section id="how" class="border-t border-line">
+        <div class="mx-auto max-w-[1120px] px-5 py-20 sm:px-6 sm:py-24">
+          <h2 class="text-[30px] leading-[1.15] font-bold tracking-[-0.025em] sm:text-[34px]">
+            How it works
+          </h2>
+          <p class="mt-3 max-w-[62ch] text-[16px] leading-[1.6] text-muted">
+            One budgeted procurement loop across three Stellar payment patterns, with a single receipt
+            model. Operators keep the caps; the agent never holds the keys to the budget.
+          </p>
+          <div class="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <article class="rounded-[10px] border border-line bg-bg p-5">
+              <span class="font-mono text-[12px] text-dim">01</span>
+              <h3 class="mt-3 text-[16px] font-semibold">Operator sets the limits</h3>
+              <p class="mt-2 text-[14px] leading-[1.6] text-muted">
+                Per-transaction and per-UTC-day caps, a provider allowlist and an emergency stop — all
+                local environment settings.
+              </p>
+            </article>
+            <article class="rounded-[10px] border border-line bg-bg p-5">
+              <span class="font-mono text-[12px] text-dim">02</span>
+              <h3 class="mt-3 text-[16px] font-semibold">Reserve before signing</h3>
+              <p class="mt-2 text-[14px] leading-[1.6] text-muted">
+                Every purchase is reserved in a local SQLite ledger first, so a crash or a retry never
+                double-spends.
+              </p>
+            </article>
+            <article class="rounded-[10px] border border-line bg-bg p-5">
+              <span class="font-mono text-[12px] text-dim">03</span>
+              <h3 class="mt-3 text-[16px] font-semibold">Pay on Stellar</h3>
+              <p class="mt-2 text-[14px] leading-[1.6] text-muted">
+                x402 exact payments, cumulative MPP channel vouchers, or Soroban escrow for specialist
+                work.
+              </p>
+            </article>
+            <article class="rounded-[10px] border border-line bg-bg p-5">
+              <span class="font-mono text-[12px] text-dim">04</span>
+              <h3 class="mt-3 text-[16px] font-semibold">Verify independently</h3>
+              <p class="mt-2 text-[14px] leading-[1.6] text-muted">
+                Local receipts reconcile against public chain evidence. Anyone can re-check each
+                recorded hash without signing keys.
+              </p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- Three ways to evaluate -->
+      <section id="evaluate" class="border-t border-line">
+        <div class="mx-auto max-w-[1120px] px-5 py-20 sm:px-6 sm:py-24">
+          <h2 class="text-[30px] leading-[1.15] font-bold tracking-[-0.025em] sm:text-[34px]">
+            Three ways to evaluate
+          </h2>
+          <p class="mt-3 max-w-[62ch] text-[16px] leading-[1.6] text-muted">
+            Start with the zero-friction simulation, then run the real Testnet path with throwaway keys.
+            The verifier independently checks the public evidence without any signing secret.
+          </p>
+          <div class="mt-10 grid gap-4 md:grid-cols-3">
+            <article class="flex flex-col rounded-[10px] border border-line bg-bg p-6">
+              <h3 class="text-[16px] font-semibold">1. Keyless simulation</h3>
+              <p class="mt-2 text-[15px] leading-[1.6] text-muted">
+                No keys, model or network after install. Shows the ledger, receipts and budget lifecycle
+                without pretending to be chain evidence.
+              </p>
+              <pre
+                class="mt-5 overflow-x-auto rounded-md border border-line bg-surface px-3 py-2 font-mono text-[13px] text-ink"
+              ><code>pnpm demo</code></pre>
+              <ul class="mt-4 space-y-2 text-[14px] text-muted">
+                <li>• three budgeted lines</li>
+                <li>• proofs labelled simulated</li>
+              </ul>
+            </article>
+            <article class="flex flex-col rounded-[10px] border border-line bg-bg p-6">
+              <h3 class="text-[16px] font-semibold">2. Guided Testnet demo</h3>
+              <p class="mt-2 text-[15px] leading-[1.6] text-muted">
+                Creates fresh Friendbot accounts, deploys a pinned one-way channel and settles real x402
+                and escrow payments. Service output is scripted.
+              </p>
+              <pre
+                class="mt-5 overflow-x-auto rounded-md border border-line bg-surface px-3 py-2 font-mono text-[13px] text-ink"
+              ><code>pnpm setup:testnet
+pnpm demo:testnet</code></pre>
+              <ul class="mt-4 space-y-2 text-[14px] text-muted">
+                <li>• real x402 and escrow settlement</li>
+                <li>• four cumulative vouchers</li>
+              </ul>
+            </article>
+            <article class="flex flex-col rounded-[10px] border border-line bg-bg p-6">
+              <h3 class="text-[16px] font-semibold">3. Independent verification</h3>
+              <p class="mt-2 text-[15px] leading-[1.6] text-muted">
+                Runs typecheck, Biome, 145 Vitest tests and the Rust contract tests, then compares every
+                reachable recorded hash with exact Testnet transfer events.
+              </p>
+              <pre
+                class="mt-5 overflow-x-auto rounded-md border border-line bg-surface px-3 py-2 font-mono text-[13px] text-ink"
+              ><code>pnpm verify</code></pre>
+              <ul class="mt-4 space-y-2 text-[14px] text-muted">
+                <li>• no signing keys required</li>
+                <li>• 32 verified · 55 outside retention</li>
+              </ul>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- Replay -->
+      <section id="replay" class="border-t border-line">
+        <div class="mx-auto max-w-[1120px] px-5 py-20 sm:px-6 sm:py-24">
+          <div class="grid gap-10 lg:grid-cols-[0.85fr_1.15fr] lg:items-start lg:gap-14">
+            <div>
+              <h2 class="text-[30px] leading-[1.15] font-bold tracking-[-0.025em] sm:text-[34px]">
+                Watch the guided live run
+              </h2>
+              <p class="mt-3 text-[16px] leading-[1.6] text-muted">
+                Terminal recording of the 2026-12-23 guided run from a clean checkout of main
+                <code class="font-mono text-[14px] text-ink">09c551a78c80</code> — scripted service output,
+                real Testnet settlement.
+              </p>
+              <dl class="mt-8 grid grid-cols-2 gap-x-8 gap-y-5 border-t border-line pt-6">
+                <div>
+                  <dt class="text-[12px] font-medium text-dim">Setup</dt>
+                  <dd class="mt-1 text-[15px] font-semibold tabular-nums">20.97 s</dd>
+                </div>
+                <div>
+                  <dt class="text-[12px] font-medium text-dim">Demo</dt>
+                  <dd class="mt-1 text-[15px] font-semibold tabular-nums">52.79 s</dd>
+                </div>
+                <div>
+                  <dt class="text-[12px] font-medium text-dim">Recording length</dt>
+                  <dd class="mt-1 text-[15px] font-semibold tabular-nums">73.8 s</dd>
+                </div>
+                <div>
+                  <dt class="text-[12px] font-medium text-dim">Total charged</dt>
+                  <dd class="mt-1 text-[15px] font-semibold tabular-nums">269,501 stroops</dd>
+                </div>
+              </dl>
+              <p class="mt-5 text-[14px] leading-[1.6] text-muted">
+                Buyer 217,443 · provider 31,068 · facilitator 20,990. The close was priced at 29,445
+                stroops before any payment and landed at 22,749.
+              </p>
+            </div>
+            <div>
+              <div class="rounded-[10px] border border-line bg-bg p-3">
+                <div
+                  id="player"
+                  aria-label="Terminal recording of the guided Orbit Testnet demo"
+                ></div>
+              </div>
+              <p class="mt-3 text-[13px] text-dim">
+                Recording committed at
+                <a
+                  class="text-muted underline decoration-line underline-offset-4 hover:text-ink"
+                  href="https://github.com/calpa/orbit/blob/main/docs/evidence/testnet-demo-20261223.cast"
+                >docs/evidence/testnet-demo-20261223.cast</a>
+                · no secret and no home path appears in it.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Evidence -->
+      <section id="evidence" class="border-t border-line">
+        <div class="mx-auto max-w-[1120px] px-5 py-20 sm:px-6 sm:py-24">
+          <h2 class="text-[30px] leading-[1.15] font-bold tracking-[-0.025em] sm:text-[34px]">
+            Latest guided-run evidence
+          </h2>
+          <p class="mt-3 max-w-[62ch] text-[16px] leading-[1.6] text-muted">
+            The seven transactions of the 2026-12-23 run on Stellar Testnet. Click any row to open the
+            exact transaction on stellar.expert.
+          </p>
+
+          <ol class="mt-10 border-t border-line">
+            <li class="border-b border-line">
+              <a
+                class="grid grid-cols-[2rem_1fr_auto] items-center gap-x-4 gap-y-1 py-4 hover:bg-surface"
+                href="https://stellar.expert/explorer/testnet/tx/e0dc633b26a61179996cc8cd2d8f206c0e005d22d748d9334ec748ca32b52c7c"
+              >
+                <span class="font-mono text-[12px] text-dim">01</span>
+                <span>
+                  <span class="block text-[15px] font-medium text-ink">Channel deployment</span>
+                  <span class="block text-[14px] text-muted">
+                    A fresh one-way channel funded with 100 stroops.
+                  </span>
+                </span>
+                <span class="hidden font-mono text-[12px] text-dim sm:block"
+                >e0dc633b…2c7c ↗</span>
+              </a>
+            </li>
+            <li class="border-b border-line">
+              <a
+                class="grid grid-cols-[2rem_1fr_auto] items-center gap-x-4 gap-y-1 py-4 hover:bg-surface"
+                href="https://stellar.expert/explorer/testnet/tx/defaa6d3ae30f0113c6ec691566317cc0278a38b0279d241c0362c18f278346c"
+              >
+                <span class="font-mono text-[12px] text-dim">02</span>
+                <span>
+                  <span class="block text-[15px] font-medium text-ink">x402 inference</span>
+                  <span class="block text-[14px] text-muted">
+                    One stroop paid to a provider through the public facilitator.
+                  </span>
+                </span>
+                <span class="hidden font-mono text-[12px] text-dim sm:block"
+                >defaa6d3…346c ↗</span>
+              </a>
+            </li>
+            <li class="border-b border-line">
+              <a
+                class="grid grid-cols-[2rem_1fr_auto] items-center gap-x-4 gap-y-1 py-4 hover:bg-surface"
+                href="https://stellar.expert/explorer/testnet/tx/d50cb077879508dfc056875d0b748e0efc016e172963ca329c2f30fba1e2d8cd"
+              >
+                <span class="font-mono text-[12px] text-dim">03</span>
+                <span>
+                  <span class="block text-[15px] font-medium text-ink">x402 API call</span>
+                  <span class="block text-[14px] text-muted">
+                    One stroop paid for a metered API call.
+                  </span>
+                </span>
+                <span class="hidden font-mono text-[12px] text-dim sm:block"
+                >d50cb077…d8cd ↗</span>
+              </a>
+            </li>
+            <li class="border-b border-line">
+              <a
+                class="grid grid-cols-[2rem_1fr_auto] items-center gap-x-4 gap-y-1 py-4 hover:bg-surface"
+                href="https://stellar.expert/explorer/testnet/tx/c86098e8fd91791471a191d0d90d3d502595aee79bd1e72e371e24387a13bd63"
+              >
+                <span class="font-mono text-[12px] text-dim">04</span>
+                <span>
+                  <span class="block text-[15px] font-medium text-ink">Escrow fund</span>
+                  <span class="block text-[14px] text-muted">
+                    One stroop moves from buyer to the task escrow contract.
+                  </span>
+                </span>
+                <span class="hidden font-mono text-[12px] text-dim sm:block"
+                >c86098e8…bd63 ↗</span>
+              </a>
+            </li>
+            <li class="border-b border-line">
+              <a
+                class="grid grid-cols-[2rem_1fr_auto] items-center gap-x-4 gap-y-1 py-4 hover:bg-surface"
+                href="https://stellar.expert/explorer/testnet/tx/f04a98c5aca674adab2eccec77c79ae3ec4ff7aefb09b9972bacb0283699e85e"
+              >
+                <span class="font-mono text-[12px] text-dim">05</span>
+                <span>
+                  <span class="block text-[15px] font-medium text-ink">Escrow deliver</span>
+                  <span class="block text-[14px] text-muted">
+                    Work delivery is a separate state transition; no token moves.
+                  </span>
+                </span>
+                <span class="hidden font-mono text-[12px] text-dim sm:block"
+                >f04a98c5…e85e ↗</span>
+              </a>
+            </li>
+            <li class="border-b border-line">
+              <a
+                class="grid grid-cols-[2rem_1fr_auto] items-center gap-x-4 gap-y-1 py-4 hover:bg-surface"
+                href="https://stellar.expert/explorer/testnet/tx/00cc722a896eb0dad4e7dc4e1efe8b07253dc2d3fcbd40220e8265f9dd433cd1"
+              >
+                <span class="font-mono text-[12px] text-dim">06</span>
+                <span>
+                  <span class="block text-[15px] font-medium text-ink">Escrow accept</span>
+                  <span class="block text-[14px] text-muted">
+                    Acceptance releases one stroop to the provider.
+                  </span>
+                </span>
+                <span class="hidden font-mono text-[12px] text-dim sm:block"
+                >00cc722a…3cd1 ↗</span>
+              </a>
+            </li>
+            <li class="border-b border-line">
+              <a
+                class="grid grid-cols-[2rem_1fr_auto] items-center gap-x-4 gap-y-1 py-4 hover:bg-surface"
+                href="https://stellar.expert/explorer/testnet/tx/d1a8e09731b7ee1d03e92a9c66105a360c3a057f412cddb2f07ca1aa0875ce60"
+              >
+                <span class="font-mono text-[12px] text-dim">07</span>
+                <span>
+                  <span class="block text-[15px] font-medium text-ink">Channel close</span>
+                  <span class="block text-[14px] text-muted">
+                    Four cumulative vouchers settle in one close; 96 stroops return to the buyer.
+                  </span>
+                </span>
+                <span class="hidden font-mono text-[12px] text-dim sm:block"
+                >d1a8e097…5ce60 ↗</span>
+              </a>
+            </li>
+          </ol>
+
+          <div
+            class="mt-6 flex flex-col gap-3 rounded-[10px] border border-line bg-surface px-5 py-4 sm:flex-row sm:items-center sm:justify-between"
+          >
+            <div>
+              <p class="text-[12px] font-medium text-dim">Escrow contract</p>
+              <p class="mt-1 font-mono text-[13px] break-all text-ink">
+                CDJXXCUOSKDMA24B6BWH67GOOALQOGJ3NEMR3XI3MX6ZYLXKQ7H6EWBF
+              </p>
+            </div>
+            <a
+              class="shrink-0 text-[14px] font-medium text-brand hover:text-brand-deep"
+              href="https://stellar.expert/explorer/testnet/contract/CDJXXCUOSKDMA24B6BWH67GOOALQOGJ3NEMR3XI3MX6ZYLXKQ7H6EWBF"
+            >Inspect on stellar.expert ↗</a>
+          </div>
+
+          <details class="mt-6 group">
+            <summary
+              class="cursor-pointer text-[14px] font-medium text-muted marker:text-dim hover:text-ink"
+            >
+              More verified Testnet paths
+            </summary>
+            <ul class="mt-3 space-y-2 border-t border-line pt-4 text-[14px]">
+              <li class="flex flex-wrap justify-between gap-x-6 gap-y-1">
+                <span class="text-muted">x402 buyer-paid fee retry — inference</span>
+                <a
+                  class="font-mono text-[12px] text-dim hover:text-ink"
+                  href="https://stellar.expert/explorer/testnet/tx/6d04e254d964102379f3fb805cecb7d2458a3f4132f79c566944ad0dbfe83386"
+                >6d04e254…3386 ↗</a>
+              </li>
+              <li class="flex flex-wrap justify-between gap-x-6 gap-y-1">
+                <span class="text-muted">x402 buyer-paid fee retry — API call</span>
+                <a
+                  class="font-mono text-[12px] text-dim hover:text-ink"
+                  href="https://stellar.expert/explorer/testnet/tx/d3f5747b46944ae0179f2b5a614de77e68bc22ef7ca940f55eece34ed8d09678"
+                >d3f5747b…9678 ↗</a>
+              </li>
+              <li class="flex flex-wrap justify-between gap-x-6 gap-y-1">
+                <span class="text-muted">Real MLX Qwen3-0.6B stream — aggregate close</span>
+                <a
+                  class="font-mono text-[12px] text-dim hover:text-ink"
+                  href="https://stellar.expert/explorer/testnet/tx/be49991ab8bdc635cff5362a37d7ea240bb939b85a2bf753d01971b6d82dbca6"
+                >be49991a…bca6 ↗</a>
+              </li>
+              <li class="flex flex-wrap justify-between gap-x-6 gap-y-1">
+                <span class="text-muted">Automatic recipient close during buyer close-start</span>
+                <a
+                  class="font-mono text-[12px] text-dim hover:text-ink"
+                  href="https://stellar.expert/explorer/testnet/tx/789ab9744af4bf1597d7aa99a997db75c3879ffaca527c39a0e79a6f5f286541"
+                >789ab974…6541 ↗</a>
+              </li>
+              <li class="flex flex-wrap justify-between gap-x-6 gap-y-1">
+                <span class="text-muted">Buyer reclaim after close-start deadline</span>
+                <a
+                  class="font-mono text-[12px] text-dim hover:text-ink"
+                  href="https://stellar.expert/explorer/testnet/tx/8f83c09f59534f67b56dec16764b1277005df14476150e4f9465039b6b21b561"
+                >8f83c09f…b561 ↗</a>
+              </li>
+            </ul>
+          </details>
+        </div>
+      </section>
+
+      <!-- Limits -->
+      <section id="limits" class="border-t border-line">
+        <div class="mx-auto max-w-[1120px] px-5 py-20 sm:px-6 sm:py-24">
+          <h2 class="text-[30px] leading-[1.15] font-bold tracking-[-0.025em] sm:text-[34px]">
+            What is real, and what is not
+          </h2>
+          <p class="mt-3 max-w-[62ch] text-[16px] leading-[1.6] text-muted">
+            Orbit deliberately separates chain-verifiable settlement from scripted service behavior.
+          </p>
+          <div class="mt-10 grid gap-4 md:grid-cols-2">
+            <article class="rounded-[10px] border border-line bg-bg p-6">
+              <h3 class="flex items-center gap-2 text-[16px] font-semibold">
+                <span class="size-2 rounded-full bg-brand"></span>
+                Real in the guided path
+              </h3>
+              <ul class="mt-4 space-y-2.5 text-[15px] leading-[1.6] text-muted">
+                <li>Fresh Testnet keys, channel deployment and confirmed transactions</li>
+                <li>x402 inference and API settlement through the public facilitator</li>
+                <li>Soroban escrow fund, deliver and accept</li>
+                <li>MPP cumulative vouchers and one aggregate close</li>
+                <li>Budget reservations, local receipts and independent transfer checks</li>
+              </ul>
+            </article>
+            <article class="rounded-[10px] border border-line bg-bg p-6">
+              <h3 class="flex items-center gap-2 text-[16px] font-semibold">
+                <span class="size-2 rounded-full bg-dim"></span>
+                Still limited or scripted
+              </h3>
+              <ul class="mt-4 space-y-2.5 text-[15px] leading-[1.6] text-muted">
+                <li>The guided backend, API response and specialist output are scripted</li>
+                <li>The specialist is not an independent marketplace participant yet</li>
+                <li>Service discovery inspects a supplied URL; there is no registry</li>
+                <li>No Mainnet, hosted watcher, production custody or security audit</li>
+                <li>History depends on Testnet RPC retention; aged-out hashes stay on stellar.expert</li>
+              </ul>
+            </article>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="border-t border-line">
+      <div
+        class="mx-auto flex max-w-[1120px] flex-col gap-4 px-5 py-10 text-[13px] text-muted sm:flex-row sm:items-center sm:justify-between sm:px-6"
+      >
+        <p>Orbit is Testnet-only in this submission. Not audited; not Mainnet.</p>
+        <nav class="flex flex-wrap gap-x-5 gap-y-2" aria-label="Repository">
+          <a class="hover:text-ink" href="https://github.com/calpa/orbit">GitHub</a>
+          <a class="hover:text-ink" href="https://github.com/calpa/orbit/blob/main/README.md">README</a>
+          <a class="hover:text-ink" href="https://github.com/calpa/orbit/blob/main/docs/progress.md">Build log</a>
+          <a class="hover:text-ink" href="https://github.com/calpa/orbit/blob/main/LICENSE">MIT</a>
+        </nav>
+      </div>
+    </footer>
+
+    <script
+      src="https://cdn.jsdelivr.net/npm/asciinema-player@3.17.0/dist/bundle/asciinema-player.min.js"
+      integrity="sha384-s55nTYAdrPwGWmKKQ1lCnoB8H9LbqmsXsqqqPAHK2+T5h9IfI2dTXTDXJcZnySJD"
+      crossorigin="anonymous"
+    ></script>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
