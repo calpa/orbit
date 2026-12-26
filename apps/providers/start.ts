@@ -1,7 +1,7 @@
 import { once } from "node:events";
 import { channelServer } from "../../packages/channel/index.ts";
 import type { monitorChannel } from "../../packages/channel/monitor.ts";
-import { parse, XLM } from "../../packages/schemas/index.ts";
+import { parse } from "../../packages/schemas/index.ts";
 import { config } from "../../packages/sdk/index.ts";
 import { entrypoint } from "../../packages/setup/index.ts";
 import { listen, provider } from "./index.ts";
@@ -18,7 +18,6 @@ export async function serve(
 ) {
 	const { ledger, token, sim, required } = options;
 	if (sim) throw Error("Use pnpm demo for simulation");
-	if (options.channel && token !== XLM) throw Error("Channel requires XLM");
 	const closeSigner = options.channel
 		? required("ORBIT_PROVIDER_SECRET")
 		: undefined;

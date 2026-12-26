@@ -559,7 +559,7 @@ test("upgrading a version 3 ledger records earlier x402 lines as facilitator-pai
 		expect(l.line("open")).toMatchObject({ fee_payer: "facilitator" });
 		// An escrow line never had a sponsored fee.
 		expect(l.line("hire")).toMatchObject({ fee_payer: null });
-		expect(l.db.prepare("PRAGMA user_version").get()?.user_version).toBe(4);
+		expect(l.db.prepare("PRAGMA user_version").get()?.user_version).toBe(5);
 		l.db.close();
 		// Opening it again changes nothing.
 		const again = new Ledger(path, policy, `testnet:${XLM}`);
