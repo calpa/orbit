@@ -1,5 +1,5 @@
 #![no_std]
-//! Single-asset SEP-41 treasury. Tested locally only, not deployed on Testnet.
+//! Single-asset SEP-41 treasury. Deployed on Stellar Testnet; evidence is in docs/progress.md.
 
 use soroban_sdk::{
     Address, Env, Vec, contract, contracterror, contractevent, contractimpl, contracttype,
