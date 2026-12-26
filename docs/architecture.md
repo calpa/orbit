@@ -27,7 +27,7 @@ Both refund scripts set delivery and review deadlines 60 and 75 seconds from loc
 
 ## Testing boundary
 
-CI uses local tests and a simulated streaming backend. The first hosted jobs were blocked by the account's billing or spending limit. Run `pnpm verify` separately for live Testnet evidence. It reads public transaction IDs from the build log without using a signing key.
+CI runs on Luxor (`.luxor/workflows/ci.yml`): install, typecheck, lint, Vitest and the Rust contract tests on Node 24. GitHub Actions was removed. Hosted Luxor CI and GitGuardian passed on PR #1 head `4a23767` and on `main`. Run `pnpm verify` separately for live Testnet evidence: it reads public transaction IDs from the build log without a signing key, and treats hashes older than the Soroban RPC's roughly seven-day retention window as `OUTSIDE_RETENTION` instead of failing.
 
 The CLI captures environment settings once per invocation. Restart long-running processes after changing policy. Escrow uses an explicit role address checked against the task before host authorization and publishes Transition events. For x402, polling backs off for about 30 seconds on missing transactions. Use settle with a receipt ID for later verification. Missing or mismatched evidence keeps principal reserved. See [ledger migrations](decisions/003-ledger.md).
 
