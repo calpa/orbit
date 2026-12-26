@@ -1,5 +1,8 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted } from "vue";
+import { usePageMotion } from "../lib/motion";
+
+usePageMotion();
 
 declare global {
   interface Window {
