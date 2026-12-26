@@ -3,7 +3,7 @@
 ## What it is
 
 - Public repository: https://github.com/calpa/orbit
-- Hosted evidence page: https://calpa.github.io/orbit/
+- Hosted evidence page: https://orbit.calpa.me/ (source in `site/`)
 
 We built Orbit as open-source economic infrastructure for autonomous TypeScript agents on Stellar. An operator gives an agent a task and a spending limit. Orbit reserves money before each purchase, pays for inference and API calls through x402, streams model output through Stellar MPP payment-channel vouchers, hires a specialist through a Soroban escrow contract, and writes local receipts that can be reconciled against public chain evidence.
 
@@ -48,7 +48,7 @@ pnpm setup:testnet
 pnpm demo:testnet
 ```
 
-The first command creates two fresh throwaway Friendbot-funded accounts, builds and deploys the pinned one-way channel contract, and writes shell-exportable mode-0600 configuration outside the checkout. The second performs real Testnet x402 and escrow settlement, streams four scripted inference deltas through cumulative MPP vouchers and closes the channel. A terminal recording and judge-facing evidence page are committed at `docs/evidence/testnet-demo-20261223.cast` and `docs/index.html`. This is the run of main `09c551a78c80` on 2026-12-23: setup exited 0 in 20.97 seconds after pricing the close at 29,445 stroops, and the demo exited 0 in 52.79 seconds. Its seven transactions, each with what it was charged, are recorded in `docs/evidence/testnet-demo-20261223.md` and in the build log. The recording of 2026-12-21 is kept beside it; a run that night had stopped at the channel close during a Testnet rent surge, which is why setup now prices the close before any payment.
+The first command creates two fresh throwaway Friendbot-funded accounts, builds and deploys the pinned one-way channel contract, and writes shell-exportable mode-0600 configuration outside the checkout. The second performs real Testnet x402 and escrow settlement, streams four scripted inference deltas through cumulative MPP vouchers and closes the channel. A terminal recording is committed at `docs/evidence/testnet-demo-20261223.cast`, and the judge-facing evidence page is live at https://orbit.calpa.me/ (source in `site/`). This is the run of main `09c551a78c80` on 2026-12-23: setup exited 0 in 20.97 seconds after pricing the close at 29,445 stroops, and the demo exited 0 in 52.79 seconds. Its seven transactions, each with what it was charged, are recorded in `docs/evidence/testnet-demo-20261223.md` and in the build log. The recording of 2026-12-21 is kept beside it; a run that night had stopped at the channel close during a Testnet rent surge, which is why setup now prices the close before any payment.
 
 In our clean-archive rehearsal of this head, `corepack enable` took 0.245 seconds, installation took 0.856 seconds while reusing the local pnpm store, `pnpm demo` took 2.405 seconds and `pnpm verify` took 148.547 seconds. The installation timing is not a cold-network download measurement.
 

@@ -481,3 +481,9 @@ After all code and documentation edits, `pnpm verify` exited 0 on 2026-12-24: Ty
 ## Hosted Luxor CI on pull request 1
 
 On 2026-12-24 HKT, pull request 1 at head `d7e207ffd6bc369fd393ebaba2919a71c53da2d3` reported two hosted checks: GitGuardian Security Checks passed and Luxor CI passed in 1 m 28 s (run `11efa82a-f1b9-5711-99f8-ce25f368dcb6`). The hosted run covered install, typecheck, lint, Vitest and Rust tests on Node 24. Local `pnpm check`, `pnpm lint`, `pnpm test` (145 tests in 13 files) and `cargo test --locked -j1` (3 tests) were re-run on the same head and passed. No Testnet transaction, evidence table entry or contract changed. PR 1 remains open; merging it and any hosted run on `main` after the merge remain owner actions.
+
+## Evidence page moved to orbit.calpa.me
+
+On 2026-12-26 HKT the evidence page was rebuilt with Tailwind CSS 4 and Vite under `site/`, following the design system in `site/DESIGN.md` (white paper, black ink, one blue, flat 1px border cards; no gradients, glows, grids or neon). It is deployed as the Cloudflare Worker `orbit-site` with static assets and the custom domain `orbit.calpa.me`; the old GitHub Pages copy at `docs/index.html` now redirects there.
+
+The page shows the same evidence as this build log: the 2026-12-23 guided run's seven transactions, contract `CDJXXCUOSKDMA24B6BWH67GOOALQOGJ3NEMR3XI3MX6ZYLXKQ7H6EWBF`, the 145-test suite, and the retention-aware verifier result of 2026-12-26 (32 verified, 55 outside the Soroban RPC retention window, 30 of 30 in-window transfers). No Testnet transaction, evidence table entry or contract changed.

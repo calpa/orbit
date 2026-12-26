@@ -6,7 +6,7 @@
 [![Tests: 145 Vitest](https://img.shields.io/badge/tests-145%20Vitest-6E9F18?logo=vitest&logoColor=white)](tests)
 [![Stellar Testnet](https://img.shields.io/badge/Stellar-Testnet-7D00FF?logo=stellar&logoColor=white)](https://stellar.expert/explorer/testnet/contract/CDJXXCUOSKDMA24B6BWH67GOOALQOGJ3NEMR3XI3MX6ZYLXKQ7H6EWBF)
 [![CI: Luxor](https://img.shields.io/badge/CI-Luxor-0ea5e9)](.luxor/workflows/ci.yml)
-[![Evidence live](https://img.shields.io/badge/evidence-live-16a34a?logo=githubpages&logoColor=white)](https://calpa.github.io/orbit/)
+[![Evidence live](https://img.shields.io/badge/evidence-live-16a34a?logo=cloudflare&logoColor=white)](https://orbit.calpa.me/)
 
 **Give an autonomous agent a task and a hard spending limit. Orbit reserves the budget, buys
 inference, paid API calls and specialist work, and leaves receipts anyone can verify on Stellar
@@ -28,7 +28,7 @@ marketplace; you run the CLI and provider yourself.
 demo is scripted, and the gaps are listed explicitly below and in
 [docs/progress.md](docs/progress.md).**
 
-Public repository: https://github.com/calpa/orbit · Hosted evidence page: https://calpa.github.io/orbit/
+Public repository: https://github.com/calpa/orbit · Hosted evidence page: https://orbit.calpa.me/ (source in [site/](site/))
 
 ## 🚀 What runs today
 
@@ -83,7 +83,8 @@ Other verified Testnet paths recorded in the build log include:
 
 A terminal recording of this run is committed at
 [docs/evidence/testnet-demo-20261223.cast](docs/evidence/testnet-demo-20261223.cast) and presented,
-with one card per transaction, at [docs/index.html](docs/index.html). No secret and no home path is
+with one card per transaction, live at [orbit.calpa.me](https://orbit.calpa.me/) (source in
+[site/](site/); the old `docs/index.html` redirects there). No secret and no home path is
 printed in the recording. The recording of 2026-12-21, from before the buyer-fee retry and the close
 ceiling, is kept at [docs/evidence/testnet-demo.cast](docs/evidence/testnet-demo.cast).
 
@@ -356,7 +357,7 @@ pending reservations and mismatches.
 | `examples/` | `budgeted-agent.ts`, a small SDK procurement example (`pnpm agent`). |
 | `scripts/` | `setup-testnet.ts`, `demo-testnet.ts`, `verify.ts`, `transfers.ts` (expected transfer evidence), `smoke.ts`, `audit.ts` (local secret hygiene scan), `close`/refund/lost-response reproductions, `probe.mjs`, `demo.sh`. |
 | `tests/` | 13 Vitest files, 145 tests: ledger/schemas, x402/fee-route/recovery, escrow, stream, close/close-fee/close-RPC, channel-ops/monitor, setup/setup-flow, operations (watch/doctor/report/registry), ledger properties, reconciliation/audit and audit pattern checks. |
-| `docs/` | [progress.md](docs/progress.md) (build log with transaction hashes), [architecture.md](docs/architecture.md), [decisions/](docs/decisions/) (10 ADRs), [submission.md](docs/submission.md), [submission-plan.md](docs/submission-plan.md), [demo-script.md](docs/demo-script.md), [dev-setup.md](docs/dev-setup.md), [judge-pack/judging-notes.md](docs/judge-pack/judging-notes.md), [evidence/testnet-demo-20261223.cast](docs/evidence/testnet-demo-20261223.cast) with [its record](docs/evidence/testnet-demo-20261223.md), [evidence/testnet-demo.cast](docs/evidence/testnet-demo.cast), [index.html](docs/index.html). |
+| `docs/` | [progress.md](docs/progress.md) (build log with transaction hashes), [architecture.md](docs/architecture.md), [decisions/](docs/decisions/) (10 ADRs), [submission.md](docs/submission.md), [submission-plan.md](docs/submission-plan.md), [demo-script.md](docs/demo-script.md), [dev-setup.md](docs/dev-setup.md), [judge-pack/judging-notes.md](docs/judge-pack/judging-notes.md), [evidence/testnet-demo-20261223.cast](docs/evidence/testnet-demo-20261223.cast) with [its record](docs/evidence/testnet-demo-20261223.md), [evidence/testnet-demo.cast](docs/evidence/testnet-demo.cast), [index.html](docs/index.html) (redirects to the site). The evidence site lives in [site/](site/) and deploys to https://orbit.calpa.me/. |
 | `spike/x402/` | Day-0 x402 v2 payment spike and recorded evidence that informed the design. |
 | Root | `package.json` scripts, `pnpm-workspace.yaml` (workspace + pinned MPP/ws overrides), `pnpm-lock.yaml`, `Cargo.toml`/`Cargo.lock`, `.env.example` (names only), `.luxor/workflows/ci.yml` (Luxor CI: typecheck/lint/test/Rust), `services.example.json`, `Dockerfile`, `.devcontainer/`. |
 
