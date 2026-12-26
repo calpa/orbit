@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted } from "vue";
+import PageHero from "../components/PageHero.vue";
 import { usePageMotion } from "../lib/motion";
 
 usePageMotion();
@@ -92,31 +93,32 @@ const generatedVars = [
 </script>
 
 <template>
-  <section class="page pt-14 pb-16 sm:pt-20">
-    <span class="eyebrow">Run</span>
-    <h1 class="mt-5 text-[34px] leading-[1.08] font-bold tracking-[-0.03em] sm:text-[44px]">
-      Run it yourself.
-    </h1>
-    <p class="mt-5 max-w-[54ch] text-[17px] leading-[1.6] text-muted">
-      Every command runs from the repository root. Start keyless, then try the guided Testnet path.
-    </p>
+  <PageHero
+    eyebrow="Run"
+    index="02"
+    title="Run it"
+    accent="yourself."
+    lede="Every command runs from the repository root. Start keyless, then try the guided Testnet path."
+  />
 
-    <div class="card mt-10 p-6">
-      <h2 class="text-[15.5px] font-semibold">Prerequisites</h2>
-      <ul class="mt-4 grid gap-2 text-[14px] leading-[1.55] text-muted sm:grid-cols-2">
-        <li v-for="item in prereqs" :key="item" class="flex gap-2">
-          <span class="text-accent-deep">✓</span><span>{{ item }}</span>
-        </li>
-      </ul>
-    </div>
-
-    <div class="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
-      <article v-for="step in steps" :key="step.n" class="card p-6">
-        <span class="font-mono text-[12px] font-medium text-brand">{{ step.n }}</span>
-        <h2 class="mt-2 text-[16px] font-semibold">{{ step.title }}</h2>
-        <p class="mt-2 text-[14px] leading-[1.55] text-muted">{{ step.body }}</p>
-        <pre class="code-block"><code>{{ step.cmd }}</code></pre>
-      </article>
+  <section class="bg-bg">
+    <div class="page py-14 sm:py-16">
+      <div class="card p-6">
+        <h2 class="text-[15.5px] font-semibold">Prerequisites</h2>
+        <ul class="mt-4 grid gap-2 text-[14px] leading-[1.55] text-muted sm:grid-cols-2">
+          <li v-for="item in prereqs" :key="item" class="flex gap-2">
+            <span class="text-accent-deep">✓</span><span>{{ item }}</span>
+          </li>
+        </ul>
+      </div>
+      <div class="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <article v-for="step in steps" :key="step.n" class="tile p-6">
+          <span class="font-mono text-[12px] font-medium text-brand">{{ step.n }}</span>
+          <h2 class="mt-2 text-[16px] font-semibold">{{ step.title }}</h2>
+          <p class="mt-2 text-[14px] leading-[1.55] text-muted">{{ step.body }}</p>
+          <pre class="code-block"><code>{{ step.cmd }}</code></pre>
+        </article>
+      </div>
     </div>
   </section>
 

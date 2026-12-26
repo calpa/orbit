@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import IconGlyph from "../components/IconGlyph.vue";
+import PageHero from "../components/PageHero.vue";
 import { usePageMotion } from "../lib/motion";
 
 usePageMotion();
@@ -6,21 +8,25 @@ usePageMotion();
 const loop = [
   {
     n: "01",
+    icon: "shield",
     title: "Operator policy",
     body: "Transaction and daily caps, provider allowlist and emergency stop — local, and enforced on chain when a policy contract is configured.",
   },
   {
     n: "02",
+    icon: "audit",
     title: "SQLite ledger",
     body: "Reserves principal before signing; idempotent settle and release; receipts, income and proofs in one transactional file.",
   },
   {
     n: "03",
+    icon: "layers",
     title: "Three rails",
     body: "x402 exact payments, cumulative MPP vouchers and Soroban escrow — all under one budgeted job.",
   },
   {
     n: "04",
+    icon: "fingerprint",
     title: "Independent verification",
     body: "Reconcile receipts against public chain events; verify hashes and exact transfers without signing keys.",
   },
@@ -106,21 +112,26 @@ const adrs = [
 </script>
 
 <template>
-  <section class="page pt-14 pb-16 sm:pt-20">
-    <span class="eyebrow">Architecture</span>
-    <h1 class="mt-5 max-w-[16ch] text-[34px] leading-[1.08] font-bold tracking-[-0.03em] sm:text-[44px]">
-      One ledger. Three Stellar rails.
-    </h1>
-    <p class="mt-5 max-w-[56ch] text-[17px] leading-[1.6] text-muted">
-      A budgeted procurement loop with task-level cost attribution and receipts anyone can verify.
-    </p>
+  <PageHero
+    eyebrow="Architecture"
+    index="01"
+    title="One ledger."
+    accent="Three Stellar rails."
+    lede="A budgeted procurement loop with task-level cost attribution and receipts anyone can verify."
+  />
 
-    <div class="mt-12 grid gap-4 sm:grid-cols-2">
-      <article v-for="item in loop" :key="item.n" class="card p-6">
-        <span class="font-mono text-[12px] font-medium text-brand">{{ item.n }}</span>
-        <h2 class="mt-2 text-[17px] font-semibold">{{ item.title }}</h2>
-        <p class="mt-2 text-[14px] leading-[1.55] text-muted">{{ item.body }}</p>
-      </article>
+  <section class="bg-bg">
+    <div class="page py-14 sm:py-16">
+      <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <article v-for="item in loop" :key="item.n" class="tile p-5">
+          <div class="flex items-center justify-between gap-3">
+            <span class="icon-tile"><IconGlyph :name="item.icon" class="size-5" /></span>
+            <span class="font-mono text-[11px] text-dim">{{ item.n }}</span>
+          </div>
+          <h2 class="mt-4 font-display text-[18px] font-semibold tracking-[-0.02em]">{{ item.title }}</h2>
+          <p class="mt-2 text-[13.5px] leading-[1.55] text-muted">{{ item.body }}</p>
+        </article>
+      </div>
     </div>
   </section>
 

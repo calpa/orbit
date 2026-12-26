@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PageHero from "../components/PageHero.vue";
 import { usePageMotion } from "../lib/motion";
 import {
   AUDIT_ANCHOR_TX,
@@ -27,49 +28,47 @@ const contracts = [
 </script>
 
 <template>
-  <section class="page pt-14 pb-16 sm:pt-20">
-    <span class="eyebrow">Evidence</span>
-    <h1 class="mt-5 text-[34px] leading-[1.08] font-bold tracking-[-0.03em] sm:text-[44px]">
-      Evidence, not screenshots.
-    </h1>
-    <p class="mt-5 max-w-[54ch] text-[17px] leading-[1.6] text-muted">
-      Every claim points at a Testnet transaction, a contract, or a check you can re-run.
-    </p>
-
-    <div class="mt-10 grid gap-4 sm:grid-cols-3">
-      <div class="card p-6">
-        <p class="label">Verified · {{ VERIFY_RESULT.date }}</p>
-        <p class="mt-2 text-[30px] font-bold tracking-[-0.02em] tabular-nums">
+  <PageHero
+    eyebrow="Evidence"
+    index="03"
+    title="Evidence, not"
+    accent="screenshots."
+    lede="Every claim points at a Testnet transaction, a contract, or a check you can re-run."
+  >
+    <div class="grid gap-3 sm:grid-cols-3">
+      <div class="glass-dark rounded-2xl p-5">
+        <p class="label-light">Verified · {{ VERIFY_RESULT.date }}</p>
+        <p class="mt-2 font-display text-[30px] leading-none font-bold tracking-[-0.02em] tabular-nums text-white">
           <span :data-count="VERIFY_RESULT.verified">{{ VERIFY_RESULT.verified }}</span>
-          <span class="text-[18px] font-semibold text-dim">/ {{ VERIFY_RESULT.totalRecorded }}</span>
+          <span class="text-[17px] font-semibold text-night-muted">/ {{ VERIFY_RESULT.totalRecorded }}</span>
         </p>
-        <p class="mt-1 text-[13px] leading-[1.5] text-muted">recorded txs inside RPC retention</p>
+        <p class="mt-2 text-[12.5px] leading-[1.5] text-night-muted">recorded txs inside RPC retention</p>
       </div>
-      <div class="card p-6">
-        <p class="label">Transfers matched</p>
-        <p class="mt-2 text-[30px] font-bold tracking-[-0.02em] tabular-nums">
+      <div class="glass-dark rounded-2xl p-5">
+        <p class="label-light">Transfers matched</p>
+        <p class="mt-2 font-display text-[30px] leading-none font-bold tracking-[-0.02em] tabular-nums text-white">
           {{ VERIFY_RESULT.transfersInWindow }}
         </p>
-        <p class="mt-1 text-[13px] leading-[1.5] text-muted">
+        <p class="mt-2 text-[12.5px] leading-[1.5] text-night-muted">
           exact transfer events in window ({{ VERIFY_RESULT.totalTransfers }} total)
         </p>
       </div>
-      <div class="card p-6">
-        <p class="label">Automated tests</p>
-        <p class="mt-2 text-[30px] font-bold tracking-[-0.02em] tabular-nums">
+      <div class="glass-dark rounded-2xl p-5">
+        <p class="label-light">Automated tests</p>
+        <p class="mt-2 font-display text-[30px] leading-none font-bold tracking-[-0.02em] tabular-nums text-white">
           <span :data-count="VERIFY_RESULT.tests">{{ VERIFY_RESULT.tests }}</span>
         </p>
-        <p class="mt-1 text-[13px] leading-[1.5] text-muted">
+        <p class="mt-2 text-[12.5px] leading-[1.5] text-night-muted">
           Vitest ({{ VERIFY_RESULT.testFiles }} files) + {{ VERIFY_RESULT.rustTests }} Rust tests
         </p>
       </div>
     </div>
-    <p class="mt-4 max-w-[80ch] text-[13px] leading-relaxed text-dim">
+    <p class="mt-4 max-w-[84ch] text-[12.5px] leading-relaxed text-night-muted">
       {{ VERIFY_RESULT.outside }} older txs are outside the Soroban RPC's ~7-day window (120,960
       ledgers); Horizon confirms they exist and reports envelope evidence, and every hash stays on
       stellar.expert.
     </p>
-  </section>
+  </PageHero>
 
   <section class="border-t border-line bg-surface">
     <div class="page py-16 sm:py-20">

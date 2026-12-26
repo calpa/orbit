@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PageHero from "../components/PageHero.vue";
 import { usePageMotion } from "../lib/motion";
 import { CONTRACT_ID, explorerContract, short } from "../data/evidence";
 
@@ -94,24 +95,22 @@ const limits = [
 </script>
 
 <template>
-  <section class="page pt-14 pb-16 sm:pt-20">
-    <span class="eyebrow">Trust &amp; security</span>
-    <h1 class="mt-5 max-w-[18ch] text-[34px] leading-[1.08] font-bold tracking-[-0.03em] sm:text-[44px]">
-      Trust, made checkable.
-    </h1>
-    <p class="mt-5 max-w-[54ch] text-[17px] leading-[1.6] text-muted">
-      Caps in the client and on chain, audited OpenZeppelin blocks, and independent verification
-      instead of self-attestation alone.
-    </p>
-    <div class="mt-7 flex flex-wrap gap-4 text-[14px] font-semibold">
-      <a class="text-brand hover:text-brand-deep" href="https://github.com/calpa/orbit/blob/main/docs/security.md">
+  <PageHero
+    eyebrow="Trust & security"
+    index="05"
+    title="Trust,"
+    accent="made checkable."
+    lede="Caps in the client and on chain, audited OpenZeppelin blocks, and independent verification instead of self-attestation alone."
+  >
+    <div class="flex flex-wrap gap-3">
+      <a class="btn-outline-light" href="https://github.com/calpa/orbit/blob/main/docs/security.md">
         Security &amp; trust model ↗
       </a>
-      <a class="text-brand hover:text-brand-deep" href="https://github.com/calpa/orbit/blob/main/docs/verification.md">
+      <a class="btn-outline-light" href="https://github.com/calpa/orbit/blob/main/docs/verification.md">
         How to verify ↗
       </a>
     </div>
-  </section>
+  </PageHero>
 
   <section class="border-t border-line bg-surface">
     <div class="page py-16 sm:py-20">

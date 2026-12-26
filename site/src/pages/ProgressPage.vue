@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PageHero from "../components/PageHero.vue";
 import { usePageMotion } from "../lib/motion";
 
 usePageMotion();
@@ -62,28 +63,30 @@ const docs = [
 </script>
 
 <template>
-  <section class="page pt-14 pb-16 sm:pt-20">
-    <span class="eyebrow">Build log</span>
-    <h1 class="mt-5 text-[34px] leading-[1.08] font-bold tracking-[-0.03em] sm:text-[44px]">
-      Build log and limits.
-    </h1>
-    <p class="mt-5 max-w-[54ch] text-[17px] leading-[1.6] text-muted">
-      What shipped, in the open — and what is still missing.
-    </p>
+  <PageHero
+    eyebrow="Build log"
+    index="04"
+    title="Build log"
+    accent="and limits."
+    lede="What shipped, in the open — and what is still missing."
+  />
 
-    <ol class="mt-12 border-t border-line">
-      <li
-        v-for="item in timeline"
-        :key="item.date"
-        class="grid gap-x-8 gap-y-2 border-b border-line py-5 sm:grid-cols-[9rem_1fr]"
-      >
-        <span class="font-mono text-[12.5px] text-dim tabular-nums">{{ item.date }}</span>
-        <div>
-          <h2 class="text-[16px] font-semibold">{{ item.title }}</h2>
-          <p class="mt-1.5 max-w-[68ch] text-[14px] leading-[1.55] text-muted">{{ item.body }}</p>
-        </div>
-      </li>
-    </ol>
+  <section class="bg-bg">
+    <div class="page py-14 sm:py-16">
+      <ol class="tile divide-y divide-line overflow-hidden">
+        <li
+          v-for="item in timeline"
+          :key="item.date"
+          class="grid gap-x-8 gap-y-2 p-5 transition-colors hover:bg-hover/60 sm:grid-cols-[9rem_1fr]"
+        >
+          <span class="pt-0.5 font-mono text-[12px] font-medium text-brand-deep tabular-nums">{{ item.date }}</span>
+          <div>
+            <h2 class="font-display text-[18px] font-semibold tracking-[-0.02em]">{{ item.title }}</h2>
+            <p class="mt-1.5 max-w-[72ch] text-[14px] leading-[1.55] text-muted">{{ item.body }}</p>
+          </div>
+        </li>
+      </ol>
+    </div>
   </section>
 
   <section class="border-t border-line bg-surface">
