@@ -4,6 +4,7 @@ import EvidencePage from "./pages/EvidencePage.vue";
 import HomePage from "./pages/HomePage.vue";
 import ProgressPage from "./pages/ProgressPage.vue";
 import RunPage from "./pages/RunPage.vue";
+import TrustPage from "./pages/TrustPage.vue";
 
 const router = createRouter({
   history: createWebHistory(),
@@ -14,6 +15,7 @@ const router = createRouter({
     { path: "/run", name: "run", component: RunPage, meta: { title: "Run — Orbit" } },
     { path: "/evidence", name: "evidence", component: EvidencePage, meta: { title: "Evidence — Orbit" } },
     { path: "/progress", name: "progress", component: ProgressPage, meta: { title: "Build log — Orbit" } },
+    { path: "/trust", name: "trust", component: TrustPage, meta: { title: "Trust & security — Orbit" } },
     { path: "/:pathMatch(.*)*", redirect: "/" },
   ],
 });

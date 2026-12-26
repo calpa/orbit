@@ -1,0 +1,69 @@
+name: release-build
+
+# Tag-driven reproducible release: builds the source archive and every Soroban
+# contract inside the official stellar-cli image pinned by digest (SEP-58),
+# embeds the SEP-58/SEP-55 metadata, attests the Wasm provenance with GitHub,
+# and publishes archive + Wasm + checksums as release assets.
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+  id-token: write
+  attestations: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      IMAGE: docker.io/stellar/stellar-cli@sha256:e52b73bd1ddd4509663ce0ce9f962801361076af62e6a474dab2f271f49c6ca5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Build source archive (SEP-58)
+        run: |
+          git status --porcelain | (! grep .)
+          git archive --format=tar.gz --prefix=orbit-src/ HEAD -o orbit-src.tar.gz
+          sha256sum orbit-src.tar.gz | tee source.sha256
+
+      - name: Build contracts in the official stellar-cli image
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          SOURCE_SHA=$(cut -d' ' -f1 source.sha256)
+          SOURCE_URI="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/orbit-src.tar.gz"
+          mkdir -p dist
+          for P in task-escrow spend-policy policy-vault; do
+            docker run --rm -v "$PWD:/source" -w /source --entrypoint stellar "$IMAGE" contract build \
+              --manifest-path="contracts/$P/Cargo.toml" --package="$P" --optimize --locked \
+              --meta "bldimg=$IMAGE" \
+              --meta "source_sha256=$SOURCE_SHA" \
+              --meta "source_uri=$SOURCE_URI" \
+              --meta "bldopt=--manifest-path=contracts/$P/Cargo.toml" \
+              --meta "bldopt=--package=$P" \
+              --meta "bldopt=--optimize" \
+              --meta "bldopt=--locked" \
+              --meta "source_repo=github:${GITHUB_REPOSITORY}" \
+              --meta "home_domain=calpa.me"
+            cp "target/wasm32v1-none/release/${P//-/_}.wasm" "dist/"
+          done
+          (cd dist && sha256sum ./*.wasm) | tee wasm.sha256
+
+      - name: Attest Wasm provenance (SEP-55)
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: "dist/*.wasm"
+
+      - name: Publish release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" \
+            --title "Orbit ${TAG}" \
+            --notes "Reproducible build in ${IMAGE}. Source archive, Wasm and checksums are asset-pinned; Wasm provenance is attested (SEP-55)."
+          gh release upload "$TAG" orbit-src.tar.gz source.sha256 wasm.sha256 dist/*.wasm --clobber

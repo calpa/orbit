@@ -7,7 +7,7 @@ import vue from "@vitejs/plugin-vue";
 import { defineConfig, type Plugin } from "vite";
 
 const ROOT = fileURLToPath(new URL(".", import.meta.url));
-const ROUTES = ["architecture", "run", "evidence", "progress"];
+const ROUTES = ["architecture", "run", "evidence", "progress", "trust"];
 
 // After the client build writes index.html, copy the SPA shell into one
 // directory per client-side route so deep links are real static assets for

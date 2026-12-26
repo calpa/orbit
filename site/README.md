@@ -4,6 +4,12 @@ Source for the Orbit evidence site: **Vue 3 + vue-router SPA + TypeScript + Tail
 deployed as a Cloudflare Worker (`orbit-site`) with static assets, SPA fallback and the custom
 domain `orbit.calpa.me`.
 
+The visual design follows the public **Stripe** DESIGN.md from
+[DesignMD](https://designmd.me/discover/stripe): light `#F6F9FC` canvas, navy `#0A2540` ink,
+violet `#635BFF` primary, teal `#00D4AA` success, Inter + JetBrains Mono, 12px cards with soft
+elevation, generous whitespace and short copy. Tokens and component rules are documented in
+`DESIGN.md` and implemented in `src/style.css`.
+
 This folder is independent of the root pnpm workspace: `pnpm install` at the repository root does
 not touch it, so the judge path is unchanged.
 
@@ -12,10 +18,11 @@ not touch it, so the judge path is unchanged.
 | Path | What it covers |
 | --- | --- |
 | `/` | Overview: hero, `pnpm verify` status card, how it works, three ways to evaluate, real vs limited, links |
-| `/architecture` | One ledger, three rails (x402 v2, MPP channel, Soroban escrow), ledger invariants, recovery, 10 ADRs |
+| `/architecture` | One ledger, three rails (x402 v2, MPP channel, Soroban escrow), enterprise upgrade, ledger invariants, recovery, 14 ADRs |
 | `/run` | Prerequisites, the four command paths, the 2026-12-23 recording player, policy and generated env variables |
 | `/evidence` | Verifier result, the seven 2026-12-23 transactions, escrow contract, extra verified paths, how to check |
 | `/progress` | Build-log timeline and honest limits + links to the source documents |
+| `/trust` | SEP-41 assets, contracts, OpenZeppelin and independent authorities, controls and non-claims |
 
 Unknown paths redirect to `/`.
 
@@ -41,7 +48,8 @@ npm run deploy  # check && build && cf deploy (needs the Cloudflare CLI logged i
 is off: the only public entry is the custom domain.
 
 The Vite config also has a tiny `orbit-route-shells` build plugin: after the client build it copies
-`index.html` into `architecture/`, `run/`, `evidence/` and `progress/` under the assets directory, so
+`index.html` into `architecture/`, `run/`, `evidence/`, `progress/` and `trust/` under the assets
+directory, so
 deep links answer 200 (or a 307 to the trailing-slash directory) for browsers, curl and link
 unfurlers without relying on Worker fallback.
 

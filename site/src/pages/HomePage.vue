@@ -10,105 +10,102 @@ usePageMotion();
 const steps = [
   {
     n: "01",
-    title: "Operator sets the limits",
-    body: "Per-transaction and per-UTC-day caps, a provider allowlist and an emergency stop — all local environment settings.",
+    title: "Operator sets limits",
+    body: "Per-transaction and daily caps, provider allowlist, emergency stop.",
   },
   {
     n: "02",
     title: "Reserve before signing",
-    body: "Every purchase is reserved in a local SQLite ledger first, so a crash or a retry never double-spends.",
+    body: "The SQLite ledger reserves principal first, so retries never double-spend.",
   },
   {
     n: "03",
     title: "Pay on Stellar",
-    body: "x402 exact payments, cumulative MPP channel vouchers, or Soroban escrow for specialist work.",
+    body: "x402 exact, MPP vouchers or Soroban escrow — one budgeted loop.",
   },
   {
     n: "04",
     title: "Verify independently",
-    body: "Local receipts reconcile against public chain evidence. Anyone can re-check each recorded hash without signing keys.",
+    body: "Receipts reconcile against public chain evidence without keys.",
   },
 ];
 
 const ways = [
   {
-    title: "1. Keyless simulation",
-    body: "No keys, model or network after install. Shows the ledger, receipts and budget lifecycle without pretending to be chain evidence.",
+    title: "Keyless simulation",
+    body: "No keys, model or network after install. Fully simulated.",
     cmd: "pnpm demo",
-    bullets: ["three budgeted lines", "proofs labelled simulated"],
+    bullets: ["ledger, receipts and budgets"],
   },
   {
-    title: "2. Guided Testnet demo",
-    body: "Creates fresh Friendbot accounts, deploys a pinned one-way channel and settles real x402 and escrow payments. Service output is scripted.",
-    cmd: "pnpm setup:testnet\npnpm demo:testnet",
-    bullets: ["real x402 and escrow settlement", "four cumulative vouchers"],
+    title: "Guided Testnet",
+    body: "Fresh Friendbot keys, a pinned channel and real settlement.",
+    cmd: "pnpm setup:testnet --asset usdc\npnpm demo:testnet",
+    bullets: ["x402 · MPP vouchers · escrow", "on-chain SpendPolicy"],
   },
   {
-    title: "3. Independent verification",
-    body: "Runs typecheck, Biome, 145 Vitest tests and the Rust contract tests, then compares every reachable recorded hash with exact Testnet transfer events.",
+    title: "Verify independently",
+    body: "Typecheck, lint, tests, Rust contracts and a keyless RPC check.",
     cmd: "pnpm verify",
-    bullets: [
-      "no signing keys required",
-      `${VERIFY_RESULT.verified} verified · ${VERIFY_RESULT.outside} outside retention`,
-    ],
+    bullets: ["no signing keys", `${VERIFY_RESULT.verified} verified · ${VERIFY_RESULT.outside} aged out`],
   },
 ];
 
 const real = [
-  "Fresh Testnet keys, channel deployment and confirmed transactions",
-  "x402 inference and API settlement through the public facilitator",
-  "Soroban escrow fund, deliver and accept",
-  "MPP cumulative vouchers and one aggregate close",
-  "Budget reservations, local receipts and independent transfer checks",
+  "Fresh Testnet keys, channel and contract deployments",
+  "x402 payments through the public facilitator",
+  "Soroban escrow fund → deliver → accept",
+  "On-chain SpendPolicy authorize before payments",
 ];
 
 const limited = [
-  "The guided backend, API response and specialist output are scripted",
-  "The specialist is not an independent marketplace participant yet",
-  "Service discovery inspects a supplied URL; there is no registry",
-  "No Mainnet, hosted watcher, production custody or security audit",
-  "History depends on Testnet RPC retention; aged-out hashes stay on stellar.expert",
+  "Guided service output is scripted",
+  "No specialist marketplace or registry yet",
+  "Testnet only — no Mainnet, no custody audit",
+  "RPC keeps ~7 days; older hashes live on stellar.expert",
 ];
 </script>
 
 <template>
-  <section class="page pt-16 pb-20 sm:pt-24 sm:pb-28">
-    <div class="grid gap-14 lg:grid-cols-[1.1fr_0.9fr] lg:items-start lg:gap-16">
+  <section class="relative overflow-hidden">
+    <div class="hero-glow" aria-hidden="true"></div>
+    <div class="page relative grid gap-12 pt-16 pb-20 sm:pt-24 sm:pb-24 lg:grid-cols-[1.08fr_0.92fr] lg:items-center lg:gap-16">
       <div>
         <span class="eyebrow">
-          <span class="size-1.5 rounded-full bg-brand"></span>
+          <span class="live-dot inline-block size-1.5 rounded-full bg-accent"></span>
           Stellar Testnet · MIT open source
         </span>
         <h1 class="h1 mt-6 max-w-[13ch]">A budget an agent cannot break.</h1>
-        <p class="mt-6 max-w-[52ch] text-[17px] leading-[1.65] text-muted">
-          Orbit is an open-source CLI and TypeScript SDK for autonomous agents. It reserves budget
-          before every purchase, pays through Stellar, and leaves receipts anyone can verify.
+        <p class="mt-6 max-w-[46ch] text-[17px] leading-[1.6] text-muted">
+          Open-source CLI and TypeScript SDK that reserves budget before every purchase, settles on
+          Stellar, and leaves receipts anyone can verify.
         </p>
         <div class="mt-8 flex flex-wrap items-center gap-3">
           <RouterLink class="btn-primary" to="/evidence">See Testnet evidence</RouterLink>
           <a class="btn-secondary" href="https://github.com/calpa/orbit">Read the README</a>
         </div>
-        <dl class="mt-10 flex flex-wrap gap-x-10 gap-y-4 border-t border-line pt-6">
+        <dl class="mt-10 grid max-w-md grid-cols-3 gap-6 border-t border-line pt-6">
           <div>
-            <dt class="label">Test suite</dt>
-            <dd class="mt-1 text-[15px] font-semibold tabular-nums">
-              <span data-count="145">{{ VERIFY_RESULT.tests }}</span> Vitest tests
+            <dt class="label">Tests</dt>
+            <dd class="mt-1 text-[20px] font-semibold tabular-nums">
+              <span :data-count="VERIFY_RESULT.tests">{{ VERIFY_RESULT.tests }}</span>
             </dd>
+            <dd class="text-[12px] text-dim">Vitest + Rust</dd>
           </div>
           <div>
-            <dt class="label">Latest guided run</dt>
-            <dd class="mt-1 text-[15px] font-semibold tabular-nums">
-              <span data-count="7">7</span> transactions
-            </dd>
-          </div>
-          <div>
-            <dt class="label">Transfer match</dt>
-            <dd class="mt-1 text-[15px] font-semibold tabular-nums">
+            <dt class="label">Transfers</dt>
+            <dd class="mt-1 text-[20px] font-semibold tabular-nums">
               <span
-                data-count="79"
+                :data-count="VERIFY_RESULT.totalTransfers"
                 :data-count-suffix="` / ${VERIFY_RESULT.totalTransfers}`"
               >{{ VERIFY_RESULT.totalTransfers }} / {{ VERIFY_RESULT.totalTransfers }}</span>
             </dd>
+            <dd class="text-[12px] text-dim">matched on chain</dd>
+          </div>
+          <div>
+            <dt class="label">Contracts</dt>
+            <dd class="mt-1 text-[20px] font-semibold tabular-nums">3</dd>
+            <dd class="text-[12px] text-dim">escrow · policy · vault</dd>
           </div>
         </dl>
       </div>
@@ -116,25 +113,24 @@ const limited = [
     </div>
   </section>
 
-  <section class="border-t border-line">
+  <section class="border-t border-line bg-surface">
     <div class="page py-16 sm:py-20">
       <h2 class="h2">How it works</h2>
       <p class="lede">
-        One budgeted procurement loop across three Stellar payment patterns, with a single receipt
-        model. Operators keep the caps; the agent never holds the keys to the budget.
+        One budgeted loop across three Stellar payment rails and one receipt model.
       </p>
       <div class="mt-10">
         <RailsDiagram />
       </div>
       <div class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <article v-for="step in steps" :key="step.n" class="card p-5">
-          <span class="font-mono text-[12px] text-dim">{{ step.n }}</span>
-          <h3 class="mt-3 text-[16px] font-semibold">{{ step.title }}</h3>
-          <p class="mt-2 text-[14px] leading-[1.6] text-muted">{{ step.body }}</p>
+          <span class="font-mono text-[12px] font-medium text-brand">{{ step.n }}</span>
+          <h3 class="mt-2 text-[15px] font-semibold">{{ step.title }}</h3>
+          <p class="mt-1.5 text-[13.5px] leading-[1.55] text-muted">{{ step.body }}</p>
         </article>
       </div>
       <p class="mt-6 text-[14px]">
-        <RouterLink class="font-medium text-brand hover:text-brand-deep" to="/architecture">
+        <RouterLink class="font-semibold text-brand hover:text-brand-deep" to="/architecture">
           Read the architecture →
         </RouterLink>
       </p>
@@ -144,51 +140,52 @@ const limited = [
   <section class="border-t border-line">
     <div class="page py-16 sm:py-20">
       <h2 class="h2">Three ways to evaluate</h2>
-      <p class="lede">
-        Start with the zero-friction simulation, then run the real Testnet path with throwaway keys.
-        The verifier independently checks the public evidence without any signing secret.
-      </p>
+      <p class="lede">Start simulated, run real Testnet keys, or check the evidence without secrets.</p>
       <div class="mt-10 grid grid-cols-1 gap-4 md:grid-cols-3">
         <article v-for="way in ways" :key="way.title" class="card flex flex-col p-6">
-          <h3 class="text-[16px] font-semibold">{{ way.title }}</h3>
-          <p class="mt-2 text-[15px] leading-[1.6] text-muted">{{ way.body }}</p>
+          <h3 class="text-[17px] font-semibold">{{ way.title }}</h3>
+          <p class="mt-2 text-[14.5px] leading-[1.6] text-muted">{{ way.body }}</p>
           <pre class="code-block"><code>{{ way.cmd }}</code></pre>
-          <ul class="mt-4 space-y-2 text-[14px] text-muted">
-            <li v-for="b in way.bullets" :key="b">• {{ b }}</li>
+          <ul class="mt-4 space-y-1.5 text-[13.5px] text-muted">
+            <li v-for="b in way.bullets" :key="b" class="flex gap-2">
+              <span class="text-accent-deep">✓</span><span>{{ b }}</span>
+            </li>
           </ul>
         </article>
       </div>
       <p class="mt-6 text-[14px]">
-        <RouterLink class="font-medium text-brand hover:text-brand-deep" to="/run">
+        <RouterLink class="font-semibold text-brand hover:text-brand-deep" to="/run">
           Full run guide and recording →
         </RouterLink>
       </p>
     </div>
   </section>
 
-  <section class="border-t border-line">
+  <section class="border-t border-line bg-surface">
     <div class="page py-16 sm:py-20">
       <h2 class="h2">What is real, and what is not</h2>
-      <p class="lede">
-        Orbit deliberately separates chain-verifiable settlement from scripted service behavior.
-      </p>
+      <p class="lede">Chain settlement is real and verifiable; guided service output is scripted.</p>
       <div class="mt-10 grid gap-4 md:grid-cols-2">
         <article class="card p-6">
           <h3 class="flex items-center gap-2 text-[16px] font-semibold">
-            <span class="size-2 rounded-full bg-brand"></span>
-            Real in the guided path
+            <span class="size-2 rounded-full bg-accent"></span>
+            Real on Testnet
           </h3>
-          <ul class="mt-4 space-y-2.5 text-[15px] leading-[1.6] text-muted">
-            <li v-for="item in real" :key="item">{{ item }}</li>
+          <ul class="mt-4 space-y-2 text-[14.5px] leading-[1.55] text-muted">
+            <li v-for="item in real" :key="item" class="flex gap-2.5">
+              <span class="mt-[3px] text-accent-deep">✓</span><span>{{ item }}</span>
+            </li>
           </ul>
         </article>
         <article class="card p-6">
           <h3 class="flex items-center gap-2 text-[16px] font-semibold">
-            <span class="size-2 rounded-full bg-dim"></span>
-            Still limited or scripted
+            <span class="size-2 rounded-full bg-accent-warn"></span>
+            Limited or scripted
           </h3>
-          <ul class="mt-4 space-y-2.5 text-[15px] leading-[1.6] text-muted">
-            <li v-for="item in limited" :key="item">{{ item }}</li>
+          <ul class="mt-4 space-y-2 text-[14.5px] leading-[1.55] text-muted">
+            <li v-for="item in limited" :key="item" class="flex gap-2.5">
+              <span class="mt-[3px] text-dim">•</span><span>{{ item }}</span>
+            </li>
           </ul>
         </article>
       </div>
@@ -196,23 +193,30 @@ const limited = [
   </section>
 
   <section class="border-t border-line">
-    <div class="page grid gap-4 py-16 sm:grid-cols-2 sm:py-20">
-      <RouterLink class="card p-6 hover:bg-surface" to="/evidence">
-        <p class="label">Evidence</p>
-        <h3 class="mt-2 text-[18px] font-semibold">The seven transactions and the contract</h3>
-        <p class="mt-2 text-[14px] leading-[1.6] text-muted">
-          Open any row on stellar.expert, see the retention-aware verifier result, and check the
-          extra verified paths.
+    <div class="page grid gap-4 py-16 sm:grid-cols-3 sm:py-20">
+      <RouterLink class="card p-6" to="/trust">
+        <p class="label text-brand">Trust &amp; security</p>
+        <h3 class="mt-2 text-[17px] font-semibold">Audited blocks, independent checks</h3>
+        <p class="mt-2 text-[14px] leading-[1.55] text-muted">
+          SEP-41 assets, an OpenZeppelin policy vault and honest limits.
         </p>
-        <p class="mt-4 text-[14px] font-medium text-brand">Open evidence →</p>
+        <p class="mt-4 text-[14px] font-semibold text-brand">Trust model →</p>
       </RouterLink>
-      <RouterLink class="card p-6 hover:bg-surface" to="/progress">
-        <p class="label">Build log</p>
-        <h3 class="mt-2 text-[18px] font-semibold">How it got here, and what is still missing</h3>
-        <p class="mt-2 text-[14px] leading-[1.6] text-muted">
-          Milestones from the day-0 x402 spike to the judge-facing README, plus the honest limits.
+      <RouterLink class="card p-6" to="/evidence">
+        <p class="label text-brand">Evidence</p>
+        <h3 class="mt-2 text-[17px] font-semibold">Transactions you can open</h3>
+        <p class="mt-2 text-[14px] leading-[1.55] text-muted">
+          Every hash on stellar.expert, plus the retention-aware verifier result.
         </p>
-        <p class="mt-4 text-[14px] font-medium text-brand">Read the build log →</p>
+        <p class="mt-4 text-[14px] font-semibold text-brand">Open evidence →</p>
+      </RouterLink>
+      <RouterLink class="card p-6" to="/progress">
+        <p class="label text-brand">Build log</p>
+        <h3 class="mt-2 text-[17px] font-semibold">What shipped, what is missing</h3>
+        <p class="mt-2 text-[14px] leading-[1.55] text-muted">
+          Milestones from the day-0 x402 spike to today's build.
+        </p>
+        <p class="mt-4 text-[14px] font-semibold text-brand">Read the log →</p>
       </RouterLink>
     </div>
   </section>
