@@ -54,7 +54,7 @@ In our clean-archive rehearsal of this head, `corepack enable` took 0.245 second
 
 ## What is verified on Testnet
 
-Current verification passes TypeScript, Biome, 145 Vitest tests in 13 files and the locked Rust contract tests (escrow and spend-policy). `pnpm run audit:local` and `pnpm audit` pass (transitive `axios` is overridden to `1.22.0`). Hosted Luxor CI and GitGuardian passed on PR #1 head `d7e207f` on 2026-12-24. The independent Testnet verifier reports 87 successful transactions plus one expected failure, with 79 of 79 expected transfers matched.
+Current verification passes TypeScript, Biome, 145 Vitest tests in 13 files and the locked Rust contract tests (escrow and spend-policy). `pnpm run audit:local` and `pnpm audit` pass (transitive `axios` is overridden to `1.22.0`). Hosted Luxor CI and GitGuardian passed on PR #1 head `d7e207f` on 2026-12-24. The independent Testnet verifier re-checks every recorded transaction still inside the public Soroban RPC's roughly seven-day retention window: on 2026-12-26 that was 32 of 87 successful transactions with 30 of 30 in-window transfers matched (on 2026-12-24 all 87 and 79 of 79 were inside the window). Hashes that have aged out are reported as outside retention and remain checkable on Horizon and stellar.expert.
 
 Representative public evidence. The guided rows without a date are from the run of 2026-12-21:
 

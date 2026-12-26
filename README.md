@@ -61,8 +61,12 @@ The current Soroban escrow contract is
 [`CDJXXCUOSKDMA24B6BWH67GOOALQOGJ3NEMR3XI3MX6ZYLXKQ7H6EWBF`](https://stellar.expert/explorer/testnet/contract/CDJXXCUOSKDMA24B6BWH67GOOALQOGJ3NEMR3XI3MX6ZYLXKQ7H6EWBF),
 deployed in `9161dfead4ce0ae0f3067a4946e2bfcbb3300853aa7e16df921cb63961988777`
 ([build log](docs/progress.md)). At the time of writing, `pnpm verify` passes TypeScript, Biome,
-145 Vitest tests in 13 files and the locked Rust contract tests, then independently checks 87
-recorded Testnet transactions plus one expected failure and matches 79 of 79 expected transfers.
+145 Vitest tests in 13 files and the locked Rust contract tests, then independently re-checks every
+recorded Testnet transaction that is still inside the public Soroban RPC's roughly seven-day
+retention window: on 2026-12-26 that was 32 of the 87 recorded successful transactions and 30 of 30
+expected transfers in that window, with the rest reported as outside retention. On 2026-12-24 all
+87 transactions and 79 of 79 transfers were still inside the window. Aged-out hashes remain
+checkable on Horizon and stellar.expert.
 
 Other verified Testnet paths recorded in the build log include:
 
@@ -149,13 +153,15 @@ file.
 - `pnpm verify`: runs `pnpm check` (TypeScript), `pnpm lint` (Biome), `pnpm test` (Vitest; 145 tests
   in 13 files at this commit), `cargo test --locked -j1` (Rust contract tests), `pnpm run audit:local`
   (secret hygiene scan), then `tsx scripts/verify.ts`. The independent verifier queries Testnet RPC
-  without signing keys, prints
-  `Verified expected failure
-  c7eb5a4b210b0bc3bb1113057f7a0dee6441be1d8f7475c6bcdbc5b755f448a1`, prints `SUCCESS <hash>` per
-  transaction, and ends with `<N> successful transactions verified plus one expected failure, <M>
-  of <T> transfers matched` (87 and 79 of 79 at this commit). The clean-archive rehearsal of
-  2026-12-23 took 148.547 s. Historical evidence can become unavailable if Testnet RPC retention
-  drops it.
+  without signing keys, prints `SUCCESS <hash>` for every transaction still inside the Soroban RPC
+  retention window, marks any aged-out hash with `OUTSIDE_RETENTION <hash>`, and ends with
+  `<N> successful transactions verified, <K> outside the Soroban RPC retention window, one expected
+  failure; <M> of <T> expected transfers matched in the verified window` (2026-12-26: 32 verified,
+  55 outside, 30 of 30 in-window transfers; 2026-12-24: all 87 and 79 of 79 inside the window). The
+  expected-failure transaction `c7eb5a4b210b0bc3bb1113057f7a0dee6441be1d8f7475c6bcdbc5b755f448a1`
+  is asserted `FAILED` while inside the window and reported as outside retention once it ages out.
+  The clean-archive rehearsal of 2026-12-23 took 148.547 s. Aged-out hashes remain visible on
+  Horizon and stellar.expert.
 - `pnpm setup:testnet`: logs account creation/funding, `Building the pinned one-way channel
   contract`, `Deploying a fresh Testnet channel`, and `Closing the channel would now cost about
   <stroops> stroops, within the close ceiling of 50000000`; then prints `Buyer: ...`, `Provider:
@@ -367,7 +373,7 @@ in [docs/judge-pack/judging-notes.md](docs/judge-pack/judging-notes.md).
 
 | Question (points) | Short answer and where to check |
 |---|---|
-| **Working product (30)** — does it build, run and do what the README says? | `pnpm demo` is the keyless simulated baseline; `pnpm setup:testnet` + `pnpm demo:testnet` runs the live guided path; `pnpm orbit doctor`, `report`, `services` and `watch` cover local diagnostics and operations; `pnpm verify` runs TypeScript, Biome, 145 Vitest tests, the locked Rust contract tests, the local secret audit and independently checks 87 recorded Testnet transactions with 79 of 79 transfers matched. Hashes and timings are in [docs/progress.md](docs/progress.md) and expected transfers in [scripts/transfers.ts](scripts/transfers.ts). Limits: scripted service output, Testnet only. |
+| **Working product (30)** — does it build, run and do what the README says? | `pnpm demo` is the keyless simulated baseline; `pnpm setup:testnet` + `pnpm demo:testnet` runs the live guided path; `pnpm orbit doctor`, `report`, `services` and `watch` cover local diagnostics and operations; `pnpm verify` runs TypeScript, Biome, 145 Vitest tests, the locked Rust contract tests, the local secret audit and independently re-checks every recorded Testnet transaction still inside the RPC retention window (32 of 87 on 2026-12-26; all 87 with 79 of 79 transfers on 2026-12-24), reporting aged-out hashes as outside retention instead of failing. Hashes and timings are in [docs/progress.md](docs/progress.md) and expected transfers in [scripts/transfers.ts](scripts/transfers.ts). Limits: scripted service output, Testnet only. |
 | **Innovation (25)** — new for Stellar or a real twist? | One budgeted procurement loop composes three Stellar payment patterns: x402 v2 exact payments with a sponsored route and one buyer-paid fee retry from the same signature; Soroban escrow with deliver/accept/refund; MPP cumulative per-stream vouchers with one aggregate close and a recipient dispute monitor available in-process and via standalone watch; plus shared task-level cost attribution and independent reconciliation. See [docs/decisions/001–010](docs/decisions/), `packages/rails/`, `packages/channel/`, `contracts/task-escrow/` and [docs/progress.md](docs/progress.md). The paid `/specialist` route and local JSON registry are reference pieces; there is no public marketplace, reputation system, or Mainnet deployment. |
 | **Market fit (25)** — who is it for and would they use it? | For TypeScript agent developers/operators who need hard per-task/daily principal caps, paid inference/API access, specialist hiring and auditable receipts. The CLI/SDK (`apps/cli/`, `packages/sdk/`), policy variables (`ORBIT_TX_CAP`, `ORBIT_DAY_CAP`, `ORBIT_STOP`, `ORBIT_PROVIDERS`), budget-aware ledger and `stats`/`channels`/`reconcile`/`settle`/`release` commands are usable today on Testnet; [docs/submission.md](docs/submission.md) states the audience and limits. No hosted control plane, production operations, Mainnet or third-party specialist supply yet. |
 | **Code quality (20)** — would another developer trust and build on it? | Strict TypeScript (`pnpm check`), Biome (`pnpm lint`), 145 Vitest tests in 13 files, locked Rust contract tests (`cargo test --locked -j1`), a local secret-hygiene audit, frozen pnpm workspace and lockfile, zod schemas, transactional SQLite ledger with migrations and idempotent replay, a read-only independent verifier, 10 ADRs and [docs/architecture.md](docs/architecture.md), plus a committed Luxor CI workflow. Limits: no third-party security audit, upstream one-way channel is unaudited, some operation remains manual. `pnpm audit` is clean at this commit. |
@@ -396,8 +402,9 @@ in [docs/judge-pack/judging-notes.md](docs/judge-pack/judging-notes.md).
   but a later rent surge can still stop a run. The buyer-paid retry could pay a fee unnecessarily if
   the live ceiling moves, or spend one refused request before retrying.
 - **Testnet only:** no Mainnet keys or deployment; USDC needs trustlines/balances and the guided
-  demo currently uses XLM. Historical transactions depend on Testnet RPC retention. Never use real
-  or Mainnet keys with this repository.
+  demo currently uses XLM. Historical transactions depend on Testnet RPC retention: `pnpm verify`
+  skips hashes that have aged out and counts them, and every recorded hash remains visible on
+  Horizon and stellar.expert. Never use real or Mainnet keys with this repository.
 - **CI and submission:** the repository uses Luxor CI at `.luxor/workflows/ci.yml`; the GitHub Actions
   workflow was removed. Hosted Luxor CI and GitGuardian passed on PR #1 head `4a23767` on 2026-12-24,
   and PR #1 merged into `main` as `eb96d57` on 2026-12-24; local `pnpm verify` passes. The owner

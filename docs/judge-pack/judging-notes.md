@@ -13,9 +13,13 @@ truth for chain evidence remains [docs/progress.md](../progress.md) and, for exp
 2. Run the existing tests and Testnet RPC check without keys, with Node 24 on PATH:
    `pnpm install --frozen-lockfile && pnpm verify`.
    Expected: TypeScript, Biome, **145 Vitest tests in 13 files**, Rust contract tests (escrow and spend-policy), then
-   **87 successful transactions verified plus one expected failure, 79 of 79 transfers matched**,
-   as re-run on 2026-12-24 and recorded in [docs/progress.md](../progress.md). No signing keys are
-   needed. This depends on Testnet RPC retention.
+   one `SUCCESS <hash>` line per recorded transaction still inside the public Soroban RPC retention
+   window and `OUTSIDE_RETENTION <hash>` for any that have aged out, ending with e.g. **32
+   successful transactions verified, 55 outside the Soroban RPC retention window, one expected
+   failure; 30 of 30 expected transfers matched in the verified window** (2026-12-26; on 2026-12-24
+   all 87 and 79 of 79 were still inside the window), as re-run on 2026-12-26 and recorded in
+   [docs/progress.md](../progress.md). No signing keys are needed. Aged-out hashes remain visible on
+   Horizon and stellar.expert.
 3. Optionally run the guided Testnet path with throwaway keys:
    `pnpm setup:testnet` then `pnpm demo:testnet`. Setup creates and funds fresh Testnet accounts and
    a channel; the demo performs real x402 and escrow settlement, four scripted streaming deltas over
@@ -87,7 +91,7 @@ none are recorded in the repository.
 | Strict typecheck and lint | `pnpm check` (`tsc --noEmit`, strict `tsconfig.json`), `pnpm lint` (Biome over `packages apps scripts tests examples`); checked 56 files with no fixes on 2026-12-24 | Clean locally |
 | Automated tests cover money state transitions and edge cases | 145 Vitest tests in 13 files (`tests/*.test.ts`): ledger, schemas, x402/fee route, recovery, escrow, stream, close fee/RPC, channel ops/monitor, setup/setup-flow, operations (watch/doctor/report/registry), randomized ledger properties and audit patterns; plus Rust tests in `contracts/task-escrow/src/lib.rs` and `contracts/spend-policy/src/lib.rs` | Passed locally on 2026-12-24. Some paths are tested with fake RPC/facilitator or simulated HTTP; CI is configured for Luxor. Not a security audit |
 | Idempotent, transactional ledger and recovery | SQLite `BEGIN IMMEDIATE` reservations, schema migrations (versions 0→4), unique proofs, draft persistence, `settle`/`release` idempotency, reconciliation; `packages/core/index.ts`, `packages/rails/recovery.ts`, [docs/decisions/003-ledger.md](../decisions/003-ledger.md), `006-sponsored-recovery.md` | Well covered by local tests; still requires protecting the SQLite file/backups and RPC retention |
-| Independent chain verification | `scripts/verify.ts` reads hashes from [docs/progress.md](../progress.md), compares exact transfer lists in `scripts/transfers.ts`, asserts an expected failure transaction, and ran with 87 verified + 1 expected failure, 79 of 79 transfers matched on 2026-12-24 | No signing keys; depends on public Testnet RPC availability/retention |
+| Independent chain verification | `scripts/verify.ts` reads hashes from [docs/progress.md](../progress.md), compares exact transfer lists in `scripts/transfers.ts`, asserts the expected-failure transaction while it is inside the Soroban RPC retention window and reports it as outside retention once it ages out; on 2026-12-26 it verified 32 of 87 transactions (30 of 30 in-window transfers) and reported 55 as outside retention; on 2026-12-24 all 87 + 1 expected failure and 79 of 79 transfers matched | No signing keys; depends on public Testnet RPC availability/retention (about 7 days); aged-out hashes remain on Horizon and stellar.expert |
 | Architecture and decision records | [docs/architecture.md](../architecture.md), ten ADRs in [docs/decisions/](../decisions/), [docs/progress.md](../progress.md), [docs/submission.md](../submission.md), [docs/submission-plan.md](../submission-plan.md), [docs/dev-setup.md](../dev-setup.md) | Documents trade-offs and known failure modes honestly; some older narrative sections refer to earlier deployments, with current state in the latest build-log entries |
 | Dependency and timeout discipline | `pnpm-lock.yaml` pins versions and the upstream MPP commit `59a6c8d9...`; `pnpm-workspace.yaml` overrides `ws` to `8.23.2` and `axios` to `1.22.0`; bounded network deadlines documented in [docs/architecture.md](../architecture.md) and tested in `tests/recovery.test.ts`; `pnpm run audit:local` scans tracked text for secret-shaped values | `pnpm audit` is clean at this commit; local secret audit passes; still no third-party security review |
 | CI configuration | `.luxor/workflows/ci.yml` runs install, check, lint, test, Rust test on Node 24 on `luxor-ubuntu-medium-4c-8g`; GitHub Actions was removed | Committed for Luxor; hosted Luxor CI and GitGuardian passed on PR #1 head `4a23767` on 2026-12-24; PR #1 merged as `eb96d57`; local `pnpm verify` also passed on 2026-12-24 |
