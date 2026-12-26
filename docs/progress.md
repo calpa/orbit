@@ -489,3 +489,9 @@ On 2026-12-26 HKT, `pnpm verify` on main `70e23b8` failed at `scripts/verify.ts`
 `scripts/verify.ts` now treats `NOT_FOUND` from the Soroban RPC as aged out of the retention window: it skips that hash, prints `OUTSIDE_RETENTION <hash>`, and still asserts the exact transfer lists in `scripts/transfers.ts` for every transaction the RPC can still see. When the expected-failure transaction is outside the window it is reported and skipped rather than asserted; when it is inside, it must still be `FAILED`. The static check that the hashes in `docs/progress.md` and the keys of `scripts/transfers.ts` agree is unchanged.
 
 Run from a clean checkout on 2026-12-26: TypeScript, Biome (56 files), Vitest (145 tests in 13 files), the locked Rust contract tests and the local secret audit passed; the independent verifier reported 32 successful transactions verified, 55 outside the Soroban RPC retention window, one expected failure, and 30 of 30 expected transfers matched in the verified window (79 expected transfers in total). No new Testnet transaction was created and no evidence table entry changed.
+
+## Evidence page moved to orbit.calpa.me
+
+On 2026-12-26 HKT the evidence page was rebuilt with Tailwind CSS 4 and Vite under `site/`, following the design system in `site/DESIGN.md` (white paper, black ink, one blue, flat 1px border cards; no gradients, glows, grids or neon). It is deployed as the Cloudflare Worker `orbit-site` with static assets and the custom domain `orbit.calpa.me`; the old GitHub Pages copy at `docs/index.html` now redirects there.
+
+The page shows the same evidence as this build log: the 2026-12-23 guided run's seven transactions, contract `CDJXXCUOSKDMA24B6BWH67GOOALQOGJ3NEMR3XI3MX6ZYLXKQ7H6EWBF`, the 145-test suite, and the retention-aware verifier result of 2026-12-26 (32 verified, 55 outside the Soroban RPC retention window, 30 of 30 in-window transfers). No Testnet transaction, evidence table entry or contract changed.

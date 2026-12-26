@@ -26,7 +26,8 @@ truth for chain evidence remains [docs/progress.md](../progress.md) and, for exp
    MPP vouchers and one aggregate close. No secret is typed or printed. Prerequisites, flags and
    expected output are in the README's How to run section.
 4. Inspect [docs/progress.md](../progress.md) for the full build log, [docs/architecture.md](../architecture.md)
-   and [docs/decisions/](../decisions/) for design choices, and [docs/index.html](../index.html) for
+   and [docs/decisions/](../decisions/) for design choices, and [orbit.calpa.me](https://orbit.calpa.me/)
+   (source in [site/](../../site/)) for
    the evidence page (the recording and transaction cards of 2026-12-23, then earlier guided runs).
 
 ## 1. Working product — 30 points
