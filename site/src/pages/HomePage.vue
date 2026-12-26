@@ -206,7 +206,7 @@ const limited = [
         <p class="label text-brand">Evidence</p>
         <h3 class="mt-2 text-[17px] font-semibold">Transactions you can open</h3>
         <p class="mt-2 text-[14px] leading-[1.55] text-muted">
-          Every hash on stellar.expert, plus the retention-aware verifier result.
+          Every hash on stellar.expert, plus what the verifier checked and what it could not.
         </p>
         <p class="mt-4 text-[14px] font-semibold text-brand">Open evidence →</p>
       </RouterLink>

@@ -31,8 +31,8 @@ const timeline = [
   },
   {
     date: "2026-12-26",
-    title: "Retention-aware verifier and new site",
-    body: "Aged-out hashes are counted as OUTSIDE_RETENTION instead of failing. Evidence page moved to orbit.calpa.me.",
+    title: "Verifier beyond the RPC window and new site",
+    body: "Hashes older than the RPC's retention window are no longer skipped silently: on 2026-12-27 the verifier began asking Horizon about each one, so a hash that was never on chain, or a recorded success that failed, fails the run. Evidence page moved to orbit.calpa.me.",
   },
   {
     date: "2026-12-27",
