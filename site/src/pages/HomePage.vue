@@ -287,7 +287,7 @@ const limited = [
               </div>
               <div class="rounded-lg bg-white/80 px-2.5 py-2">
                 <p class="font-mono text-[9.5px] text-dim uppercase">owner</p>
-                <p class="mt-0.5 font-semibold">withdraw 49</p>
+                <p class="mt-0.5 font-semibold">withdraw 0.00049 USDC</p>
               </div>
             </div>
             <p class="mt-3 font-mono text-[10px] text-[#4c528a]">CDBKZJFT…XICV · ownable + pausable</p>
