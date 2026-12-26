@@ -14,6 +14,8 @@
 		"provider": "tsx apps/providers/start.ts",
 		"specialist": "tsx apps/specialists/start.ts",
 		"audit:local": "tsx scripts/audit.ts",
+		"audit:export": "tsx scripts/audit-export.ts",
+		"mcp": "tsx packages/mcp/index.ts",
 		"lint": "biome check packages apps scripts tests examples",
 		"close": "tsx apps/providers/close.ts",
 		"smoke": "tsx scripts/smoke.ts",
