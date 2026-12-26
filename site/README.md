@@ -1,10 +1,23 @@
 # Orbit site — https://orbit.calpa.me
 
-Source for the Orbit evidence page. Static HTML + Tailwind CSS 4 + Vite, deployed as a Cloudflare
-Worker (`orbit-site`) with static assets and the custom domain `orbit.calpa.me`.
+Source for the Orbit evidence site: **Vue 3 + vue-router SPA + TypeScript + Tailwind CSS 4 + Vite**,
+deployed as a Cloudflare Worker (`orbit-site`) with static assets, SPA fallback and the custom
+domain `orbit.calpa.me`.
 
 This folder is independent of the root pnpm workspace: `pnpm install` at the repository root does
 not touch it, so the judge path is unchanged.
+
+## Routes
+
+| Path | What it covers |
+| --- | --- |
+| `/` | Overview: hero, `pnpm verify` status card, how it works, three ways to evaluate, real vs limited, links |
+| `/architecture` | One ledger, three rails (x402 v2, MPP channel, Soroban escrow), ledger invariants, recovery, 10 ADRs |
+| `/run` | Prerequisites, the four command paths, the 2026-12-23 recording player, policy and generated env variables |
+| `/evidence` | Verifier result, the seven 2026-12-23 transactions, escrow contract, extra verified paths, how to check |
+| `/progress` | Build-log timeline and honest limits + links to the source documents |
+
+Unknown paths redirect to `/`.
 
 ## Develop
 
@@ -14,23 +27,21 @@ npm install
 npm run dev
 ```
 
-## Build and deploy
+## Check, build and deploy
 
 ```sh
 cd site
+npm run check   # vue-tsc --noEmit
 npm run build   # vite build -> .cloudflare/output
-npm run deploy  # npm run build && cf deploy (needs the Cloudflare CLI logged in)
+npm run deploy  # check && build && cf deploy (needs the Cloudflare CLI logged in)
 ```
 
-`cloudflare.config.ts` pins the Worker name, the account, the static-assets handling and
-`domains: ["orbit.calpa.me"]`. `workersDev` is off: the only public entry is the custom domain.
+`cloudflare.config.ts` pins the Worker name, the account, the static-assets handling
+(`single-page-application` fallback for client routes) and `domains: ["orbit.calpa.me"]`. `workersDev`
+is off: the only public entry is the custom domain.
 
-## Content
+## Content rules
 
-- `index.html` — hero, how it works, three ways to evaluate, replay, evidence, limits, footer.
-- `src/style.css` — Tailwind 4 theme tokens (see `DESIGN.md`).
-- `src/main.ts` — mounts the asciinema player on the 2026-12-23 recording.
-- `public/evidence/testnet-demo-20261223.cast` — copy of the committed terminal recording.
-
-Evidence facts in the page (tx hashes, counts, timings) must match `README.md`, `docs/progress.md`
-and `docs/evidence/testnet-demo-20261223.md` in the repository root. Update all three together.
+Evidence facts on the site (tx hashes, counts, timings) must match `README.md`, `docs/progress.md`
+and `docs/evidence/testnet-demo-20261223.md` in the repository root. Update all of them together.
+Design tokens and components are documented in `DESIGN.md`.

@@ -61,8 +61,14 @@
 
 ## Files
 
-- `index.html` — single page markup.
-- `src/style.css` — Tailwind 4 import, `@theme` tokens, base styles.
-- `src/main.ts` — mounts the asciinema player from `/evidence/testnet-demo-20261223.cast`.
+- `index.html` — SPA shell (`#app`, asciinema CSS/JS from the pinned CDN bundle).
+- `src/style.css` — Tailwind 4 import, `@theme` tokens, base and component classes.
+- `src/main.ts`, `src/App.vue`, `src/router.ts` — Vue 3 app, five routes, page titles.
+- `src/components/` — `SiteHeader.vue` (sticky header, desktop + mobile nav), `SiteFooter.vue`,
+  `StatusCard.vue` (the `pnpm verify` card).
+- `src/pages/` — `HomePage.vue`, `ArchitecturePage.vue`, `RunPage.vue` (mounts the asciinema player),
+  `EvidencePage.vue`, `ProgressPage.vue`.
+- `src/data/evidence.ts` — the single source of tx hashes, contract id and verifier numbers used by
+  the pages.
 - `worker/index.ts` — minimal fallback worker (static assets are served by Cloudflare directly).
-- `cloudflare.config.ts` — Worker `orbit-site`, custom domain `orbit.calpa.me`.
+- `cloudflare.config.ts` — Worker `orbit-site`, SPA fallback, custom domain `orbit.calpa.me`.
