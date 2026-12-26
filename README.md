@@ -81,7 +81,8 @@ The seven transactions were charged **269,501 stroops** in total (buyer 217,443 
 | Specialist marketplace | A reference paid `/specialist` x402 endpoint and a separate `pnpm specialist` process exist (`ORBIT_SPECIALIST_URL` lets `Orbit.run` pay one), but the output is **scripted**; there is no public marketplace, reputation, or model-backed specialist. |
 | Service discovery | `orbit inspect URL` checks a supplied URL; `orbit services PATH` validates a local JSON registry (`services.example.json`). No hosted registry. |
 | Channel watcher | Runs inside `pnpm orbit serve` and as standalone multi-channel `pnpm orbit watch`. No hosted or supervised watcher; buyer reclaim is manual; recovery depends on local state and RPC/event retention. |
-| On-chain policy | `contracts/spend-policy` is a local Soroban contract with unit tests only — not deployed and not wired into payments. Caps are enforced by the local ledger. |
+| On-chain policy | `contracts/spend-policy` and [PolicyVault](docs/decisions/011-policy-vault.md) are local Soroban contracts. Neither is deployed or wired into Orbit payments. The CLI still enforces caps through its local ledger. |
+| Treasury vault | `contracts/policy-vault` holds one SEP-41 asset and limits operator payments by recipient, transaction and UTC day. Pausing keeps deposits and owner withdrawals available. Tested locally with a Stellar Asset Contract. No Testnet run or vault audit. |
 | Networks and custody | Testnet only. No Mainnet deployment, production custody model, distributed identity separation, encrypted prompts, service-quality proof or security audit. The upstream one-way channel contract is unaudited. |
 | CI | Luxor CI at `.luxor/workflows/ci.yml` (install, check, lint, Vitest, Rust tests). GitHub Actions was removed. Hosted Luxor CI and GitGuardian passed on PR #1 head `4a23767` and on `main`. |
 | Demo video (optional) | Not published; the repository ships a terminal recording instead of a video URL. |
@@ -139,7 +140,7 @@ Details, failure boundaries and the ten decision records: [docs/architecture.md]
 | `packages/core/`, `packages/schemas/` | SQLite ledger (jobs, reservations, drafts, receipts, income, caps, idempotent writes); zod schemas and asset constants. |
 | `packages/sdk/`, `packages/rails/` | `Orbit` client (`pay`, `run`, `infer`, `settle`, `release`) and audit; x402 v2 signing, buyer-fee settlement, Soroban escrow client, sponsored-fee recovery. |
 | `packages/channel/`, `packages/setup/` | MPP channel wrapper, voucher/settle logic, dispute monitor and `watch`; guided setup helpers. |
-| `contracts/` | `task-escrow` (deployed) and `spend-policy` (local, tested, unwired) Soroban contracts. |
+| `contracts/` | Soroban contracts for `task-escrow` (deployed), `spend-policy` and `policy-vault` (both local only). |
 | `scripts/`, `tests/`, `examples/` | `setup-testnet.ts`, `demo-testnet.ts`, `verify.ts`, `transfers.ts`, `audit.ts`; 13 Vitest files (145 tests); `budgeted-agent.ts`. |
 | `site/` | Source of the evidence site (Vue 3 + Vue Router + Tailwind CSS 4 + Vite) deployed at https://orbit.calpa.me. Independent of the root pnpm workspace. |
 | `docs/` | [progress.md](docs/progress.md) build log · [configuration.md](docs/configuration.md) · [architecture.md](docs/architecture.md) · [decisions/](docs/decisions/) (10 ADRs) · [dev-setup.md](docs/dev-setup.md) · [judge-pack/judging-notes.md](docs/judge-pack/judging-notes.md) · [submission.md](docs/submission.md) · [submission-plan.md](docs/submission-plan.md) · [evidence/](docs/evidence/). |

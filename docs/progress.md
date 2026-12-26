@@ -495,3 +495,9 @@ Run from a clean checkout on 2026-12-26: TypeScript, Biome (56 files), Vitest (1
 On 2026-12-26 HKT the evidence page was rebuilt with Vue 3, Vue Router, Tailwind CSS 4 and Vite under `site/`, following the design system in `site/DESIGN.md` (white paper, black ink, one blue, flat 1px border cards; no gradients, glows, grids or neon). It is deployed as the Cloudflare Worker `orbit-site` with static assets and the custom domain `orbit.calpa.me`; the old GitHub Pages copy at `docs/index.html` now redirects there.
 
 The page shows the same evidence as this build log: the 2026-12-23 guided run's seven transactions, contract `CDJXXCUOSKDMA24B6BWH67GOOALQOGJ3NEMR3XI3MX6ZYLXKQ7H6EWBF`, the 145-test suite, and the retention-aware verifier result of 2026-12-26 (32 verified, 55 outside the Soroban RPC retention window, 30 of 30 in-window transfers). No Testnet transaction, evidence table entry or contract changed.
+
+## PolicyVault local verification
+
+On 2026-12-27 HKT, added [PolicyVault](decisions/011-policy-vault.md). Locked Rust workspace tests passed with 10 vault, 2 spend-policy and 1 escrow test. Strict workspace Clippy and formatting passed. The Stellar build produced a 21,496-byte optimized Wasm with 16 exports. A separate local test harness registered that Wasm in Soroban testutils and passed the same 10 vault tests, including unauthorized calls, rollover, failed-transfer rollback, emergency withdrawal, ownership transfer and events. Tests used a local Stellar Asset Contract and mock authorizations.
+
+OpenZeppelin 0.8.0 requires SDK 28 upstream. Local manifests compile its unchanged Ownable, role transfer and Pausable modules with SDK 30.1.0. All 25 upstream module tests passed separately in a temporary local workspace. The vault has no independent audit, deployment, Testnet evidence or CLI integration. Next steps are review of the compatibility build and custody controls before any live use.

@@ -1,9 +1,15 @@
 [workspace]
-members=["contracts/task-escrow", "contracts/spend-policy"]
+members=["contracts/task-escrow", "contracts/spend-policy", "contracts/policy-vault"]
 resolver="2"
+exclude=["vendor/openzeppelin/stellar-access", "vendor/openzeppelin/stellar-contract-utils"]
 [profile.release]
 opt-level="z"
 overflow-checks=true
 strip="symbols"
 [profile.test]
 debug=0
+
+# Published OZ 0.8.0 targets SDK 28. See docs/decisions/011-policy-vault.md.
+[workspace.dependencies]
+stellar-access = { version = "=0.8.0", path = "vendor/openzeppelin/stellar-access" }
+stellar-contract-utils = { version = "=0.8.0", path = "vendor/openzeppelin/stellar-contract-utils" }
