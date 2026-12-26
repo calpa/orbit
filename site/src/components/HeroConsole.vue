@@ -184,7 +184,7 @@ const rows = [
         <span class="font-mono text-[10px] tracking-[0.04em] text-[#9fb0cc] uppercase">PolicyVault</span>
       </div>
       <p class="mt-2 text-[12.5px] font-semibold text-white">50 USDC custody</p>
-      <p class="mt-0.5 font-mono text-[10px] text-[#7d90b2]">OpenZeppelin v0.8.0 · pay 1 · withdraw 49</p>
+      <p class="mt-0.5 font-mono text-[10px] text-[#7d90b2]">OpenZeppelin v0.8.0</p>
     </div>
   </div>
 </template>
