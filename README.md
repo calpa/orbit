@@ -1,6 +1,6 @@
 # 🛰️ Orbit
 
-[![Tests: 210 Vitest](https://img.shields.io/badge/tests-210%20Vitest-6E9F18?logo=vitest&logoColor=white)](tests)
+[![Tests: 211 Vitest](https://img.shields.io/badge/tests-211%20Vitest-6E9F18?logo=vitest&logoColor=white)](tests)
 [![Rust: 13 tests](https://img.shields.io/badge/Rust-13%20tests-B7410E?logo=rust&logoColor=white)](contracts)
 [![Stellar Testnet](https://img.shields.io/badge/Stellar-Testnet-7D00FF?logo=stellar&logoColor=white)](https://stellar.expert/explorer/testnet/contract/CDJXXCUOSKDMA24B6BWH67GOOALQOGJ3NEMR3XI3MX6ZYLXKQ7H6EWBF)
 [![CI: Luxor](https://img.shields.io/badge/CI-Luxor-0ea5e9)](.luxor/workflows/ci.yml)
@@ -44,7 +44,7 @@ attestation verifier — all live on public Stellar Testnet.
 | Audits | No third-party audit of Orbit's own contracts; the upstream one-way channel is unaudited; the OpenZeppelin compatibility build is not independently audited. |
 | CI | Luxor CI at `.luxor/workflows/ci.yml` (install, check, lint, Vitest, Rust tests). GitHub Actions was removed. |
 
-## Quickstart
+## How to run
 
 | Path | Command | What it does |
 |---|---|---|
@@ -72,18 +72,20 @@ interactive page at https://orbit.calpa.me/evidence.
 
 | Step | Transaction | Result |
 |---|---|---|
-| USDC path payment | [`87a782c8…ab88`](https://stellar.expert/explorer/testnet/tx/87a782c85613a8d5d0b5c62632792649d75fe477f0f622d4d77c75cdecf5ab88) | Buyer funded with 10 USDC through the DEX |
-| SpendPolicy initialize | [`180b38e8…8540`](https://stellar.expert/explorer/testnet/tx/180b38e85d67fc00eaf758ab155c5bc438071b984fc5e326ce1e75c287e08540) | Caps 10 / 100, provider + channel allowlist |
-| Policy authorize · x402 inference | [`21690861…2529`](https://stellar.expert/explorer/testnet/tx/2169086189be4ac765b2be6e9d0e167f70d51a6863650cb4ac3e9f837be42529) | 1 USDC authorized on chain |
-| x402 inference | [`fcffa282…48ef`](https://stellar.expert/explorer/testnet/tx/fcffa282ae8afa53c509e6d3574cac2aa408eba19ce1166783293dba27a248ef) | 1 USDC buyer → provider |
-| Escrow fund | [`797e9209…11a7`](https://stellar.expert/explorer/testnet/tx/797e92096ce40c0ba26db575a07171c72b8bde26cbc4d29d159973f2180111a7) | 1 USDC buyer → escrow |
-| Escrow accept | [`7587eb61…65e3`](https://stellar.expert/explorer/testnet/tx/7587eb616296d59a8c54517e49ae67465aac71473a0f1abe963fb18f41e465e3) | 1 USDC escrow → provider |
-| Channel close | [`2c25ee8d…f3dc`](https://stellar.expert/explorer/testnet/tx/2c25ee8dd7d176cfe531653b5661029ff153043e2b91d7069b78e084a817f3dc) | 4 USDC to provider, 96 USDC to buyer |
-| PolicyVault deposit | [`6ed551cb…3afa`](https://stellar.expert/explorer/testnet/tx/6ed551cbcbd6cb4315c293ffcb01a5a653ebb4f5c615b02af765542433913afa) | 50 USDC into vault `CDBKZJFT…XICV` |
-| PolicyVault operator pay | [`27ac61b3…28dc`](https://stellar.expert/explorer/testnet/tx/27ac61b37ff1cf4015ef6e863d081e4bd11265343dd0064ee5601c63e72a28dc) | 1 USDC to allowlisted provider |
-| PolicyVault owner withdraw | [`0cdaf0fb…b848`](https://stellar.expert/explorer/testnet/tx/0cdaf0fb23af52b789e0c5ae4470a76080004dbe48d51abbbbfeb4759701b848) | 49 USDC back to owner |
+| USDC path payment | [`87a782c8…ab88`](https://stellar.expert/explorer/testnet/tx/87a782c85613a8d5d0b5c62632792649d75fe477f0f622d4d77c75cdecf5ab88) | Buyer funded with 10,000 base units (0.001 USDC) through the DEX |
+| SpendPolicy initialize | [`180b38e8…8540`](https://stellar.expert/explorer/testnet/tx/180b38e85d67fc00eaf758ab155c5bc438071b984fc5e326ce1e75c287e08540) | Caps 10 / 100 base units, provider + channel allowlist |
+| Policy authorize · x402 inference | [`21690861…2529`](https://stellar.expert/explorer/testnet/tx/2169086189be4ac765b2be6e9d0e167f70d51a6863650cb4ac3e9f837be42529) | 1 base unit authorized on chain |
+| x402 inference | [`fcffa282…48ef`](https://stellar.expert/explorer/testnet/tx/fcffa282ae8afa53c509e6d3574cac2aa408eba19ce1166783293dba27a248ef) | 1 base unit buyer → provider |
+| Escrow fund | [`797e9209…11a7`](https://stellar.expert/explorer/testnet/tx/797e92096ce40c0ba26db575a07171c72b8bde26cbc4d29d159973f2180111a7) | 1 base unit buyer → escrow |
+| Escrow accept | [`7587eb61…65e3`](https://stellar.expert/explorer/testnet/tx/7587eb616296d59a8c54517e49ae67465aac71473a0f1abe963fb18f41e465e3) | 1 base unit escrow → provider |
+| Channel close | [`2c25ee8d…f3dc`](https://stellar.expert/explorer/testnet/tx/2c25ee8dd7d176cfe531653b5661029ff153043e2b91d7069b78e084a817f3dc) | 4 base units to provider, 96 base units to buyer |
+| PolicyVault deposit | [`6ed551cb…3afa`](https://stellar.expert/explorer/testnet/tx/6ed551cbcbd6cb4315c293ffcb01a5a653ebb4f5c615b02af765542433913afa) | 5,000 base units (0.0005 USDC) into vault `CDBKZJFT…XICV` |
+| PolicyVault operator pay | [`27ac61b3…28dc`](https://stellar.expert/explorer/testnet/tx/27ac61b37ff1cf4015ef6e863d081e4bd11265343dd0064ee5601c63e72a28dc) | 100 base units to an allowlisted provider |
+| PolicyVault owner withdraw | [`0cdaf0fb…b848`](https://stellar.expert/explorer/testnet/tx/0cdaf0fb23af52b789e0c5ae4470a76080004dbe48d51abbbbfeb4759701b848) | 4,900 base units back to owner |
 | Audit anchor | [`97ff2e35…68ea`](https://stellar.expert/explorer/testnet/tx/97ff2e350b8b29e110a1eba3a8f6dc786d4ce64b336d0ee78c74d2844fde68ea) | 28-entry audit head anchored in ManageData |
 | Noir verify_proof | [`0d595a23…240d`](https://stellar.expert/explorer/testnet/tx/0d595a231fa0a15e54e77f966891b3ec119814537b92aaf6c4d98ba72d0d240d) | UltraHonk ZK proof accepted |
+
+USDC amounts in the table are atomic base units (7 decimals: 1 base unit = 0.0000001 USDC).
 
 Contracts: `task-escrow` `CDJXXCUOSKDMA24B6BWH67GOOALQOGJ3NEMR3XI3MX6ZYLXKQ7H6EWBF` (deploy
 `9161dfead4ce0ae0f3067a4946e2bfcbb3300853aa7e16df921cb63961988777`), `spend-policy`
@@ -93,7 +95,7 @@ Contracts: `task-escrow` `CDJXXCUOSKDMA24B6BWH67GOOALQOGJ3NEMR3XI3MX6ZYLXKQ7H6EW
 run (seven transactions) is preserved in [docs/progress.md](docs/progress.md) and on the evidence
 page.
 
-`pnpm verify` on the integrated branch passed TypeScript, Biome (73 files), 210 Vitest tests in 21
+`pnpm verify` on the integrated branch passed TypeScript, Biome (73 files), 211 Vitest tests in 21
 files, 13 locked Rust tests and the local secret audit, then ran the read-only Testnet verifier
 (exit 0): **59** successful transactions inside the Soroban RPC retention window verified against
 their recorded transfers (**43 of 43** transfers matched), **13** outside plain transfers matched on
@@ -113,7 +115,8 @@ Orbit has three Stellar payment rails behind one budgeted loop:
 
 The local SQLite ledger reserves pending principal against caps before any signature; settlements
 are idempotent and keyed by unique proof references. An optional on-chain SpendPolicy check runs
-before each payment signature, and PolicyVault custodies funds under owner-controlled policy.
+before each payment signature. The separate PolicyVault contract custodies funds under
+owner-controlled policy; it is not wired into the client's payment path.
 Details, failure boundaries and decision records are in [docs/architecture.md](docs/architecture.md)
 and [docs/decisions/](docs/decisions/) (ADRs 001–014). Security and non-claims are in
 [docs/security.md](docs/security.md).
@@ -126,7 +129,7 @@ and [docs/decisions/](docs/decisions/) (ADRs 001–014). Security and non-claims
 | `packages/` | `sdk/` (Orbit client, audit, witness, audit-export), `rails/` (x402, channel, escrow, policy), `core/` (SQLite ledger v5), `schemas/`, `setup/`, `mcp/`. |
 | `contracts/` | `task-escrow`, `spend-policy`, `policy-vault` (vendored OpenZeppelin v0.8.0 compatibility build under `vendor/`). |
 | `zk/` | Noir policy-attestation circuit, pinned UltraHonk artifacts, Testnet evidence and check scripts. |
-| `scripts/`, `tests/`, `examples/` | setup/demo Testnet, verify + verify-window, transfers evidence, witness, audit export, secret scan; 21 Vitest files (210 tests); budgeted agent example. |
+| `scripts/`, `tests/`, `examples/` | setup/demo Testnet, verify + verify-window, transfers evidence, witness, audit export, secret scan; 21 Vitest files (211 tests); budgeted agent example. |
 | `site/` | Vue 3 + Vite evidence site deployed as Cloudflare Worker `orbit-site` at https://orbit.calpa.me. |
 | `docs/` | Architecture, security, verification, ZK, MCP, audit export, decisions (001–014), progress build log, submission and judge pack. |
 
@@ -134,9 +137,9 @@ and [docs/decisions/](docs/decisions/) (ADRs 001–014). Security and non-claims
 
 | Criterion | Evidence | Details |
 |---|---|---|
-| **Working product (30)** | Keyless `pnpm demo`, guided `pnpm setup:testnet --asset usdc` + `pnpm demo:testnet`, and `pnpm verify`; 210 Vitest + 13 Rust tests; live USDC / PolicyVault / ZK evidence | [judging-notes §1](docs/judge-pack/judging-notes.md) |
+| **Working product (30)** | Keyless `pnpm demo`, guided `pnpm setup:testnet --asset usdc` + `pnpm demo:testnet`, and `pnpm verify`; 211 Vitest + 13 Rust tests; live USDC / PolicyVault / ZK evidence | [judging-notes §1](docs/judge-pack/judging-notes.md) |
 | **Trust and controls (25)** | On-chain SpendPolicy, OpenZeppelin-based PolicyVault, tamper-evident audit export anchored on Testnet, independent stellar.expert witness, Noir UltraHonk verifier | [docs/security.md](docs/security.md), [docs/verification.md](docs/verification.md) |
-| **Code quality (20)** | Strict TypeScript, Biome, 210 Vitest tests in 21 files, 13 Rust tests, 14 ADRs, idempotent ledger, read-only verifier | [judging-notes §4](docs/judge-pack/judging-notes.md) |
+| **Code quality (20)** | Strict TypeScript, Biome, 211 Vitest tests in 21 files, 13 Rust tests, 14 ADRs, idempotent ledger, read-only verifier | [judging-notes §4](docs/judge-pack/judging-notes.md) |
 | **Honesty and limits (15)** | Explicit non-claims: no third-party audit, no published SCVS record, Scout not run, ZK sample synthetic, shared ECDSA test keys, no Mainnet | [README §What is real](#what-is-real-what-is-not), [docs/security.md](docs/security.md) |
 | **Reproducibility (10)** | `pnpm verify` without signing keys; recorded runs and fees in `docs/progress.md`; `node zk/scripts/check-testnet.ts`; `pnpm audit:export --verify` | [docs/verification.md](docs/verification.md) |
 

@@ -14,11 +14,11 @@ pnpm verify         # full gate: adds the locked Rust tests and the read-only Te
 pnpm demo           # keyless, fully simulated demo; local accounting, not chain evidence
 ```
 
-`pnpm verify` needs Rust with the `wasm32v1-none` target and network access to the Soroban RPC, signs
-nothing, and takes about two and a half minutes. Without Rust, `pnpm verify:ts` covers everything
-except the Rust contract tests and the Testnet re-check.
+`pnpm verify` needs the Rust toolchain and network access to the Soroban RPC; the `wasm32v1-none` target is
+needed only to rebuild a contract. It signs nothing and takes about two and a half minutes. Without Rust,
+`pnpm verify:ts` covers everything except the Rust contract tests and the Testnet re-check.
 
-`scripts/verify.ts` reads every 64-character hash in `docs/progress.md` and requires each one to be in
+`scripts/verify.ts` reads every 64-character hash in `docs/progress.md` and requires each one, apart from the expected-failure transaction, to be in
 `scripts/transfers.ts` with its exact expected token transfers. The public Soroban RPC keeps about
 seven days of history (120,960 ledgers in December 2026). Every hash inside the window must have
 exact transfers (an empty list means no token transfer), and the deliberate-failure transaction must
@@ -76,6 +76,15 @@ stellar contract build --package task-escrow
 shasum -a 256 target/wasm32v1-none/release/task_escrow.wasm
 # ed8aaf1307fc8887a671a2e18465729efcda32aaafaa4fec9096fe093b6ca2e6
 ```
+
+```sh
+stellar contract build --package policy-vault
+shasum -a 256 target/wasm32v1-none/release/policy_vault.wasm
+# 0d5d05a3a3ff1255437b9d75591f2d6ebbc17e41262ed0937fa1ee2a25aea0f7
+```
+
+The local `policy-vault` build reproduces the Wasm returned by `stellar contract fetch` for the
+deployed contract.
 
 The enterprise contracts (`spend-policy`, `policy-vault`) were built locally with `stellar contract
 build` and deployed on Testnet, but no SEP-58 metadata archive or production Soroban Verifier

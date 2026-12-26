@@ -74,7 +74,7 @@ A later export can reorder entries as jobs are added or reservations settle.
 
 ## Optional Stellar Testnet anchor
 
-**Live anchoring was exercised on Stellar Testnet on 2026-12-27** for the
+**Live anchoring was exercised on Stellar Testnet on 2026-12-27 HKT (2026-12-26 in UTC)** for the
 28-entry enterprise ledger: anchor tx
 `97ff2e350b8b29e110a1eba3a8f6dc786d4ce64b336d0ee78c74d2844fde68ea`, and
 `--verify --anchor` returned `ok: true`. The first command below signs and

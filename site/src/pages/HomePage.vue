@@ -136,7 +136,7 @@ const real = [
   "x402 payments through the public facilitator",
   "Soroban escrow fund → deliver → accept",
   "On-chain SpendPolicy authorize before payments",
-  "50 USDC PolicyVault deposit, pay and withdraw",
+  "5,000 base units through the PolicyVault: deposit, pay and withdraw",
   "28-entry audit bundle anchored on Testnet",
   "Noir UltraHonk proof verified on chain",
 ];
@@ -272,7 +272,7 @@ const limited = [
             <div class="flex items-end justify-between gap-3">
               <div>
                 <p class="label text-[10px]">Vault balance</p>
-                <p class="mt-1 font-display text-[30px] leading-none font-bold tracking-[-0.04em]">50 USDC</p>
+                <p class="mt-1 font-display text-[30px] leading-none font-bold tracking-[-0.04em]">0.0005 USDC</p>
               </div>
               <span class="badge badge-success text-[11px]">deposit live</span>
             </div>
@@ -283,7 +283,7 @@ const limited = [
             <div class="mt-3 grid grid-cols-2 gap-2 text-[11.5px]">
               <div class="rounded-lg bg-white/80 px-2.5 py-2">
                 <p class="font-mono text-[9.5px] text-dim uppercase">operator</p>
-                <p class="mt-0.5 font-semibold">pay 1 USDC</p>
+                <p class="mt-0.5 font-semibold">pay 0.00001 USDC</p>
               </div>
               <div class="rounded-lg bg-white/80 px-2.5 py-2">
                 <p class="font-mono text-[9.5px] text-dim uppercase">owner</p>
@@ -392,7 +392,7 @@ const limited = [
           <span class="text-gradient">No screenshots required.</span>
         </h2>
         <p class="mt-5 max-w-[46ch] text-[15.5px] leading-[1.65] text-night-muted">
-          One command runs the typecheck, lint, 210 Vitest tests, 13 Rust tests, secret scan and the
+          One command runs the typecheck, lint, 211 Vitest tests, 13 Rust tests, secret scan and the
           read-only Testnet verifier.
         </p>
         <ul class="mt-7 space-y-3">
@@ -430,13 +430,13 @@ const limited = [
         <TerminalWindow class="relative z-10" title="orbit — zsh" badge="live testnet">
           <div><span class="term-prompt">$</span> pnpm setup:testnet --asset usdc</div>
           <div class="term-ok">✓ Friendbot accounts · USDC trustlines · DEX path payment</div>
-          <div class="term-ok">✓ channel CCHEGZIF…PJ5GN deployed and funded with 100 USDC</div>
+          <div class="term-ok">✓ channel CCHEGZIF…PJ5GN deployed and funded with 100 base units</div>
           <div class="term-ok">✓ SpendPolicy CAVRDZJT…KB7 deployed + initialized</div>
           <div class="mt-2"><span class="term-prompt">$</span> pnpm demo:testnet</div>
           <div class="term-ok">✓ 7 × SpendPolicy.authorize · x402 · escrow · 4 vouchers · close</div>
-          <div class="term-dim">  reconcile: 10 checked · 0 mismatches · spend 7 USDC</div>
+          <div class="term-dim">  reconcile: 10 checked · 0 mismatches · spend 7 base units</div>
           <div class="mt-2"><span class="term-prompt">$</span> pnpm verify</div>
-          <div class="term-violet">→ TypeScript · Biome · 210 tests · 13 Rust · audit:local</div>
+          <div class="term-violet">→ TypeScript · Biome · 211 tests · 13 Rust · audit:local</div>
           <div class="term-ok">→ 59 in-window verified · 43 of 43 transfers matched · exit 0</div>
         </TerminalWindow>
 

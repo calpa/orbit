@@ -10,7 +10,7 @@ import IconGlyph from "./IconGlyph.vue";
           <IconGlyph name="terminal" class="size-3.5 text-[#bcb6ff]" /> Agent
         </span>
         <p class="mt-1.5 text-[12.5px] font-semibold text-white">Reserve first</p>
-        <p class="mt-0.5 font-mono text-[10px] text-[#7d90b2]">1 USDC · 20261226</p>
+        <p class="mt-0.5 font-mono text-[10px] text-[#7d90b2]">100 base units · 20261226</p>
       </div>
       <div class="flow-line mx-1 hidden w-8 sm:block"></div>
       <div class="rounded-xl border border-aqua/35 bg-aqua/[0.08] p-3 shadow-[0_0_40px_rgba(53,231,194,0.08)]">

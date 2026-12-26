@@ -15,7 +15,7 @@ This page is the short readiness summary; the claim-by-claim evidence map is
   2026-12-27 enterprise upgrade adds 27 Testnet transactions: USDC path payment, on-chain SpendPolicy
   (`CAVRDZJT…KB7`), OpenZeppelin PolicyVault (`CDBKZJFT…XICV`), a 28-entry anchored audit export and a
   Noir UltraHonk verifier (`CDR6N6E5…HCHHIC`) proof.
-- **Verifier:** `pnpm verify` on 2026-12-27 passed TypeScript, Biome (73 files), 210 Vitest tests in
+- **Verifier:** `pnpm verify` on 2026-12-27 passed TypeScript, Biome (73 files), 211 Vitest tests in
   21 files and 13 Rust tests, then verified 59 recorded transactions inside the public Soroban RPC
   retention window (43 of 43 in-window transfers), matched 13 outside plain transfers on Horizon,
   tied 40 outside transactions to Orbit by envelope, reported 2 outside unmatched, and confirmed the
@@ -71,7 +71,7 @@ This page is the short readiness summary; the claim-by-claim evidence map is
 
 **Would another developer trust it and build on it?**
 
-- **Claim.** Strict TypeScript, Biome, 210 Vitest tests in 21 files, 13 locked Rust tests, local
+- **Claim.** Strict TypeScript, Biome, 211 Vitest tests in 21 files, 13 locked Rust tests, local
   secret audit, zod schemas, transactional SQLite ledger with migrations and idempotent replay, 14
   ADRs, a read-only independent verifier, MCP server, hash-chained audit export, Noir circuit and a
   frozen pnpm lockfile. Hosted Luxor CI and GitGuardian passed on PR #1 and the `main` check runs

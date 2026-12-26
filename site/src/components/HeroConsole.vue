@@ -2,9 +2,9 @@
 import IconGlyph from "./IconGlyph.vue";
 
 const rails = [
-  { label: "x402 v2", meta: "1 USDC", color: "#938dff" },
+  { label: "x402 v2", meta: "1 base unit", color: "#938dff" },
   { label: "MPP channel", meta: "4 + 96", color: "#35e7c2" },
-  { label: "Soroban escrow", meta: "1 USDC", color: "#ffbe5c" },
+  { label: "Soroban escrow", meta: "1 base unit", color: "#ffbe5c" },
 ];
 
 const rows = [
@@ -14,7 +14,7 @@ const rows = [
     title: "x402 inference",
     meta: "policy ✓ · 21690861",
     hash: "2169086189be4ac765b2be6e9d0e167f70d51a6863650cb4ac3e9f837be42529",
-    amount: "−1.00 USDC",
+    amount: "−1 base unit",
   },
   {
     icon: "globe",
@@ -22,7 +22,7 @@ const rows = [
     title: "x402 API call",
     meta: "policy ✓ · ae367960",
     hash: "ae3679602aa852bdee29db876924f506f7a599a6e419fed4b62f127588add893",
-    amount: "−1.00 USDC",
+    amount: "−1 base unit",
   },
   {
     icon: "layers",
@@ -30,7 +30,7 @@ const rows = [
     title: "Escrow accept",
     meta: "policy ✓ · 188af4fe",
     hash: "7587eb616296d59a8c54517e49ae67465aac71473a0f1abe963fb18f41e465e3",
-    amount: "−1.00 USDC",
+    amount: "−1 base unit",
   },
   {
     icon: "rails",
@@ -38,7 +38,7 @@ const rows = [
     title: "Channel close",
     meta: "4 vouchers · 2c25ee8d",
     hash: "2c25ee8dd7d176cfe531653b5661029ff153043e2b91d7069b78e084a817f3dc",
-    amount: "+96 USDC → buyer",
+    amount: "+96 base units → buyer",
   },
 ];
 </script>
@@ -102,7 +102,7 @@ const rows = [
             <IconGlyph name="shield" class="size-4 text-aqua" />
           </div>
           <p class="mt-2 font-display text-[24px] leading-none font-semibold tracking-[-0.03em] text-white">
-            7 <span class="text-[14px] font-medium text-night-dim">/ 100 USDC</span>
+            7 <span class="text-[14px] font-medium text-night-dim">/ 100 base units</span>
           </p>
           <div class="mt-3 h-1.5 overflow-hidden rounded-full bg-white/10">
             <div class="h-full w-[7%] rounded-full bg-gradient-to-r from-[#938dff] to-aqua"></div>
@@ -183,7 +183,7 @@ const rows = [
         </span>
         <span class="font-mono text-[10px] tracking-[0.04em] text-[#9fb0cc] uppercase">PolicyVault</span>
       </div>
-      <p class="mt-2 text-[12.5px] font-semibold text-white">50 USDC custody</p>
+      <p class="mt-2 text-[12.5px] font-semibold text-white">0.0005 USDC custody</p>
       <p class="mt-0.5 font-mono text-[10px] text-[#7d90b2]">OpenZeppelin v0.8.0</p>
     </div>
   </div>
