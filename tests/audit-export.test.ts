@@ -191,6 +191,18 @@ test("pending reservations keep their event reference without any submission pay
 	expect(exportAudit(db).head).toBe(bundle.head);
 });
 
+test("a stored output that overflows keeps its text and does not fail the export", () => {
+	const db = ledger();
+	const line = db.reserve(db.job("overflow", 3), "api", "provider", 2);
+	db.finish(line, 1, ["simulated:overflow"]);
+	// The SDK never writes such a row; a hand-edited or legacy ledger can.
+	db.db.prepare("UPDATE lines SET output=? WHERE id=?").run("1e400", line);
+	const bundle = exportAudit(db);
+	const entry = bundle.entries.find((item) => item.type === "line");
+	expect(entry?.data).toMatchObject({ id: line, output: "1e400" });
+	expect(verifyAudit(bundle).ok).toBe(true);
+});
+
 test("verification reports amount, reference, deletion, order and metadata tampering", () => {
 	const bundle = exportAudit(seeded());
 	const check = (change: (copy: typeof bundle) => void, message: string) => {

@@ -91,7 +91,11 @@ const emptyCounts = () => ({
 function output(value: unknown): unknown {
 	if (typeof value !== "string") return value;
 	try {
-		return JSON.parse(value);
+		const parsed: unknown = JSON.parse(value);
+		// An overflowing literal such as `1e400` parses to a non-finite number,
+		// which has no canonical form; keep the stored text in that case.
+		if (typeof parsed === "number" && !Number.isFinite(parsed)) return value;
+		return parsed;
 	} catch {
 		return value;
 	}
