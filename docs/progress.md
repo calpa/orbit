@@ -510,11 +510,45 @@ On 2026-12-27 HKT a review of the aged-out rule found a hole: a hash that was ne
 
 On 2026-12-27 HKT (00:28–00:41) the enterprise upgrade ran end to end on public Stellar Testnet.
 
-- `scripts/setup-testnet.ts --asset usdc` passed with a fresh buyer/provider pair (`GDLWYLRU...`, `GCPZ5QUJ...`), a new channel (`CCHEGZIF...`), the USDC SAC (`CBIELTK6...`) and a DEX path payment. It deployed the upgraded on-chain SpendPolicy (`CAVRDZJT...`) and initialized it with owner, caps 10/100 and the provider + channel allowlist. Path payment: `87a782c85613a8d5d0b5c62632792649d75fe477f0f622d4d77c75cdecf5ab88`. Channel deploy + 100 USDC fund: `1e4d8fa46e968ef41e4cd786f86df8b0cb6f314c3397c0d5781b2a79f0762d59`. SpendPolicy Wasm upload: `f140b20a72df7068e10240449f8df82e15a4d8a169e14a69e9eb65d71d7da0ed`; deploy: `f58d97ee64af89bedb2327aca0c18b212ee0d7cfed8eae4808e36d6ab201b4e4`; initialize: `180b38e85d67fc00eaf758ab155c5bc438071b984fc5e326ce1e75c287e08540`.
+- `scripts/setup-testnet.ts --asset usdc` passed with a fresh buyer/provider pair (`GDLWYLRU...`, `GCPZ5QUJ...`), a new channel (`CCHEGZIF...`), the USDC SAC (`CBIELTK6...`) and a DEX path payment. It deployed the upgraded on-chain SpendPolicy (`CAVRDZJT...`) and initialized it with owner, caps 10/100 atomic units and the provider + channel allowlist. Path payment: `87a782c85613a8d5d0b5c62632792649d75fe477f0f622d4d77c75cdecf5ab88`. Channel deploy + 100 base-unit fund: `1e4d8fa46e968ef41e4cd786f86df8b0cb6f314c3397c0d5781b2a79f0762d59`. SpendPolicy Wasm upload: `f140b20a72df7068e10240449f8df82e15a4d8a169e14a69e9eb65d71d7da0ed`; deploy: `f58d97ee64af89bedb2327aca0c18b212ee0d7cfed8eae4808e36d6ab201b4e4`; initialize: `180b38e85d67fc00eaf758ab155c5bc438071b984fc5e326ce1e75c287e08540`.
 - `scripts/demo-testnet.ts` passed with the real x402 provider and escrow: every voucher and payment went through the on-chain SpendPolicy `authorize` first. Policy authorize transactions: x402 inference `2169086189be4ac765b2be6e9d0e167f70d51a6863650cb4ac3e9f837be42529`, x402 API `ae3679602aa852bdee29db876924f506f7a599a6e419fed4b62f127588add893`, escrow hire `188af4fec30d0d66591077f7afee3eee87cb1bafd2a229f838dbb7b14085d713`, vouchers `a42bb5d863f551b1f84559387f22c30b73e0fa1788c400f3cfdc3d8cc3adb0c8`, `6e4c541022782caf499330faf5f32bd66c9b0ba4d26ba15286a9b084b19c1aa7`, `0477537a5092290b8ee4ce9f20e5973a024b4efd7ce1cec033e85253cad31424`, `29f178270652ee12222785bbf77db78c5c0c0085a7365c65936b2205fb96c44b`. Payments and close: x402 inference `fcffa282ae8afa53c509e6d3574cac2aa408eba19ce1166783293dba27a248ef`, x402 API `64800b0e693796de6217fb26bc93e955d4a406f59d37616880d0191753f1197e`, escrow fund `797e92096ce40c0ba26db575a07171c72b8bde26cbc4d29d159973f2180111a7`, deliver `dc9c5460175474361d05d0e23c1b7abb1fe74c9ba180b6d65352dc805df2ec44`, accept `7587eb616296d59a8c54517e49ae67465aac71473a0f1abe963fb18f41e465e3`, channel close `2c25ee8dd7d176cfe531653b5661029ff153043e2b91d7069b78e084a817f3dc`. `orbit policy` reported daily `20261226` spent 7 USDC base units; `orbit reconcile` checked 10 and found no mismatches.
-- PolicyVault (OpenZeppelin v0.8.0 Ownable + Pausable compatibility build, contract `CDBKZJFT...`) was deployed and exercised: Wasm upload `7ac812948f0bf7613002ba45bd143d32b6d49cdf18ed74aad1afec5d2d68bf37`, deploy `7746a950e39df73bbefcddcf3e4089315ff2e10376e8f99f86252161d6e23833`, 50 USDC deposit `6ed551cbcbd6cb4315c293ffcb01a5a653ebb4f5c615b02af765542433913afa`, operator set_policy `3b6fa9d0afef9f934d06a84a3a53b2984d62292ba41b74b24971e91677ad935d`, operator pay 1 USDC `27ac61b37ff1cf4015ef6e863d081e4bd11265343dd0064ee5601c63e72a28dc`, owner withdraw 49 USDC `0cdaf0fb23af52b789e0c5ae4470a76080004dbe48d51abbbbfeb4759701b848`.
+- PolicyVault (OpenZeppelin v0.8.0 Ownable + Pausable compatibility build, contract `CDBKZJFT...`) was deployed and exercised: Wasm upload `7ac812948f0bf7613002ba45bd143d32b6d49cdf18ed74aad1afec5d2d68bf37`, deploy `7746a950e39df73bbefcddcf3e4089315ff2e10376e8f99f86252161d6e23833`, 5,000-base-unit (0.0005 USDC) deposit `6ed551cbcbd6cb4315c293ffcb01a5a653ebb4f5c615b02af765542433913afa`, operator set_policy `3b6fa9d0afef9f934d06a84a3a53b2984d62292ba41b74b24971e91677ad935d`, operator pay 100 base units `27ac61b37ff1cf4015ef6e863d081e4bd11265343dd0064ee5601c63e72a28dc`, owner withdraw 4,900 base units `0cdaf0fb23af52b789e0c5ae4470a76080004dbe48d51abbbbfeb4759701b848`.
 - The tamper-evident audit export of that run (28 entries, 7 lines, 7 policy checks) was anchored on Testnet in a ManageData transaction: `97ff2e350b8b29e110a1eba3a8f6dc786d4ce64b336d0ee78c74d2844fde68ea`. `--verify --anchor` returned `ok: true`.
 - The Noir UltraHonk verifier contract (`CDR6N6E5...`, UltraKeccakZKFlavor) was deployed in `5a88bed4c75f0f58622d14493babe79833d34b89d29fbf1e8190e29f066aa81f` and accepted a proof in `0d595a231fa0a15e54e77f966891b3ec119814537b92aaf6c4d98ba72d0d240d`. The sample proves four synthetic receipts only; details and limitations are in `docs/zk.md`.
 
 Local checks on the integrated branch after these runs: `pnpm check` passed, `pnpm lint` passed 73 files, `pnpm test` passed 210 tests in 21 files, `cargo test --locked -j1` passed 13 tests, and `pnpm run audit:local` scanned 198 files with no findings. `pnpm verify` exited 0: 59 successful transactions inside the Soroban RPC retention window verified against their recorded transfers (43 of 43 transfers matched); 13 outside plain transfers matched on Horizon; 40 outside tied to Orbit by their envelope; 2 outside unmatched; the expected failure confirmed failed on Horizon and was not re-checked.
 
+
+## Independent review follow-up (2026-12-27)
+
+A read-only review of the enterprise change set on `feat/orbit-glm-followup` corrected what it
+could confirm from the repository and from keyless Testnet queries. No transaction was signed and
+no hash in this log changed.
+
+- Amounts in the README evidence table, the judge notes, the entries above and the site were
+  labelled `USDC` where the chain moved atomic base units (USDC has 7 decimals: 10,000 base units is
+  0.001 USDC). They now state base units.
+- `docs/decisions/011-policy-vault.md` no longer says that `orbit policy <vault>` reads the vault. A
+  read-only simulation of the vault's `policy()` view fails the CLI schema, which expects the
+  `spend-policy` shape; the command reads only the contract in `ORBIT_SPEND_POLICY`.
+- `docs/security.md`, `architecture.md`, `configuration.md`, `mcp.md`, ADR 014 and the header
+  comment in `contracts/policy-vault/src/lib.rs` dropped statements that the USDC and SpendPolicy
+  flows, the vault and its OpenZeppelin build were local-only or unverified, that builds were
+  submitted to Soroban Verifier, and that `spendPolicyConfigured` has no policy option. The threat
+  table now says that no Orbit client path pays from the vault.
+- `docs/verification.md` records the Wasm SHA-256 that `stellar contract build --package
+  policy-vault` produces and that `stellar contract fetch` returns for the deployed vault. The
+  comment-only source change leaves the Wasm byte for byte identical (21,496 bytes).
+- `packages/sdk/audit-export.ts` keeps a stored output literal such as `1e400` as text instead of
+  failing the whole export; one Vitest test covers it. The README section `Quickstart` is now
+  `How to run`, which `AGENTS.md` and three docs already linked to.
+- Not changed, for a later pass: a voucher or escrow hire line whose payment step throws after the
+  reservation stays pending until it is closed by hand; `decimal(0)` in `packages/schemas` throws;
+  two decision records share the number 011; none of the contracts extends storage TTL.
+
+Local checks after these edits: `pnpm check`, `pnpm lint` (73 files), `pnpm test` (211 tests in 21
+files), `pnpm run audit:local` (171 files, 198 after the site build, no findings), and the site
+`npm run check` and `npm run build`. Rust: `cargo test --locked -j1` (10 vault, 2 spend-policy,
+1 escrow) and `cargo clippy --locked --workspace --all-targets -- -D warnings`. The read-only
+`scripts/verify.ts` exited 0: 59 in window, 43 of 43 transfers, 13 plain, 40 envelope-tied,
+2 unmatched. The site was not deployed.

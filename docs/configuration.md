@@ -33,8 +33,8 @@ so repeated rehearsals do not mix caps, vouchers or receipts.
   it with the buyer as owner, the generated caps, and the provider and any deployed channel as
   allowed addresses. Changing the local variables later does not update the contract.
 
-The new USDC setup and SpendPolicy flows have offline test coverage only. Live Testnet deployment,
-DEX liquidity and end-to-end payments with these settings remain unverified.
+The USDC setup and SpendPolicy flows ran end to end on public Testnet on 2026-12-27; the run and its
+transaction hashes are in [progress.md](progress.md). DEX liquidity and price on the public pool can change.
 
 ## Policy variables (set by the operator)
 
@@ -82,6 +82,7 @@ strings, with `daily` set to `null` before the first authorization.
 | `ORBIT_MPP_SECRET` | Server challenge secret for MPP. Generated random value in guided setup. |
 | `ORBIT_CHANNEL_MAX_FEE_STROOPS` | Channel close fee ceiling in stroops. Unset or `0` uses the pinned MPP build default `10,000,000`; guided setup writes `50,000,000`. |
 | `ORBIT_BUYER` | Public buyer address for policy queries, reconciliation or legacy settlement without a buyer key. |
+| `ORBIT_POLICY_VAULT`, `ORBIT_ZK_VERIFIER` | Optional contract IDs that `pnpm witness` adds to its stellar.expert report. |
 | `PAY` | Recipient for the standalone legacy probe only. |
 | `ORBIT_SIMULATE` | Internal demo flag; leave unset for Testnet (setup and demo refuse simulation mode for the live path). |
 

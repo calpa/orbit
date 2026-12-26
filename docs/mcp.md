@@ -80,8 +80,8 @@ fractional digits. Ledger amounts and policy caps use atomic units
   makes HTTP requests. The SDK needs a compatible provider for all paid tools.
 - The SDK enforces the job budget, transaction cap, daily cap, recipient
   allowlist and stop flag on reservations. Buyer-paid network fees are tracked
-  separately. This SDK revision has no spend policy option, so
-  `spendPolicyConfigured` defaults to false.
+  separately. `spendPolicyConfigured` mirrors `ORBIT_SPEND_POLICY` and is
+  false when the variable is unset.
 - Limit client access to trusted callers and destinations. The SDK fetches
   the initial challenge **before** checking the payment recipient. A recipient
   allowlist does not restrict which HTTP hosts a client can contact. Treat

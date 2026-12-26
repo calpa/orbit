@@ -35,12 +35,13 @@ concrete policy statement worth proving without revealing per-payment amounts in
 
 - A SCVS `verified` result means "this source, built this way, yields these bytes"; it is not an
   audit or endorsement. SCVS is free and grant-funded; its continued operation is not guaranteed, so
-  reports and hashes are copied into the repository.
+  reports and hashes would be copied into the repository. None exists today: no production submission was
+  published, and the staging rebuilds of the older escrow archive mismatched.
 - OpenZeppelin's audit covers its library, not Orbit; Orbit's contracts are not independently
   audited. The upstream one-way channel is unaudited.
 - The default UltraHonk flavour (`UltraKeccakFlavor`, bb target `evm-no-zk`) certifies a public
-  statement and does **not** hide the witness; public inputs are visible. The ZK flavour is not
-  claimed unless deployed explicitly.
+  statement and does **not** hide the witness; public inputs are visible. The deployed verifier uses `UltraKeccakZKFlavor` (flavour 1, bb target
+  `evm`), which hides the witness; see [zk.md](../zk.md).
 - Scout static analysis was attempted but could not be installed on this machine (upstream nightly
   rustc pin mismatch); no clean static-analysis result is claimed.
 - SEP-55 GitHub attestation is not claimed: the repository uses Luxor CI, not a GitHub Actions

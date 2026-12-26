@@ -1,6 +1,6 @@
 # A single-asset treasury with a ledger-checked daily cap
 
-Status (2026-12-27): PolicyVault is deployed on Stellar Testnet at `CDBKZJFTFIMGPT7QHKFV672ZLCV3DYQXOM3ITTIZMR3I2XYHAJ2UXICV`; live 50 USDC deposit, `set_policy`, operator 1 USDC pay and owner 49 USDC withdraw evidence is in `docs/progress.md`, and `pnpm orbit policy <vault>` reads its policy and daily state. Each instance fixes one trusted SEP-41 token contract at construction. Amounts use the asset's smallest units. The owner should use a separate signing identity from the operator.
+Status (2026-12-27): PolicyVault is deployed on Stellar Testnet at `CDBKZJFTFIMGPT7QHKFV672ZLCV3DYQXOM3ITTIZMR3I2XYHAJ2UXICV`; live deposit, `set_policy`, operator pay and owner withdraw evidence is in `docs/progress.md`. The CLI's `orbit policy` command reads `spend-policy` views only and cannot read this contract; its `policy()` and `daily()` views have no CLI reader, and no Orbit client path pays from the vault. Each instance fixes one trusted SEP-41 token contract at construction. Amounts use the asset's smallest units. The owner should use a separate signing identity from the operator.
 
 ## Payment and recovery rules
 

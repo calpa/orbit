@@ -127,8 +127,8 @@ report 90) covers the current release. Orbit pins the exact crate versions (`=0.
 
 | Threat | Primary control | Residual risk |
 |---|---|---|
-| Agent ignores its budget | Local ledger caps + on-chain `SpendPolicy.authorize` + `PolicyVault` caps/allowlist/stop | An attacker with code execution in the agent process controls the local ledger and a `SpendPolicy` owner key if held there; `PolicyVault` keeps the owner key out of the agent so the on-chain policy holds |
-| Stolen agent hot key | `PolicyVault` operator permissions stop at allowlisted providers, per-transaction and daily caps; owner can pause and rotate | Loss is bounded to the remaining allowed daily amount until the owner pauses; Testnet keys only |
+| Agent ignores its budget | Local ledger caps + on-chain `SpendPolicy.authorize`. `PolicyVault` caps, allowlist and pause apply only to funds held in the vault | An attacker with code execution in the agent process controls the local ledger and a `SpendPolicy` owner key if held there. `PolicyVault` keeps the owner key out of the agent, but no Orbit client path pays from the vault, so it protects none of the guided payments |
+| Stolen agent hot key | For funds held in `PolicyVault`, the operator key is limited to allowlisted providers within the caps, and the owner can pause and rotate. Orbit's buyer key signs x402, voucher and escrow payments directly | Vault loss is bounded to the remaining allowed daily amount until the owner pauses; a stolen buyer key is bounded only by its Testnet balance |
 | Stolen buyer key | Testnet-only throwaway keys; buyer key signs x402/escrow directly | Full control of the buyer's Testnet account; no Mainnet deployment exists |
 | Provider delivers, buyer refuses | Escrow `accept` releases payment | Provider has no unilateral claim after delivery (documented limitation); pull payments via `PolicyVault` or off-chain terms cover this |
 | Double count / replay | Unique proof refs, `Conflicting replay` guard, reconcile against chain events | RPC retention or outage limits online verification; Horizon/stellar.expert provide history |
