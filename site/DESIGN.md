@@ -10,8 +10,9 @@ rules come from the public DesignMD Stripe spec; copy and components are Orbit's
 
 Stripe's design system centres on trust, clarity and developer sophistication: a navy-to-white palette
 with a signature violet primary, Inter typography, 12px cards with soft elevation and a sticky
-translucent navigation bar. Orbit applies it to a technical payment product: pages lead with one idea
-and a visual, then a short proof line; long explanations live in the repo docs, not on the site.
+translucent navigation bar. Orbit applies it to a technical payment product on one light theme only:
+pages lead with one idea and a visual, then a short proof line; long explanations live in the repo
+docs, not on the site. There are no dark bands, dark cards or dark footer.
 
 ## Colors
 
@@ -80,8 +81,10 @@ the page.
   `shadow-md` with a slightly darker border. No heavy shadows, no neon.
 - **Buttons**: primary violet 44px high, 8px radius, 20px horizontal padding, 600 weight; secondary
   white with 1px border; hover lifts 1px and adds `shadow-md`.
-- **Code blocks**: dark navy `#0A2540` surface, 8px radius, JetBrains Mono 12.5px, light text
-  `#E6EDF7`. Generous 12–14px padding.
+- **Code blocks**: white-to-cool-gray `#FFFFFF` → `#F7FAFE` surface with a 1px `line` border,
+  8px radius, JetBrains Mono 12.5px, navy text `#1F3B5C`. Generous 12–14px padding.
+- **Terminal / proof panels**: white cards with light-gray title bars and soft elevation; colored
+  status dots and mono accents, never a dark surface.
 - **Badges**: pill, 12px 600; success (teal soft) / brand (violet soft).
 - **Rails diagram**: three slim cards (x402, MPP channel, Soroban escrow) between buyer and settlement
   cards; one violet dot loops per rail; lines are `line` borders; node copy is one short line.

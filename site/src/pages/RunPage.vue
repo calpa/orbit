@@ -28,7 +28,7 @@ onMounted(() => {
     speed: 1,
     poster: "npt:0:19",
     preload: true,
-    theme: "asciinema",
+    theme: "solarized-light",
     fit: "width",
   });
 });

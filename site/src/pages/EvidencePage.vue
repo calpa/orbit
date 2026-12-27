@@ -36,34 +36,34 @@ const contracts = [
     lede="Every claim points at a Testnet transaction, a contract, or a check you can re-run."
   >
     <div class="grid gap-3 sm:grid-cols-3">
-      <div class="glass-dark rounded-2xl p-5">
-        <p class="label-light">Verified · {{ VERIFY_RESULT.date }}</p>
-        <p class="mt-2 font-display text-[30px] leading-none font-bold tracking-[-0.02em] tabular-nums text-white">
+      <div class="stat-card p-5">
+        <p class="label">Verified · {{ VERIFY_RESULT.date }}</p>
+        <p class="mt-2 font-display text-[30px] leading-none font-bold tracking-[-0.02em] tabular-nums text-ink">
           <span :data-count="VERIFY_RESULT.verified">{{ VERIFY_RESULT.verified }}</span>
-          <span class="text-[17px] font-semibold text-night-muted">/ {{ VERIFY_RESULT.totalRecorded }}</span>
+          <span class="text-[17px] font-semibold text-muted">/ {{ VERIFY_RESULT.totalRecorded }}</span>
         </p>
-        <p class="mt-2 text-[12.5px] leading-[1.5] text-night-muted">recorded txs inside RPC retention</p>
+        <p class="mt-2 text-[12.5px] leading-[1.5] text-muted">recorded txs inside RPC retention</p>
       </div>
-      <div class="glass-dark rounded-2xl p-5">
-        <p class="label-light">Transfers matched</p>
-        <p class="mt-2 font-display text-[30px] leading-none font-bold tracking-[-0.02em] tabular-nums text-white">
+      <div class="stat-card p-5">
+        <p class="label">Transfers matched</p>
+        <p class="mt-2 font-display text-[30px] leading-none font-bold tracking-[-0.02em] tabular-nums text-ink">
           {{ VERIFY_RESULT.transfersInWindow }}
         </p>
-        <p class="mt-2 text-[12.5px] leading-[1.5] text-night-muted">
+        <p class="mt-2 text-[12.5px] leading-[1.5] text-muted">
           exact transfer events in window ({{ VERIFY_RESULT.totalTransfers }} total)
         </p>
       </div>
-      <div class="glass-dark rounded-2xl p-5">
-        <p class="label-light">Automated tests</p>
-        <p class="mt-2 font-display text-[30px] leading-none font-bold tracking-[-0.02em] tabular-nums text-white">
+      <div class="stat-card p-5">
+        <p class="label">Automated tests</p>
+        <p class="mt-2 font-display text-[30px] leading-none font-bold tracking-[-0.02em] tabular-nums text-ink">
           <span :data-count="VERIFY_RESULT.tests">{{ VERIFY_RESULT.tests }}</span>
         </p>
-        <p class="mt-2 text-[12.5px] leading-[1.5] text-night-muted">
+        <p class="mt-2 text-[12.5px] leading-[1.5] text-muted">
           Vitest ({{ VERIFY_RESULT.testFiles }} files) + {{ VERIFY_RESULT.rustTests }} Rust tests
         </p>
       </div>
     </div>
-    <p class="mt-4 max-w-[84ch] text-[12.5px] leading-relaxed text-night-muted">
+    <p class="mt-4 max-w-[84ch] text-[12.5px] leading-relaxed text-muted">
       {{ VERIFY_RESULT.outside }} older txs are outside the Soroban RPC's ~7-day window (120,960
       ledgers); Horizon confirms they exist and reports envelope evidence, and every hash stays on
       stellar.expert.

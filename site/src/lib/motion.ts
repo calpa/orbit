@@ -33,7 +33,7 @@ export function usePageMotion(): void {
     ctx = gsap.context(() => {
       // 1. Hero entrance: eyebrow, h1, lede, buttons and stats slide up as one timeline.
       const heroParts = gsap.utils.toArray<HTMLElement>(
-        "main > section:first-of-type .eyebrow, main > section:first-of-type .eyebrow-dark, main > section:first-of-type h1, main > section:first-of-type .lede, main > section:first-of-type .btn-primary, main > section:first-of-type .btn-secondary, main > section:first-of-type .btn-accent, main > section:first-of-type .btn-outline-light, main > section:first-of-type dl",
+        "main > section:first-of-type .eyebrow, main > section:first-of-type h1, main > section:first-of-type .lede, main > section:first-of-type .btn-primary, main > section:first-of-type .btn-secondary, main > section:first-of-type dl",
       );
       if (heroParts.length > 0) {
         gsap.from(heroParts, {

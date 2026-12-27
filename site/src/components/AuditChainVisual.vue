@@ -2,14 +2,14 @@
 import IconGlyph from "./IconGlyph.vue";
 
 const blocks = [
-  { n: "01", label: "Genesis", hash: "orbit-audit-v1", caption: "sha256(asset)", tone: "border-white/10 bg-white/[0.04]" },
-  { n: "02", label: "Entry #28", hash: "e54d2575…9be838", caption: "prev + canonical JSON", tone: "border-white/10 bg-white/[0.04]" },
-  { n: "03", label: "Testnet anchor", hash: "97ff2e35…fde68ea", caption: "ManageData · verified", tone: "border-[#938dff]/45 bg-[#938dff]/15" },
+  { n: "01", label: "Genesis", hash: "orbit-audit-v1", caption: "sha256(asset)", tone: "border-line bg-bg/70" },
+  { n: "02", label: "Entry #28", hash: "e54d2575…9be838", caption: "prev + canonical JSON", tone: "border-line bg-bg/70" },
+  { n: "03", label: "Testnet anchor", hash: "97ff2e35…fde68ea", caption: "ManageData · verified", tone: "border-[#cfcaff] bg-tint" },
 ];
 </script>
 
 <template>
-  <div class="rounded-2xl border border-line bg-white/75 p-4">
+  <div class="rounded-2xl border border-line bg-white/85 p-4 shadow-sm">
     <div class="flex flex-col gap-2 sm:flex-row sm:items-stretch">
       <template v-for="(block, i) in blocks" :key="block.n">
         <div class="flex-1 rounded-xl border p-3" :class="block.tone">

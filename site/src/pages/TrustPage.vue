@@ -103,10 +103,10 @@ const limits = [
     lede="Caps in the client and on chain, audited OpenZeppelin blocks, and independent verification instead of self-attestation alone."
   >
     <div class="flex flex-wrap gap-3">
-      <a class="btn-outline-light" href="https://github.com/calpa/orbit/blob/main/docs/security.md">
+      <a class="btn-secondary" href="https://github.com/calpa/orbit/blob/main/docs/security.md">
         Security &amp; trust model ↗
       </a>
-      <a class="btn-outline-light" href="https://github.com/calpa/orbit/blob/main/docs/verification.md">
+      <a class="btn-secondary" href="https://github.com/calpa/orbit/blob/main/docs/verification.md">
         How to verify ↗
       </a>
     </div>

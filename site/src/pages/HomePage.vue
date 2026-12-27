@@ -108,8 +108,8 @@ const ways = [
     body: "No keys, model or network after install. Fully simulated.",
     cmd: "pnpm demo",
     bullets: ["ledger, receipts and budgets", "runs in about 2 seconds"],
-    dark: true,
-    violet: false,
+    variant: "brand",
+    icon: "terminal",
   },
   {
     n: "02",
@@ -117,8 +117,8 @@ const ways = [
     body: "Fresh Friendbot keys, USDC path payment, channel, SpendPolicy and vault.",
     cmd: "pnpm setup:testnet --asset usdc\npnpm demo:testnet",
     bullets: ["x402 · MPP vouchers · escrow", "on-chain SpendPolicy authorize", "OpenZeppelin PolicyVault"],
-    dark: false,
-    violet: true,
+    variant: "violet",
+    icon: "rails",
   },
   {
     n: "03",
@@ -126,8 +126,8 @@ const ways = [
     body: "Typecheck, lint, tests, Rust contracts and a keyless chain check.",
     cmd: "pnpm verify",
     bullets: ["no signing keys", "59 in-window · 43/43 transfers", "Horizon checks aged-out hashes"],
-    dark: false,
-    violet: false,
+    variant: "plain",
+    icon: "audit",
   },
 ];
 
@@ -154,15 +154,14 @@ const limited = [
 
 <template>
   <!-- HERO -->
-  <section class="dark-band relative overflow-hidden">
+  <section class="hero-surface relative overflow-hidden">
     <div class="hero-mesh" aria-hidden="true"></div>
     <div class="hero-grid" aria-hidden="true"></div>
-    <div class="dark-grain" aria-hidden="true"></div>
     <div class="page relative pt-10 pb-0 sm:pt-14">
       <div class="grid gap-14 lg:grid-cols-[1.03fr_.97fr] lg:items-center">
         <div class="relative z-10">
-          <span class="eyebrow-dark">
-            <span class="live-dot inline-block size-1.5 rounded-full bg-aqua"></span>
+          <span class="eyebrow">
+            <span class="live-dot inline-block size-1.5 rounded-full bg-accent"></span>
             Stellar Testnet · enterprise upgrade live
           </span>
           <h1 class="hero-title mt-7">
@@ -170,31 +169,31 @@ const limited = [
             an agent<br />
             <span class="hero-accent">cannot break.</span>
           </h1>
-          <p class="mt-7 max-w-[47ch] text-[17px] leading-[1.65] text-night-muted">
+          <p class="mt-7 max-w-[47ch] text-[17px] leading-[1.65] text-muted">
             Open-source CLI and TypeScript SDK that reserves budget before every purchase, enforces
             policy on chain, settles on Stellar, and leaves receipts anyone can verify.
           </p>
           <div class="mt-8 flex flex-wrap items-center gap-3">
-            <RouterLink class="btn-accent" to="/evidence">
+            <RouterLink class="btn-primary" to="/evidence">
               See Testnet evidence <IconGlyph name="arrow" class="size-4" />
             </RouterLink>
-            <a class="btn-outline-light" href="https://github.com/calpa/orbit">Read the README</a>
+            <a class="btn-secondary" href="https://github.com/calpa/orbit">Read the README</a>
           </div>
-          <ul class="mt-8 flex flex-wrap gap-x-5 gap-y-2.5 text-[12.5px] text-[#93a5c2]">
+          <ul class="mt-8 flex flex-wrap gap-x-5 gap-y-2.5 text-[12.5px] text-muted">
             <li v-for="item in highlights" :key="item" class="flex items-center gap-1.5">
-              <IconGlyph name="check" class="size-3.5 text-aqua" />{{ item }}
+              <IconGlyph name="check" class="size-3.5 text-accent-deep" />{{ item }}
             </li>
           </ul>
         </div>
         <HeroConsole />
       </div>
 
-      <div class="mt-16 border-t border-white/10 py-6">
+      <div class="mt-16 border-t border-line py-6">
         <div class="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
-          <p class="label-light shrink-0">Built on / integrated with</p>
-          <div class="flex flex-wrap items-center gap-x-7 gap-y-2.5 text-[13.5px] font-semibold text-[#b6c5df]">
+          <p class="label shrink-0">Built on / integrated with</p>
+          <div class="flex flex-wrap items-center gap-x-7 gap-y-2.5 text-[13.5px] font-semibold text-muted">
             <span v-for="item in authorities" :key="item" class="inline-flex items-center gap-2">
-              <span class="size-1.5 rounded-full bg-brand-bright/80"></span>{{ item }}
+              <span class="size-1.5 rounded-full bg-brand/70"></span>{{ item }}
             </span>
           </div>
         </div>
@@ -238,17 +237,17 @@ const limited = [
 
       <div class="mt-10 grid gap-4 lg:grid-cols-12">
         <!-- SpendPolicy -->
-        <article class="tile tile-dark lg:col-span-7 p-6 sm:p-8">
+        <article class="tile tile-brand lg:col-span-7 p-6 sm:p-8">
           <div class="flex items-center justify-between gap-3">
-            <span class="icon-tile-dark"><IconGlyph name="shield" class="size-5" /></span>
-            <span class="badge badge-glass">ON-CHAIN POLICY</span>
+            <span class="icon-tile-brand"><IconGlyph name="shield" class="size-5" /></span>
+            <span class="badge badge-brand">ON-CHAIN POLICY</span>
           </div>
-          <h3 class="mt-5 max-w-[18ch] font-display text-[clamp(1.6rem,3vw,2.3rem)] leading-[1.02] font-bold tracking-[-0.04em]">
+          <h3 class="mt-5 max-w-[18ch] font-display text-[clamp(1.6rem,3vw,2.3rem)] leading-[1.02] font-bold tracking-[-0.04em] text-ink">
             The contract says no before the signature exists.
           </h3>
-          <p class="mt-3 max-w-[52ch] text-[14px] leading-[1.6] text-night-muted">
+          <p class="mt-3 max-w-[52ch] text-[14px] leading-[1.6] text-muted">
             Every x402 payment, voucher and escrow hire confirms
-            <code class="font-mono text-[12px] text-[#c7c3ff]">authorize()</code> on chain first. Caps,
+            <code class="font-mono text-[12px] text-brand-deep">authorize()</code> on chain first. Caps,
             UTC-day bucket, provider allowlist and emergency stop are enforced by the deployed
             SpendPolicy, not just local SQLite.
           </p>
@@ -311,15 +310,15 @@ const limited = [
         </article>
 
         <!-- Noir ZK -->
-        <article class="tile tile-dark lg:col-span-5 p-6 sm:p-8">
+        <article class="tile tile-mint lg:col-span-5 p-6 sm:p-8">
           <div class="flex items-center justify-between gap-3">
-            <span class="icon-tile-dark"><IconGlyph name="proof" class="size-5" /></span>
-            <span class="badge badge-dark">NOIR ULTRAHONK</span>
+            <span class="icon-tile-mint"><IconGlyph name="proof" class="size-5" /></span>
+            <span class="badge badge-success">NOIR ULTRAHONK</span>
           </div>
-          <h3 class="mt-5 max-w-[18ch] font-display text-[clamp(1.6rem,3vw,2.3rem)] leading-[1.02] font-bold tracking-[-0.04em]">
+          <h3 class="mt-5 max-w-[18ch] font-display text-[clamp(1.6rem,3vw,2.3rem)] leading-[1.02] font-bold tracking-[-0.04em] text-ink">
             A policy proof without exposing the batch.
           </h3>
-          <p class="mt-3 text-[14px] leading-[1.6] text-night-muted">
+          <p class="mt-3 text-[14px] leading-[1.6] text-[#285a54]">
             A Noir circuit proves caps, allowlist membership and a receipts commitment. The deployed
             verifier uses UltraKeccakZKFlavor (flavour 1), hiding the witness.
           </p>
@@ -327,15 +326,15 @@ const limited = [
         </article>
 
         <!-- Audit -->
-        <article class="tile tile-mint lg:col-span-7 p-6 sm:p-8">
+        <article class="tile lg:col-span-7 p-6 sm:p-8">
           <div class="flex items-center justify-between gap-3">
             <span class="icon-tile-mint"><IconGlyph name="audit" class="size-5" /></span>
             <span class="badge badge-success">ANCHORED ON TESTNET</span>
           </div>
-          <h3 class="mt-5 max-w-[20ch] font-display text-[clamp(1.6rem,3vw,2.3rem)] leading-[1.02] font-bold tracking-[-0.04em]">
+          <h3 class="mt-5 max-w-[20ch] font-display text-[clamp(1.6rem,3vw,2.3rem)] leading-[1.02] font-bold tracking-[-0.04em] text-ink">
             Every ledger export hashes end to end.
           </h3>
-          <p class="mt-3 max-w-[55ch] text-[14px] leading-[1.6] text-[#285a54]">
+          <p class="mt-3 max-w-[55ch] text-[14px] leading-[1.6] text-muted">
             Canonical JSON entries chain with SHA-256; edits, deletions and reordering fail
             verification. The head is anchored on Stellar Testnet in a ManageData transaction.
           </p>
@@ -343,28 +342,28 @@ const limited = [
         </article>
 
         <!-- MCP + CLI -->
-        <article class="tile lg:col-span-5 p-6 sm:p-8">
+        <article class="tile tile-amber lg:col-span-5 p-6 sm:p-8">
           <div class="flex items-center justify-between gap-3">
             <span class="icon-tile-amber"><IconGlyph name="mcp" class="size-5" /></span>
             <span class="badge badge-brand">MCP · CLI</span>
           </div>
-          <h3 class="mt-5 max-w-[16ch] font-display text-[clamp(1.6rem,3vw,2.3rem)] leading-[1.02] font-bold tracking-[-0.04em]">
+          <h3 class="mt-5 max-w-[16ch] font-display text-[clamp(1.6rem,3vw,2.3rem)] leading-[1.02] font-bold tracking-[-0.04em] text-ink">
             Typed tools, no shell.
           </h3>
-          <p class="mt-3 text-[14px] leading-[1.6] text-muted">
+          <p class="mt-3 text-[14px] leading-[1.6] text-[#6b4a1b]">
             An MCP server exposes eight tools over stdio through the same SDK and ledger policy.
           </p>
           <div class="code-block mt-5 font-mono text-[11.5px]">
             <div><span class="term-prompt">$</span> pnpm -s mcp</div>
-            <div class="mt-1.5 text-[#8fa1bd]">registry: 8 tools · stdio</div>
-            <div class="mt-1 grid grid-cols-2 gap-x-2 text-[#c7d4ec]">
+            <div class="mt-1.5 text-dim">registry: 8 tools · stdio</div>
+            <div class="mt-1 grid grid-cols-2 gap-x-2 text-ink">
               <span>orbit_stats</span><span>orbit_policy</span>
               <span>orbit_pay</span><span>orbit_infer</span>
               <span>orbit_run</span><span>orbit_receipt</span>
               <span>orbit_audit_export</span><span>orbit_audit_verify</span>
             </div>
           </div>
-          <p class="mt-3 font-mono text-[10px] text-dim">no shell tool · no absolute paths · no env output</p>
+          <p class="mt-3 font-mono text-[10px] text-[#7a5a2b]">no shell tool · no absolute paths · no env output</p>
         </article>
       </div>
 
@@ -377,50 +376,49 @@ const limited = [
   </section>
 
   <!-- PRODUCT SHOWCASE -->
-  <section class="dark-band relative overflow-hidden py-16 sm:py-24">
+  <section class="hero-surface relative overflow-hidden py-16 sm:py-24">
     <div class="hero-mesh" aria-hidden="true"></div>
     <div class="hero-grid" aria-hidden="true"></div>
-    <div class="dark-grain" aria-hidden="true"></div>
     <div class="page relative grid gap-12 lg:grid-cols-[0.9fr_1.1fr] lg:items-center">
       <div>
-        <span class="eyebrow-dark">
-          <span class="live-dot inline-block size-1.5 rounded-full bg-aqua"></span>
+        <span class="eyebrow">
+          <span class="live-dot inline-block size-1.5 rounded-full bg-accent"></span>
           VERIFY, DON'T TRUST
         </span>
-        <h2 class="mt-5 font-display text-[clamp(2.1rem,4.2vw,3.4rem)] leading-[1] font-bold tracking-[-0.05em] text-white">
+        <h2 class="mt-5 font-display text-[clamp(2.1rem,4.2vw,3.4rem)] leading-[1] font-bold tracking-[-0.05em] text-ink">
           Receipts you can <span class="whitespace-nowrap">re-run.</span><br />
           <span class="text-gradient">No screenshots required.</span>
         </h2>
-        <p class="mt-5 max-w-[46ch] text-[15.5px] leading-[1.65] text-night-muted">
+        <p class="mt-5 max-w-[46ch] text-[15.5px] leading-[1.65] text-muted">
           One command runs the typecheck, lint, 211 Vitest tests, 13 Rust tests, secret scan and the
           read-only Testnet verifier.
         </p>
         <ul class="mt-7 space-y-3">
           <li class="flex items-start gap-3">
-            <span class="icon-tile-dark shrink-0"><IconGlyph name="check" class="size-4 text-aqua" /></span>
+            <span class="icon-tile shrink-0"><IconGlyph name="check" class="size-4 text-brand-deep" /></span>
             <span>
-              <span class="block text-[14px] font-semibold text-white">59 in-window txs verified</span>
-              <span class="block text-[13px] text-night-muted">43 of 43 transfers matched exactly against scripts/transfers.ts.</span>
+              <span class="block text-[14px] font-semibold text-ink">59 in-window txs verified</span>
+              <span class="block text-[13px] text-muted">43 of 43 transfers matched exactly against scripts/transfers.ts.</span>
             </span>
           </li>
           <li class="flex items-start gap-3">
-            <span class="icon-tile-dark shrink-0"><IconGlyph name="fingerprint" class="size-4 text-aqua" /></span>
+            <span class="icon-tile shrink-0"><IconGlyph name="fingerprint" class="size-4 text-brand-deep" /></span>
             <span>
-              <span class="block text-[14px] font-semibold text-white">Aged-out hashes cannot hide</span>
-              <span class="block text-[13px] text-night-muted">Horizon confirms 13 plain transfers, 40 envelope-tied calls and catches missing or failed hashes.</span>
+              <span class="block text-[14px] font-semibold text-ink">Aged-out hashes cannot hide</span>
+              <span class="block text-[13px] text-muted">Horizon confirms 13 plain transfers, 40 envelope-tied calls and catches missing or failed hashes.</span>
             </span>
           </li>
           <li class="flex items-start gap-3">
-            <span class="icon-tile-dark shrink-0"><IconGlyph name="lock" class="size-4 text-aqua" /></span>
+            <span class="icon-tile shrink-0"><IconGlyph name="lock" class="size-4 text-brand-deep" /></span>
             <span>
-              <span class="block text-[14px] font-semibold text-white">No signing keys needed</span>
-              <span class="block text-[13px] text-night-muted">Read-only RPC + Horizon checks; every hash links to stellar.expert.</span>
+              <span class="block text-[14px] font-semibold text-ink">No signing keys needed</span>
+              <span class="block text-[13px] text-muted">Read-only RPC + Horizon checks; every hash links to stellar.expert.</span>
             </span>
           </li>
         </ul>
         <div class="mt-8 flex flex-wrap gap-3">
-          <RouterLink class="btn-accent" to="/evidence">Open evidence <IconGlyph name="arrow" class="size-4" /></RouterLink>
-          <a class="btn-outline-light" href="https://github.com/calpa/orbit/blob/main/docs/verification.md">
+          <RouterLink class="btn-primary" to="/evidence">Open evidence <IconGlyph name="arrow" class="size-4" /></RouterLink>
+          <a class="btn-secondary" href="https://github.com/calpa/orbit/blob/main/docs/verification.md">
             Verification guide
           </a>
         </div>
@@ -441,23 +439,23 @@ const limited = [
         </TerminalWindow>
 
         <div
-          class="glass-dark relative z-20 mt-4 rounded-2xl p-4 sm:absolute sm:-right-6 sm:-bottom-32 sm:mt-0 sm:w-[292px]"
+          class="glass-card relative z-20 mt-4 rounded-2xl p-4 sm:absolute sm:-right-6 sm:-bottom-32 sm:mt-0 sm:w-[292px]"
         >
           <div class="flex items-center justify-between">
-            <span class="font-mono text-[11px] text-[#c6d1e6]">pnpm verify</span>
-            <span class="badge badge-dark font-mono text-[10px]">EXIT 0</span>
+            <span class="font-mono text-[11px] text-muted">pnpm verify</span>
+            <span class="badge badge-success font-mono text-[10px]">EXIT 0</span>
           </div>
           <div class="mt-3 space-y-1.5 font-mono text-[10.5px]">
-            <div class="flex items-center justify-between text-[#d9e6fa]">
-              <span>in-window verified</span><span class="text-aqua">59</span>
+            <div class="flex items-center justify-between text-ink">
+              <span>in-window verified</span><span class="text-accent-deep">59</span>
             </div>
-            <div class="flex items-center justify-between text-[#d9e6fa]">
-              <span>transfers matched</span><span class="text-aqua">43 / 43</span>
+            <div class="flex items-center justify-between text-ink">
+              <span>transfers matched</span><span class="text-accent-deep">43 / 43</span>
             </div>
-            <div class="flex items-center justify-between text-[#a9b7d0]">
+            <div class="flex items-center justify-between text-muted">
               <span>Horizon plain transfers</span><span>13</span>
             </div>
-            <div class="flex items-center justify-between text-[#a9b7d0]">
+            <div class="flex items-center justify-between text-muted">
               <span>envelope-tied / unmatched</span><span>40 / 2</span>
             </div>
           </div>
@@ -519,35 +517,33 @@ const limited = [
           v-for="way in ways"
           :key="way.title"
           class="tile flex flex-col p-6 sm:p-7"
-          :class="way.dark ? 'tile-dark' : way.violet ? 'tile-violet' : ''"
+          :class="way.variant === 'brand' ? 'tile-brand' : way.variant === 'violet' ? 'tile-violet' : ''"
         >
           <div class="flex items-center justify-between gap-3">
-            <span class="font-mono text-[11px] font-semibold" :class="way.dark ? 'text-aqua' : 'text-brand-deep'">
+            <span class="font-mono text-[11px] font-semibold text-brand-deep">
               {{ way.n }}
             </span>
             <IconGlyph
-              :name="way.dark ? 'terminal' : way.violet ? 'rails' : 'audit'"
-              class="size-5"
-              :class="way.dark ? 'text-[#c7c3ff]' : 'text-brand-deep'"
+              :name="way.icon"
+              class="size-5 text-brand-deep"
             />
           </div>
           <h3
-            class="mt-5 font-display text-[24px] leading-[1.05] font-bold tracking-[-0.035em]"
-            :class="way.dark ? 'text-white' : 'text-ink'"
+            class="mt-5 font-display text-[24px] leading-[1.05] font-bold tracking-[-0.035em] text-ink"
           >{{ way.title }}</h3>
           <p
             class="mt-2.5 text-[14px] leading-[1.6]"
-            :class="way.dark ? 'text-night-muted' : way.violet ? 'text-[#3e4475]' : 'text-muted'"
+            :class="way.variant === 'violet' ? 'text-[#3e4475]' : 'text-muted'"
           >{{ way.body }}</p>
-          <pre class="code-block"><code>{{ way.cmd }}</code></pre>
+          <pre class="code-block text-ink"><code>{{ way.cmd }}</code></pre>
           <ul class="mt-4 space-y-1.5 text-[13px]">
             <li v-for="b in way.bullets" :key="b" class="flex gap-2">
-              <span :class="way.dark ? 'text-aqua' : 'text-accent-deep'">✓</span>
-              <span :class="way.dark ? 'text-[#c6d1e6]' : way.violet ? 'text-[#363b68]' : 'text-muted'">{{ b }}</span>
+              <span class="text-accent-deep">✓</span>
+              <span :class="way.variant === 'violet' ? 'text-[#363b68]' : 'text-muted'">{{ b }}</span>
             </li>
           </ul>
           <RouterLink
-            v-if="way.violet"
+            v-if="way.variant === 'violet'"
             class="mt-6 inline-flex text-[13.5px] font-semibold text-brand-deep hover:text-ink"
             to="/run"
           >USDC run guide →</RouterLink>
@@ -595,47 +591,46 @@ const limited = [
   </section>
 
   <!-- FINAL CTA -->
-  <section class="dark-band relative overflow-hidden py-20 sm:py-28">
+  <section class="hero-surface relative overflow-hidden py-20 sm:py-28">
     <div class="hero-mesh" aria-hidden="true"></div>
     <div class="hero-grid" aria-hidden="true"></div>
-    <div class="dark-grain" aria-hidden="true"></div>
     <svg
-      class="pointer-events-none absolute -right-36 -bottom-40 size-[620px] opacity-60"
+      class="pointer-events-none absolute -right-36 -bottom-40 size-[620px] opacity-70"
       viewBox="0 0 620 620"
       fill="none"
       aria-hidden="true"
     >
-      <circle cx="310" cy="310" r="250" stroke="rgba(147,141,255,0.2)" stroke-width="1" />
-      <circle cx="310" cy="310" r="180" stroke="rgba(53,231,194,0.16)" stroke-width="1" stroke-dasharray="4 10" />
-      <circle cx="310" cy="60" r="7" fill="#35e7c2" />
+      <circle cx="310" cy="310" r="250" stroke="rgba(99,91,255,0.14)" stroke-width="1" />
+      <circle cx="310" cy="310" r="180" stroke="rgba(0,135,108,0.14)" stroke-width="1" stroke-dasharray="4 10" />
+      <circle cx="310" cy="60" r="7" fill="#00a88a" />
     </svg>
     <div class="page relative text-center">
-      <span class="eyebrow-dark">
-        <span class="live-dot inline-block size-1.5 rounded-full bg-aqua"></span>
+      <span class="eyebrow">
+        <span class="live-dot inline-block size-1.5 rounded-full bg-accent"></span>
         MIT OPEN SOURCE · STELLAR TESTNET
       </span>
-      <h2 class="mx-auto mt-6 max-w-[14ch] font-display text-[clamp(2.9rem,6.8vw,5.6rem)] leading-[0.94] font-bold tracking-[-0.055em] text-white">
+      <h2 class="mx-auto mt-6 max-w-[14ch] font-display text-[clamp(2.9rem,6.8vw,5.6rem)] leading-[0.94] font-bold tracking-[-0.055em] text-ink">
         Run it <span class="text-gradient">yourself.</span>
       </h2>
-      <p class="mx-auto mt-5 max-w-[52ch] text-[16px] leading-[1.65] text-night-muted">
+      <p class="mx-auto mt-5 max-w-[52ch] text-[16px] leading-[1.65] text-muted">
         Keyless demo in seconds. Guided USDC Testnet run in one command. Independent verification
         with no signing keys.
       </p>
       <div class="mt-8 flex flex-wrap justify-center gap-3">
-        <RouterLink class="btn-accent" to="/run">
+        <RouterLink class="btn-primary" to="/run">
           Open the run guide <IconGlyph name="arrow" class="size-4" />
         </RouterLink>
-        <a class="btn-outline-light" href="https://github.com/calpa/orbit">Read the source ↗</a>
+        <a class="btn-secondary" href="https://github.com/calpa/orbit">Read the source ↗</a>
       </div>
-      <div class="mx-auto mt-9 inline-flex max-w-full flex-wrap items-center justify-center gap-2 rounded-xl border border-white/10 bg-[#071021]/80 px-4 py-3 font-mono text-[12px] text-[#dce9ff] sm:text-[13px]">
+      <div class="mx-auto mt-9 inline-flex max-w-full flex-wrap items-center justify-center gap-2 rounded-xl border border-line bg-white px-4 py-3 font-mono text-[12px] text-ink shadow-sm sm:text-[13px]">
         <span class="term-prompt">$</span> pnpm setup:testnet --asset usdc
         <span class="term-dim">&amp;&amp;</span> pnpm demo:testnet
       </div>
-      <nav class="mt-9 flex flex-wrap justify-center gap-x-6 gap-y-2 text-[13px] font-medium text-[#8fa1bd]" aria-label="More">
-        <RouterLink class="hover:text-white" to="/trust">Trust model</RouterLink>
-        <RouterLink class="hover:text-white" to="/evidence">Evidence</RouterLink>
-        <RouterLink class="hover:text-white" to="/progress">Build log</RouterLink>
-        <a class="hover:text-white" href="https://github.com/calpa/orbit/blob/main/docs/verification.md">Verification guide</a>
+      <nav class="mt-9 flex flex-wrap justify-center gap-x-6 gap-y-2 text-[13px] font-medium text-muted" aria-label="More">
+        <RouterLink class="hover:text-brand-deep" to="/trust">Trust model</RouterLink>
+        <RouterLink class="hover:text-brand-deep" to="/evidence">Evidence</RouterLink>
+        <RouterLink class="hover:text-brand-deep" to="/progress">Build log</RouterLink>
+        <a class="hover:text-brand-deep" href="https://github.com/calpa/orbit/blob/main/docs/verification.md">Verification guide</a>
       </nav>
     </div>
   </section>

@@ -18,7 +18,7 @@ const items = [
     <div class="ticker-track">
       <template v-for="group in 2" :key="group">
         <span
-          class="mr-4 px-1 font-mono text-[10px] tracking-[0.16em] text-[#6c7f9f] uppercase"
+          class="mr-4 px-1 font-mono text-[10px] tracking-[0.16em] text-dim uppercase"
           :aria-hidden="group === 2"
         >
           {{ group === 1 ? "Verified on Testnet" : "" }}
@@ -33,7 +33,7 @@ const items = [
         >
           <span class="ticker-dot"></span>
           <span>{{ item.label }}</span>
-          <span class="text-[#7d90b2]">{{ short(item.hash) }} ↗</span>
+          <span class="text-dim">{{ short(item.hash) }} ↗</span>
         </a>
       </template>
     </div>
