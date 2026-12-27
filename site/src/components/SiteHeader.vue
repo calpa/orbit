@@ -26,7 +26,7 @@ const links = [
             </linearGradient>
           </defs>
           <circle cx="11.5" cy="12.5" r="7.5" stroke="url(#header-orbit)" stroke-width="2" />
-          <g class="logo-orbit">
+          <g>
             <circle cx="19" cy="6.5" r="2.6" fill="#00A88A" />
           </g>
         </svg>

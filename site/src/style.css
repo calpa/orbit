@@ -87,7 +87,7 @@
     background-color: var(--color-surface);
     box-shadow: var(--shadow-sm);
     transition:
-      transform 0.22s cubic-bezier(0.2, 0, 0, 1),
+      translate 0.18s cubic-bezier(0.2, 0, 0, 1),
       box-shadow 0.22s ease,
       border-color 0.22s ease;
   }
@@ -95,7 +95,7 @@
   .card:hover {
     border-color: var(--color-line-strong);
     box-shadow: var(--shadow-md);
-    transform: translateY(-2px);
+    translate: 0 -2px;
   }
 
   .stat-card {
@@ -160,14 +160,14 @@
     box-shadow: 0 6px 18px rgba(99, 91, 255, 0.22);
     transition:
       background-color 0.15s ease,
-      transform 0.15s ease,
+      translate 0.15s ease,
       box-shadow 0.15s ease;
   }
 
   .btn-primary:hover {
     background-color: var(--color-brand-deep);
     box-shadow: 0 10px 26px rgba(99, 91, 255, 0.28);
-    transform: translateY(-1px);
+    translate: 0 -1px;
   }
 
   .btn-secondary {
@@ -188,14 +188,14 @@
       background-color 0.15s ease,
       border-color 0.15s ease,
       box-shadow 0.15s ease,
-      transform 0.15s ease;
+      translate 0.15s ease;
   }
 
   .btn-secondary:hover {
     border-color: var(--color-line-strong);
     background-color: #fbfdff;
     box-shadow: var(--shadow-md);
-    transform: translateY(-1px);
+    translate: 0 -1px;
   }
 
   .code-block {
@@ -407,9 +407,8 @@
 /* ---------- Light glass and bento tiles ---------- */
 .glass-card {
   border: 1px solid rgba(207, 217, 229, 0.9);
-  background: rgba(255, 255, 255, 0.86);
+  background: rgba(255, 255, 255, 0.96);
   box-shadow: 0 22px 60px rgba(10, 37, 64, 0.13), inset 0 1px 0 #ffffff;
-  backdrop-filter: blur(16px);
 }
 
 .tile {
@@ -420,13 +419,13 @@
   background-color: var(--color-surface);
   box-shadow: var(--shadow-sm);
   transition:
-    transform 0.25s cubic-bezier(0.2, 0, 0, 1),
+    translate 0.22s cubic-bezier(0.2, 0, 0, 1),
     box-shadow 0.25s ease,
     border-color 0.25s ease;
 }
 
 .tile:hover {
-  transform: translateY(-3px);
+  translate: 0 -3px;
   box-shadow: var(--shadow-lg);
   border-color: var(--color-line-strong);
 }
@@ -516,8 +515,7 @@
 /* ---------- Header / nav ---------- */
 .site-header {
   border-bottom: 1px solid rgba(227, 232, 238, 0.9);
-  background-color: rgba(255, 255, 255, 0.88);
-  backdrop-filter: blur(18px);
+  background-color: rgba(255, 255, 255, 0.97);
 }
 
 .nav-link {
@@ -570,9 +568,11 @@
   align-items: center;
   gap: 0.65rem;
   animation: ticker-marquee 42s linear infinite;
+  will-change: transform;
 }
 
-.ticker:hover .ticker-track {
+.ticker:hover .ticker-track,
+.ticker.ticker-paused .ticker-track {
   animation-play-state: paused;
 }
 
@@ -636,91 +636,98 @@
 /* ---------- Animation ---------- */
 @keyframes ticker-marquee {
   from {
-    transform: translateX(0);
+    transform: translate3d(0, 0, 0);
   }
   to {
-    transform: translateX(-50%);
-  }
-}
-
-@keyframes float-slow {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-9px);
-  }
-}
-
-@keyframes orbit-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-@keyframes orbit-spin-reverse {
-  to {
-    transform: rotate(-360deg);
-  }
-}
-
-@keyframes pulse-ring {
-  0% {
-    transform: scale(0.82);
-    opacity: 0.8;
-  }
-  70% {
-    transform: scale(1.45);
-    opacity: 0;
-  }
-  100% {
-    opacity: 0;
-  }
-}
-
-@keyframes logo-orbit {
-  to {
-    transform: rotate(360deg);
+    transform: translate3d(-50%, 0, 0);
   }
 }
 
 @keyframes pulse-dot {
   0%,
   100% {
-    box-shadow: 0 0 0 0 rgba(0, 212, 170, 0.4);
+    opacity: 1;
   }
   50% {
-    box-shadow: 0 0 0 6px rgba(0, 212, 170, 0);
+    opacity: 0.45;
   }
-}
-
-.float-slow {
-  animation: float-slow 6s ease-in-out infinite;
-}
-
-.float-slower {
-  animation: float-slow 8.5s ease-in-out infinite;
-}
-
-.spin-slow {
-  transform-origin: center;
-  animation: orbit-spin 28s linear infinite;
-}
-
-.spin-slow-reverse {
-  transform-origin: center;
-  animation: orbit-spin-reverse 38s linear infinite;
 }
 
 .live-dot {
   animation: pulse-dot 2.4s ease-in-out infinite;
 }
 
-.logo-orbit {
-  transform-box: view-box;
-  transform-origin: 11.5px 12.5px;
-  animation: logo-orbit 18s linear infinite;
+/* one-off entrance for the hero; transform/opacity only */
+@keyframes hero-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.hero-enter {
+  animation: hero-in 0.78s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+
+.hero-enter.enter-1 {
+  animation-delay: 0.02s;
+}
+.hero-enter.enter-2 {
+  animation-delay: 0.08s;
+}
+.hero-enter.enter-3 {
+  animation-delay: 0.14s;
+}
+.hero-enter.enter-4 {
+  animation-delay: 0.2s;
+}
+.hero-enter.enter-5 {
+  animation-delay: 0.26s;
+}
+
+/* one-off scroll reveal driven by IntersectionObserver in motion.ts */
+.reveal {
+  opacity: 0;
+  transform: translate3d(0, 16px, 0);
+  transition:
+    opacity 0.55s ease,
+    transform 0.55s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.reveal.is-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+/* trading-rail dots use transform only and pause off screen */
+.rail-dot {
+  opacity: 0;
+  animation: rail-run var(--dur, 2.4s) ease-in-out infinite;
+  animation-delay: var(--delay, 0s);
+  animation-play-state: paused;
+}
+
+.rails-running .rail-dot {
+  animation-play-state: running;
+}
+
+@keyframes rail-run {
+  0% {
+    transform: translate3d(0, 0, 0);
+    opacity: 0;
+  }
+  12%,
+  88% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(var(--travel, 0px), 0, 0);
+    opacity: 0;
+  }
 }
 
 .hero-glow {
@@ -749,19 +756,12 @@
   content: "";
   position: absolute;
   top: -2px;
-  left: -14px;
-  width: 18px;
+  left: calc(50% - 4px);
+  width: 8px;
   height: 6px;
   border-radius: 999px;
   background: var(--color-brand);
-  box-shadow: 0 0 12px rgba(99, 91, 255, 0.45);
-  animation: flow-dash 2.5s linear infinite;
-}
-
-@keyframes flow-dash {
-  to {
-    left: 102%;
-  }
+  box-shadow: 0 0 8px rgba(99, 91, 255, 0.35);
 }
 
 /* ---------- Reduced motion ---------- */
@@ -770,21 +770,24 @@
     scroll-behavior: auto;
   }
 
-  .logo-orbit,
   .live-dot,
-  .float-slow,
-  .float-slower,
-  .spin-slow,
-  .spin-slow-reverse,
   .ticker-track,
-  .flow-line::after {
+  .rail-dot,
+  .hero-enter,
+  .reveal {
     animation: none;
+    transition: none;
+  }
+
+  .reveal {
+    opacity: 1;
+    transform: none;
   }
 
   .btn-primary:hover,
   .btn-secondary:hover,
   .card:hover,
   .tile:hover {
-    transform: none;
+    translate: none;
   }
 }

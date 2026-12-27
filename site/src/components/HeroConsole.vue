@@ -64,12 +64,12 @@ const rows = [
         </radialGradient>
       </defs>
       <circle cx="360" cy="340" r="250" fill="url(#orbit-core)" />
-      <g class="spin-slow" style="transform-origin: 360px 340px">
+      <g>
         <ellipse cx="360" cy="340" rx="300" ry="118" stroke="url(#orbit-ring-a)" stroke-width="1.3" />
         <circle cx="606" cy="286" r="6" fill="#00a88a" />
         <circle cx="138" cy="404" r="4" fill="#635bff" />
       </g>
-      <g class="spin-slow-reverse" style="transform-origin: 360px 340px">
+      <g>
         <ellipse
           cx="360"
           cy="340"
@@ -162,7 +162,7 @@ const rows = [
 
     <!-- Floating evidence cards -->
     <div
-      class="glass-card float-slower absolute -top-7 -right-3 z-20 hidden w-[196px] rounded-2xl p-3.5 lg:block"
+      class="glass-card absolute -top-7 -right-3 z-20 hidden w-[196px] rounded-2xl p-3.5 lg:block"
     >
       <div class="flex items-center gap-2">
         <span class="flex size-7 items-center justify-center rounded-lg bg-tint text-brand-deep">
@@ -175,7 +175,7 @@ const rows = [
     </div>
 
     <div
-      class="glass-card float-slow absolute -right-5 -bottom-8 z-20 hidden w-[192px] rounded-2xl p-3.5 lg:block"
+      class="glass-card absolute -right-5 -bottom-8 z-20 hidden w-[192px] rounded-2xl p-3.5 lg:block"
     >
       <div class="flex items-center gap-2">
         <span class="flex size-7 items-center justify-center rounded-lg bg-accent-soft text-[#a55a00]">

@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from "vue";
-import { gsap } from "gsap";
 import IconGlyph from "./IconGlyph.vue";
 
 const root = ref<HTMLDivElement | null>(null);
-let ctx: gsap.Context | undefined;
+let observer: IntersectionObserver | undefined;
+let resizeObserver: ResizeObserver | undefined;
 
 const lanes = [
   {
@@ -40,27 +40,44 @@ const lanes = [
 ];
 
 onMounted(() => {
-  if (typeof window === "undefined") return;
-  if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
   const scope = root.value;
-  if (!scope) return;
+  if (!scope || typeof window === "undefined") return;
+  if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
 
-  ctx = gsap.context(() => {
-    lanes.forEach((lane) => {
-      const dot = scope.querySelector<HTMLElement>(`[data-lane-dot="${lane.key}"]`);
-      if (!dot) return;
-      const tl = gsap.timeline({ repeat: -1, repeatDelay: 0.6, delay: lane.delay });
-      tl.set(dot, { left: "0%", xPercent: 0, opacity: 0 })
-        .to(dot, { opacity: 1, duration: 0.15 })
-        .to(dot, { left: "100%", xPercent: -100, duration: lane.dur, ease: "power1.inOut" })
-        .to(dot, { opacity: 0, duration: 0.2 });
-    });
-  }, scope);
+  // --- travel distance is set directly, so the dot only animates transform ---
+  const updateDistance = (): void => {
+    for (const dot of scope.querySelectorAll<HTMLElement>("[data-lane-dot]")) {
+      const track = dot.parentElement;
+      if (!track) continue;
+      const travel = Math.max(0, track.clientWidth - dot.offsetWidth);
+      dot.style.setProperty("--travel", `${travel}px`);
+    }
+  };
+  updateDistance();
+  if ("ResizeObserver" in window) {
+    resizeObserver = new ResizeObserver(updateDistance);
+    resizeObserver.observe(scope);
+  }
+
+  // --- pause the tiny looping dots while this section is off screen ---
+  if ("IntersectionObserver" in window) {
+    observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]) scope.classList.toggle("rails-running", entries[0].isIntersecting);
+      },
+      { threshold: 0.15 },
+    );
+    observer.observe(scope);
+  } else {
+    scope.classList.add("rails-running");
+  }
 });
 
 onBeforeUnmount(() => {
-  ctx?.revert();
-  ctx = undefined;
+  observer?.disconnect();
+  observer = undefined;
+  resizeObserver?.disconnect();
+  resizeObserver = undefined;
 });
 </script>
 
@@ -98,8 +115,8 @@ onBeforeUnmount(() => {
         <div class="relative mt-2 h-[5px] rounded-full bg-line/70">
           <span
             :data-lane-dot="lane.key"
-            class="absolute top-1/2 left-0 -mt-[4px] h-[8px] w-[8px] rounded-full opacity-0"
-            :style="{ backgroundColor: lane.color, boxShadow: `0 0 12px ${lane.color}` }"
+            class="rail-dot absolute top-1/2 left-0 -mt-[4px] h-[8px] w-[8px] rounded-full"
+            :style="`--dur:${lane.dur}s; --delay:${lane.delay}s; background-color:${lane.color}; box-shadow:0 0 10px ${lane.color};`"
           ></span>
         </div>
       </div>

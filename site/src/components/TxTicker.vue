@@ -1,5 +1,26 @@
 <script setup lang="ts">
+import { onBeforeUnmount, onMounted, ref } from "vue";
 import { explorerTx, short } from "../data/evidence";
+
+const root = ref<HTMLDivElement | null>(null);
+let observer: IntersectionObserver | undefined;
+
+onMounted(() => {
+  const el = root.value;
+  if (!el || typeof window === "undefined" || !("IntersectionObserver" in window)) return;
+  observer = new IntersectionObserver(
+    (entries) => {
+      el.classList.toggle("ticker-paused", !entries[0]?.isIntersecting);
+    },
+    { threshold: 0 },
+  );
+  observer.observe(el);
+});
+
+onBeforeUnmount(() => {
+  observer?.disconnect();
+  observer = undefined;
+});
 
 const items = [
   { label: "SpendPolicy init", hash: "180b38e85d67fc00eaf758ab155c5bc438071b984fc5e326ce1e75c287e08540" },
@@ -14,7 +35,7 @@ const items = [
 </script>
 
 <template>
-  <div class="ticker" aria-label="Verified Testnet transactions">
+  <div ref="root" class="ticker" aria-label="Verified Testnet transactions">
     <div class="ticker-track">
       <template v-for="group in 2" :key="group">
         <span

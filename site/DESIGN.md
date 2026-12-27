@@ -69,7 +69,7 @@ the page.
 
 ## Components
 
-- **Header**: sticky 64px, `bg-bg/90` with backdrop blur, 1px bottom border. Logo left, links centre,
+- **Header**: sticky 64px, near-opaque white surface (no backdrop blur), 1px bottom border. Logo left, links centre,
   GitHub + violet CTA right; active link is violet with a 2px underline. Mobile gets a scrollable
   second row of links.
 - **Hero**: white-to-light canvas with a soft violet/teal radial glow (`.hero-glow`) behind the right
@@ -91,20 +91,28 @@ the page.
 - **Footer**: white surface, 1px top border, short "Testnet-only, not audited" line with a live teal
   dot, and links to repo docs.
 
-## Motion (GSAP)
+## Motion (CSS + IntersectionObserver)
 
-GSAP 3 + ScrollTrigger only (`src/lib/motion.ts`, `src/components/RailsDiagram.vue`):
+No GSAP or ScrollTrigger dependency. Motion is CSS and compositor-friendly only (`src/lib/motion.ts`,
+`src/components/RailsDiagram.vue`):
 
-- Hero entrance timeline: eyebrow, H1, lede, buttons, stats rise 26px and fade in (`power3.out`,
-  0.08 s stagger).
-- Scroll reveals: section headings and `.lede` fade up; `.card` and list rows enter in small
-  staggered batches once.
-- Count-up numbers: elements with `data-count` animate 0 → target over 1.1 s.
-- Rails diagram: one brand-violet dot loops along each of the three rails (`RailsDiagram.vue`).
-- Logo: the ink dot orbits the violet ring (CSS keyframe, 18 s); footer live dot pulses.
-- Hover: cards lift 2px with `shadow-md`; buttons lift 1px.
-- Reduced motion: with `prefers-reduced-motion: reduce`, GSAP is not initialised, the logo and live
-  dot stop, and hover transforms are off.
+- Hero entrance: eyebrow, H1, lede, buttons, highlights and console rise 18px and fade in with a
+  one-off CSS `hero-in` animation (0.78s, 0.06s stagger). No scroll library and no CSS transition on
+  the same property.
+- Scroll reveals: below-the-fold section headings, `.lede`, `.card`, `.tile`, list rows and `details`
+  fade up once when 8% visible (IntersectionObserver); the `.reveal` class is removed after the
+  transition so card hover transitions stay intact.
+- Count-up numbers: elements with `data-count` count 0 → target over 0.9s with `requestAnimationFrame`
+  the first time they enter the viewport.
+- Rails diagram: three dots glide using only `transform: translate3d()` and a CSS keyframe; the travel
+  distance is measured with `ResizeObserver`; the animation pauses when the section is off screen.
+- Ticker: the marquee pauses when the ticker is off screen or hovered; it is the only large
+  `will-change: transform` layer.
+- Logo and SVG rings are static. Only small live dots pulse.
+- Hover: cards/tiles lift with the individual `translate` property (2–3px) and `shadow-md/lg`;
+  buttons lift 1px. `backdrop-filter` is not used on header or cards.
+- Reduced motion: with `prefers-reduced-motion: reduce`, motion setup is skipped and CSS animations,
+  reveals and hover translations are disabled.
 
 ## Do's and don'ts
 
@@ -122,5 +130,5 @@ GSAP 3 + ScrollTrigger only (`src/lib/motion.ts`, `src/components/RailsDiagram.v
 - `src/components/SiteHeader.vue`, `SiteFooter.vue`, `StatusCard.vue`, `RailsDiagram.vue`.
 - `src/pages/HomePage.vue`, `ArchitecturePage.vue`, `RunPage.vue`, `EvidencePage.vue`,
   `ProgressPage.vue`, `TrustPage.vue`.
-- `src/lib/motion.ts` — GSAP page motion; `src/router.ts` — routes and titles.
+- `src/lib/motion.ts` — IntersectionObserver reveals and count-up; `src/router.ts` — routes and titles.
 - `cloudflare.config.ts` — Worker `orbit-site`, SPA fallback, custom domain `orbit.calpa.me`.

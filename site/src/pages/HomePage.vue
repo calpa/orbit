@@ -160,32 +160,32 @@ const limited = [
     <div class="page relative pt-10 pb-0 sm:pt-14">
       <div class="grid gap-14 lg:grid-cols-[1.03fr_.97fr] lg:items-center">
         <div class="relative z-10">
-          <span class="eyebrow">
+          <span class="eyebrow hero-enter enter-1">
             <span class="live-dot inline-block size-1.5 rounded-full bg-accent"></span>
             Stellar Testnet · enterprise upgrade live
           </span>
-          <h1 class="hero-title mt-7">
+          <h1 class="hero-title hero-enter enter-2 mt-7">
             A budget<br />
             an agent<br />
             <span class="hero-accent">cannot break.</span>
           </h1>
-          <p class="mt-7 max-w-[47ch] text-[17px] leading-[1.65] text-muted">
+          <p class="hero-enter enter-3 mt-7 max-w-[47ch] text-[17px] leading-[1.65] text-muted">
             Open-source CLI and TypeScript SDK that reserves budget before every purchase, enforces
             policy on chain, settles on Stellar, and leaves receipts anyone can verify.
           </p>
-          <div class="mt-8 flex flex-wrap items-center gap-3">
+          <div class="hero-enter enter-4 mt-8 flex flex-wrap items-center gap-3">
             <RouterLink class="btn-primary" to="/evidence">
               See Testnet evidence <IconGlyph name="arrow" class="size-4" />
             </RouterLink>
             <a class="btn-secondary" href="https://github.com/calpa/orbit">Read the README</a>
           </div>
-          <ul class="mt-8 flex flex-wrap gap-x-5 gap-y-2.5 text-[12.5px] text-muted">
+          <ul class="hero-enter enter-5 mt-8 flex flex-wrap gap-x-5 gap-y-2.5 text-[12.5px] text-muted">
             <li v-for="item in highlights" :key="item" class="flex items-center gap-1.5">
               <IconGlyph name="check" class="size-3.5 text-accent-deep" />{{ item }}
             </li>
           </ul>
         </div>
-        <HeroConsole />
+        <HeroConsole class="hero-enter enter-3" />
       </div>
 
       <div class="mt-16 border-t border-line py-6">

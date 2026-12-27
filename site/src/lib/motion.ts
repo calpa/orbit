@@ -1,123 +1,128 @@
 import { onBeforeUnmount, onMounted } from "vue";
-import { gsap } from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
 
-let registered = false;
-
-function reducedMotion(): boolean {
+function prefersReducedMotion(): boolean {
   return (
     typeof window !== "undefined" &&
     window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true
   );
 }
 
-function registerScrollTrigger(): void {
-  if (registered || typeof window === "undefined") return;
-  gsap.registerPlugin(ScrollTrigger);
-  registered = true;
-}
+const REVEAL_SELECTOR =
+  "main section h2, main section .lede, main .card, main .tile, main ol > li, main details";
 
 /**
- * Page-level motion for every route: hero entrance timeline, scroll-triggered
- * section headings and card batches, count-up numbers ([data-count]) and a
- * subtle parallax-free reveal for list rows. Skipped entirely when the user
- * prefers reduced motion, and fully reverted when the route unmounts.
+ * Lightweight page motion: hero entrance is CSS only; below-the-fold headings,
+ * cards, tiles and rows get a one-off IntersectionObserver reveal, and
+ * [data-count] elements count up once when first seen. No GSAP, no scroll
+ * listeners, no layout-triggering animation.
  */
 export function usePageMotion(): void {
-  let ctx: gsap.Context | undefined;
+  let revealObserver: IntersectionObserver | undefined;
+  let countObserver: IntersectionObserver | undefined;
+  const revealed = new Set<HTMLElement>();
+  const counterFrames = new Map<HTMLElement, number>();
+
+  const finishCount = (el: HTMLElement, target: number): void => {
+    const prefix = el.dataset.countPrefix ?? "";
+    const suffix = el.dataset.countSuffix ?? "";
+    el.textContent = `${prefix}${target.toLocaleString("en-US")}${suffix}`;
+  };
+
+  const startCount = (el: HTMLElement, target: number): void => {
+    if (counterFrames.has(el)) return;
+    const prefix = el.dataset.countPrefix ?? "";
+    const suffix = el.dataset.countSuffix ?? "";
+    const started = performance.now();
+    const duration = 900;
+    const tick = (now: number) => {
+      const progress = Math.min(1, (now - started) / duration);
+      const eased = 1 - (1 - progress) ** 3;
+      el.textContent = `${prefix}${Math.round(target * eased).toLocaleString("en-US")}${suffix}`;
+      if (progress < 1) {
+        counterFrames.set(el, requestAnimationFrame(tick));
+      } else {
+        counterFrames.delete(el);
+        finishCount(el, target);
+      }
+    };
+    counterFrames.set(el, requestAnimationFrame(tick));
+  };
 
   onMounted(() => {
-    if (typeof window === "undefined" || reducedMotion()) return;
-    registerScrollTrigger();
+    if (typeof window === "undefined" || prefersReducedMotion()) return;
 
-    ctx = gsap.context(() => {
-      // 1. Hero entrance: eyebrow, h1, lede, buttons and stats slide up as one timeline.
-      const heroParts = gsap.utils.toArray<HTMLElement>(
-        "main > section:first-of-type .eyebrow, main > section:first-of-type h1, main > section:first-of-type .lede, main > section:first-of-type .btn-primary, main > section:first-of-type .btn-secondary, main > section:first-of-type dl",
+    const viewportLimit = window.innerHeight * 0.92;
+    const targets = Array.from(document.querySelectorAll<HTMLElement>(REVEAL_SELECTOR)).filter(
+      (el) => {
+        if (el.closest("main > section:first-of-type")) return false;
+        const rect = el.getBoundingClientRect();
+        if (rect.top < viewportLimit) return false;
+        el.classList.add("reveal");
+        revealed.add(el);
+        return true;
+      },
+    );
+
+    if (targets.length > 0 && "IntersectionObserver" in window) {
+      revealObserver = new IntersectionObserver(
+        (entries) => {
+          let index = 0;
+          for (const entry of entries) {
+            if (!entry.isIntersecting) continue;
+            const el = entry.target as HTMLElement;
+            el.style.transitionDelay = `${Math.min(index * 55, 220)}ms`;
+            el.classList.add("is-visible");
+            index += 1;
+            revealObserver?.unobserve(el);
+            const cleanup = (event: TransitionEvent) => {
+              if (event.target !== el || event.propertyName !== "opacity") return;
+              el.removeEventListener("transitionend", cleanup);
+              el.classList.remove("reveal", "is-visible");
+              el.style.transitionDelay = "";
+              revealed.delete(el);
+            };
+            el.addEventListener("transitionend", cleanup);
+          }
+        },
+        { rootMargin: "0px 0px -8% 0px", threshold: 0.08 },
       );
-      if (heroParts.length > 0) {
-        gsap.from(heroParts, {
-          y: 26,
-          opacity: 0,
-          duration: 0.8,
-          ease: "power3.out",
-          stagger: 0.08,
-        });
-      }
+      for (const el of targets) revealObserver.observe(el);
+    }
 
-      // 2. Section headings and ledes fade up as they enter the viewport.
-      ScrollTrigger.batch("main section h2, main section .lede", {
-        start: "top 88%",
-        once: true,
-        onEnter: (batch) =>
-          gsap.from(batch, {
-            y: 20,
-            opacity: 0,
-            duration: 0.65,
-            stagger: 0.06,
-            ease: "power2.out",
-            overwrite: true,
-          }),
-      });
-
-      // 3. Cards and bento tiles reveal in small staggered batches.
-      ScrollTrigger.batch("main .card, main .tile", {
-        start: "top 90%",
-        once: true,
-        onEnter: (batch) =>
-          gsap.from(batch, {
-            y: 20,
-            opacity: 0,
-            duration: 0.55,
-            stagger: 0.06,
-            ease: "power2.out",
-            overwrite: true,
-          }),
-      });
-
-      // 4. Evidence rows, timeline items and ADR rows slide in left-to-right.
-      ScrollTrigger.batch("main ol > li, main details", {
-        start: "top 92%",
-        once: true,
-        onEnter: (batch) =>
-          gsap.from(batch, {
-            x: -14,
-            opacity: 0,
-            duration: 0.5,
-            stagger: 0.05,
-            ease: "power2.out",
-            overwrite: true,
-          }),
-      });
-
-      // 5. Count-up numbers where a page marks them with data-count.
-      gsap.utils.toArray<HTMLElement>("[data-count]").forEach((el) => {
+    const counters = Array.from(document.querySelectorAll<HTMLElement>("[data-count]"));
+    if (counters.length > 0 && "IntersectionObserver" in window) {
+      for (const el of counters) {
         const target = Number(el.dataset.count ?? "");
-        if (!Number.isFinite(target)) return;
-        const prefix = el.dataset.countPrefix ?? "";
-        const suffix = el.dataset.countSuffix ?? "";
-        const state = { value: 0 };
-        gsap.to(state, {
-          value: target,
-          duration: 1.1,
-          ease: "power2.out",
-          scrollTrigger: { trigger: el, start: "top 95%", once: true },
-          onStart: () => {
-            el.textContent = `${prefix}0${suffix}`;
-          },
-          onUpdate: () => {
-            el.textContent = `${prefix}${Math.round(state.value).toLocaleString("en-US")}${suffix}`;
-          },
-          onComplete: () => {
-            el.textContent = `${prefix}${target.toLocaleString("en-US")}${suffix}`;
-          },
-        });
-      });
-    });
+        if (!Number.isFinite(target)) continue;
+        el.textContent = `${el.dataset.countPrefix ?? ""}0${el.dataset.countSuffix ?? ""}`;
+      }
+      countObserver = new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) {
+            if (!entry.isIntersecting) continue;
+            const el = entry.target as HTMLElement;
+            countObserver?.unobserve(el);
+            const target = Number(el.dataset.count ?? "");
+            if (Number.isFinite(target)) startCount(el, target);
+          }
+        },
+        { threshold: 0.35 },
+      );
+      for (const el of counters) countObserver.observe(el);
+    }
   });
 
   onBeforeUnmount(() => {
-    ctx?.revert();
-    ctx = undefined;
+    revealObserver?.disconnect();
+    revealObserver = undefined;
+    countObserver?.disconnect();
+    countObserver = undefined;
+    for (const frame of counterFrames.values()) cancelAnimationFrame(frame);
+    counterFrames.clear();
+    for (const el of revealed) {
+      el.classList.remove("reveal", "is-visible");
+      el.style.transitionDelay = "";
+    }
+    revealed.clear();
   });
 }
