@@ -1,19 +1,91 @@
-import { createEd25519Signer } from "@x402/stellar";
-import { ExactStellarScheme } from "@x402/stellar/exact/client";
+import {
+	contract,
+	Keypair,
+	Networks,
+	nativeToScVal,
+} from "@stellar/stellar-sdk";
+import * as rpc from "@stellar/stellar-sdk/rpc";
+import { DEFAULT_ESTIMATED_LEDGER_SECONDS } from "@x402/stellar";
 import type { z } from "zod";
 import { hash, quote } from "../schemas/index.ts";
+import { server } from "./escrow.ts";
 import { settleBuyerFee } from "./fees.ts";
+
+const { AssembledTransaction, basicNodeSigner } = contract;
 export type Quote = z.infer<typeof quote>;
 export const encode = (value: unknown) =>
 	Buffer.from(JSON.stringify(value)).toString("base64");
 export const decode = (encoded: string | null) =>
 	JSON.parse(Buffer.from(encoded ?? "", "base64").toString());
-export async function sign(terms: Quote, key: string) {
+/**
+ * Builds, signs and verifies the sponsored payment envelope.
+ *
+ * This is `ExactStellarScheme.createPaymentPayload` rebuilt on the SDK, for one reason: the library signs the
+ * authorization entries and then runs a verifying simulation before it returns, so when that simulation fails
+ * the buyer's signature is already at the RPC and the caller never saw the envelope to save it (audit P1-2,
+ * window W1). Here the signed envelope is handed to `persist` first, then verified. Whatever the verification
+ * says, the draft is on disk.
+ *
+ * The steps and their order are the library's own: build (which simulates once, unsigned, to size the
+ * resource fee), sign the auth entries, simulate again, check that no one else has to sign. The library's
+ * private helpers are not copied; the diagnostics it adds to a failed simulation are not reproduced, the
+ * RPC's error is thrown as it is.
+ *
+ * `estimatedLedgerSeconds` is the library's default and is what `expiration` is computed from.
+ */
+export async function sign(
+	terms: Quote,
+	key: string,
+	persist: (encoded: string) => void = () => undefined,
+	client = server(),
+) {
 	terms = quote.parse(terms);
-	const client = new ExactStellarScheme(
-		createEd25519Signer(key, terms.network),
-	);
-	return { ...(await client.createPaymentPayload(2, terms)), accepted: terms };
+	const buyer = Keypair.fromSecret(key);
+	const { signAuthEntry } = basicNodeSigner(buyer, Networks.TESTNET);
+	const maxLedger =
+		(await client.getLatestLedger()).sequence +
+		Math.ceil(terms.maxTimeoutSeconds / DEFAULT_ESTIMATED_LEDGER_SECONDS);
+	const tx = await AssembledTransaction.build({
+		contractId: terms.asset,
+		method: "transfer",
+		// SEP-41: from, to, amount (i128 in the asset's smallest unit)
+		args: [
+			nativeToScVal(buyer.publicKey(), { type: "address" }),
+			nativeToScVal(terms.payTo, { type: "address" }),
+			nativeToScVal(terms.amount, { type: "i128" }),
+		],
+		networkPassphrase: Networks.TESTNET,
+		rpcUrl: "https://soroban-testnet.stellar.org",
+		parseResultXdr: (result: unknown) => result,
+	});
+	const missing = tx.needsNonInvokerSigningBy();
+	if (!missing.includes(buyer.publicKey()) || missing.length > 1) {
+		throw new Error(
+			`Expected to sign with [${buyer.publicKey()}], but got [${missing.join(", ")}]`,
+		);
+	}
+	await tx.signAuthEntries({
+		address: buyer.publicKey(),
+		signAuthEntry,
+		expiration: maxLedger,
+	});
+	// Signed from here on. On disk before the envelope goes anywhere else.
+	if (!tx.built) throw new Error("signing produced no envelope");
+	const encoded = tx.built.toXDR();
+	persist(encoded);
+	await tx.simulate();
+	const check = tx.simulation;
+	if (!check) throw new Error("Sponsored payment simulation returned nothing");
+	if (!rpc.Api.isSimulationSuccess(check)) {
+		throw new Error(
+			`Sponsored payment failed simulation: ${"error" in check ? check.error : "no result"}`,
+		);
+	}
+	const still = tx.needsNonInvokerSigningBy();
+	if (still.length > 0) {
+		throw new Error(`unexpected signer(s) required: [${still.join(", ")}]`);
+	}
+	return { x402Version: 2, payload: { transaction: encoded }, accepted: terms };
 }
 export const RELAY_TIMEOUT_MS = 90000;
 export const BACKEND_TIMEOUT_MS = 60000;

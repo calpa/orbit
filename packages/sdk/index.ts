@@ -176,19 +176,27 @@ export class Orbit {
 				const key = this.options.required("ORBIT_SECRET_KEY");
 				const payer = Keypair.fromSecret(key).publicKey();
 				const first = (await this.options.client.getLatestLedger()).sequence;
-				const signed = await sign(terms, key);
-				const encoded = z.string().parse(signed.payload.transaction);
-				const payment = {
+				// The signer hands the envelope to this hook after signing it and before its own verifying
+				// simulation, so the sponsored draft is on disk before any signed bytes leave (audit P1-2, W1).
+				const started = Date.now();
+				const draftOf = (encoded: string): Submission => ({
 					encoded,
 					first,
 					signed: draft(encoded).signed,
-					started: Date.now(),
+					started,
 					hint: null,
-				};
-				// On disk before the fee simulation sends it. The sponsored signature is spendable from the
-				// moment the RPC sees it, so from here on a failure leaves a draft to settle or release, not
-				// a reservation to abandon (audit P1-2).
-				ledger.saveDraft(id, payer, payment);
+				});
+				// Inside the signer: saved before its verifying simulation sends the envelope anywhere.
+				const signed = await sign(terms, key, (encoded) =>
+					ledger.saveDraft(id, payer, draftOf(encoded)),
+				);
+				const encoded = z.string().parse(signed.payload.transaction);
+				const payment = draftOf(encoded);
+				// On its return: the signer saved it, so this replaces that draft with itself; when the signer
+				// is a double that never calls the hook, nothing was saved and this is the save. saveDraft
+				// refuses a second draft for the same job, so the already-saved case has to go through swap.
+				if (ledger.submission(id)) ledger.swapDraft(id, payment);
+				else ledger.saveDraft(id, payer, payment);
 				const fee = await sponsoredFee(encoded, this.options.client);
 				if (fee !== null && fee > FACILITATOR_FEE_CEILING_STROOPS) {
 					// The facilitator would refuse it.
