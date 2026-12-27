@@ -23,6 +23,7 @@ import { voucher } from "../packages/channel/index.ts";
 import { Ledger } from "../packages/core/index.ts";
 import * as fees from "../packages/rails/fees.ts";
 import * as rails from "../packages/rails/index.ts";
+import * as policy from "../packages/rails/policy.ts";
 import { quote, XLM } from "../packages/schemas/index.ts";
 import { reconcile } from "../packages/sdk/audit.ts";
 import { config, Orbit } from "../packages/sdk/index.ts";
@@ -306,6 +307,23 @@ function fakeWire(answer: (init?: RequestInit) => Response) {
 	);
 	return inits;
 }
+test("a policy-authorized specialist settles as an x402 payment", async () => {
+	const orbit = liveBuyer();
+	const { ledger } = orbit.options;
+	orbit.options.spendPolicy = StrKey.encodeContract(Buffer.alloc(32, 2));
+	const authorize = vi
+		.spyOn(policy, "authorizePayment")
+		.mockResolvedValue({ ref: "mock-policy" });
+	fakeWire(() => Response.json({}, receipt));
+	const job = ledger.job("specialist", 1);
+	await orbit.pay(job, "https://example.org", {}, "specialist");
+	const [line] = ledger.show(job).lines;
+	expect(authorize).toHaveBeenCalledTimes(1);
+	expect(line).toMatchObject({ kind: "specialist", actual: 1, refs: [ref] });
+	expect(ledger.policyCheck(line.id)?.ref).toBe("mock-policy");
+	ledger.db.close();
+});
+
 test("the paid fetch deadline outlasts the provider's declared budget", async () => {
 	// Maps every derived signal to the deadline it was created with.
 	const timeouts = new Map<AbortSignal, number>();
@@ -535,11 +553,11 @@ test("version zero upgrade preserves reservations and refuses future versions", 
 		const { ledger } = config(source);
 		expect(ledger.line("legacy")).toMatchObject({ reserved: 1, payer: null });
 		expect(ledger.db.prepare("PRAGMA user_version").get()?.user_version).toBe(
-			4,
+			5,
 		);
-		ledger.db.exec("PRAGMA user_version=5");
+		ledger.db.exec("PRAGMA user_version=6");
 		ledger.db.close();
-		expect(() => config(source)).toThrow(/schema version 5/);
+		expect(() => config(source)).toThrow(/schema version 6/);
 	} finally {
 		rmSync(directory, { recursive: true });
 	}
@@ -1018,6 +1036,10 @@ test("a fee-ceiling refusal retries once with the buyer paying the fee", async (
 		},
 	);
 	try {
+		m.orbit.options.spendPolicy = StrKey.encodeContract(Buffer.alloc(32, 2));
+		const authorize = vi
+			.spyOn(policy, "authorizePayment")
+			.mockResolvedValue({ ref: "mock-policy", spent: 7n });
 		await expect(
 			m.orbit.pay(
 				m.orbit.options.ledger.job("task", 1),
@@ -1027,6 +1049,14 @@ test("a fee-ceiling refusal retries once with the buyer paying the fee", async (
 		).resolves.toMatchObject({
 			amount: 1,
 			output: { usage: { completion_tokens: 1 } },
+		});
+		expect(authorize).toHaveBeenCalledTimes(1);
+		expect(authorize).toHaveBeenCalledBefore(m.sponsored);
+		expect(m.orbit.options.ledger.policyCheck(m.line())).toMatchObject({
+			ref: "mock-policy",
+			provider,
+			amount: 1,
+			spent: 7,
 		});
 		// Signed once per route. The lost retry re-sent the same signature.
 		expect(m.sponsored).toHaveBeenCalledTimes(1);

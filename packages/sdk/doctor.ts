@@ -1,3 +1,4 @@
+import { LEDGER_VERSION } from "../core/index.ts";
 import type { OrbitOptions } from "./index.ts";
 
 export type DoctorCheck = { name: string; ok: boolean; detail: string };
@@ -44,7 +45,7 @@ export function doctor(
 	const schema = schemaVersion(options);
 	checks.push({
 		name: "schema",
-		ok: schema === 4,
+		ok: schema === LEDGER_VERSION,
 		detail: `version ${schema}`,
 	});
 	const policy = options.ledger.policy;

@@ -35,7 +35,7 @@ This repository is intended for public review.
 
 ## How to run
 
-The README's [How to run](README.md#how-to-run) section is the only copy of the run steps: prerequisites, every command, what each prints and the environment variable table. Change it there and link to it; do not add a second copy to another file.
+The README's [How to run](README.md#how-to-run) section is the only copy of the run steps: prerequisites, every command and what each prints. The environment variable reference lives in [docs/configuration.md](docs/configuration.md). Change them there and link to them; do not add a second copy to another file.
 
 The commands an agent needs to check a change, from the repository root with Node 24:
 

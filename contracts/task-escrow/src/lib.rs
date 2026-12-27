@@ -62,7 +62,11 @@ fn save(env: &Env, id: &Hash, task: &Task) {
 }
 #[contractimpl]
 impl Escrow {
-    #[allow(clippy::too_many_arguments)]
+    #[allow(
+        clippy::too_many_arguments,
+        clippy::needless_borrow,
+        clippy::needless_borrows_for_generic_args
+    )]
     pub fn fund(
         env: Env,
         id: Hash,

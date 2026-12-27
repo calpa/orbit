@@ -91,7 +91,7 @@ test("doctor reports healthy local ledger and flags bad node or policy", () => {
 	expect(healthy.checks.find((check) => check.name === "schema")).toEqual({
 		name: "schema",
 		ok: true,
-		detail: "version 4",
+		detail: "version 5",
 	});
 	expect(healthy.environment).toMatchObject({
 		simulation: true,

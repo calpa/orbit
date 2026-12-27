@@ -4,8 +4,15 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
+import { Asset, Networks, StrKey } from "@stellar/stellar-sdk";
 import { expect, test, vi } from "vitest";
-import { CHANNEL_SOURCE_COMMIT } from "../packages/setup/index.ts";
+import {
+	CHANNEL_SOURCE_COMMIT,
+	parseEnvFile,
+	TESTNET_USDC_CONTRACT,
+	TESTNET_USDC_ISSUER,
+	TESTNET_XLM_CONTRACT,
+} from "../packages/setup/index.ts";
 import {
 	CLOSE_RENT_RETRY_MINUTES,
 	main,
@@ -16,6 +23,8 @@ import {
 } from "../scripts/setup-testnet.ts";
 
 const CONTRACT = "CDJXXCUOSKDMA24B6BWH67GOOALQOGJ3NEMR3XI3MX6ZYLXKQ7H6EWBF";
+
+const POLICY = StrKey.encodeContract(Buffer.alloc(32, 5));
 
 type ExecCall = {
 	command: string;
@@ -42,7 +51,10 @@ async function harness(closeFee = 74_508) {
 		if (command === "rustup")
 			return { stdout: "aarch64-apple-darwin\nwasm32v1-none\n", stderr: "" };
 		if (command === "stellar" && args[1] === "deploy")
-			return { stdout: `deployed ${CONTRACT}\n`, stderr: "" };
+			return {
+				stdout: `deployed ${args.some((arg) => arg.endsWith("spend_policy.wasm")) ? POLICY : CONTRACT}\n`,
+				stderr: "",
+			};
 		return { stdout: "", stderr: "" };
 	};
 	const fetcher = (async (input: RequestInfo | URL) => {
@@ -162,7 +174,7 @@ test("the guided Testnet configuration raises the close ceiling", async () => {
 			`export ORBIT_CHANNEL_MAX_FEE_STROOPS=${TESTNET_CHANNEL_MAX_FEE_STROOPS}`,
 		);
 		// The close was priced right after the channel was deployed.
-		expect(h.logs.at(-1)).toBe(
+		expect(h.logs).toContain(
 			`Closing the channel would now cost about 74508 stroops, within the close ceiling of ${TESTNET_CHANNEL_MAX_FEE_STROOPS}`,
 		);
 	} finally {
@@ -231,3 +243,209 @@ test("the setup and demo command entrypoints print usage", async () => {
 		expect(result.stdout).toContain(usage);
 	}
 }, 30000);
+
+test("default setup deploys SpendPolicy with the same caps and allowed addresses as the XLM configuration", async () => {
+	const h = await harness();
+	try {
+		const { buyer, provider, channel, spendPolicy } = await h.run();
+		const env = parseEnvFile(h.writes.at(-1)?.text ?? "");
+		expect(spendPolicy).toBe(POLICY);
+		expect(env.ORBIT_SPEND_POLICY).toBe(POLICY);
+		expect(env.ORBIT_ASSET).toBe(TESTNET_XLM_CONTRACT);
+		expect(env.ORBIT_PROVIDERS).toBe([provider, channel].join(","));
+		expect(h.calls.some((c) => c.args[0] === "tx")).toBe(false);
+		const commands = h.calls.map((c) => c.args);
+		expect(commands).toContainEqual([
+			"contract",
+			"build",
+			"--package",
+			"spend-policy",
+		]);
+		const deploy = h.calls.find((c) =>
+			c.args.some((arg) =>
+				arg.endsWith("target/wasm32v1-none/release/spend_policy.wasm"),
+			),
+		);
+		expect(deploy?.args.slice(0, 2)).toEqual(["contract", "deploy"]);
+		expect(deploy?.args).not.toContain("--");
+		const init = h.calls.find((c) => c.args[1] === "invoke");
+		expect(init?.args).toEqual([
+			"contract",
+			"invoke",
+			"--id",
+			POLICY,
+			"--network",
+			"testnet",
+			"--send",
+			"yes",
+			"--",
+			"initialize",
+			"--owner",
+			buyer,
+			"--transaction_cap",
+			"10",
+			"--daily_cap",
+			"100",
+			"--allowlist",
+			JSON.stringify([provider, channel]),
+		]);
+		expect(deploy?.environment?.STELLAR_ACCOUNT === env.ORBIT_SECRET_KEY).toBe(
+			true,
+		);
+		expect(init?.environment?.STELLAR_ACCOUNT === env.ORBIT_SECRET_KEY).toBe(
+			true,
+		);
+	} finally {
+		await h.cleanup();
+	}
+});
+
+test("USDC CLI setup creates both trustlines and buys the buyer's USDC before channel deployment", async () => {
+	const h = await harness();
+	const log = vi.spyOn(console, "log").mockImplementation(() => {});
+	try {
+		expect(
+			await main([...h.args, "--asset", "usdc", "--no-policy"], h.dependencies),
+		).toBe(0);
+		const env = parseEnvFile(h.writes.at(-1)?.text ?? "");
+		expect(env.ORBIT_ASSET).toBe(TESTNET_USDC_CONTRACT);
+		expect(
+			new Asset("USDC", TESTNET_USDC_ISSUER).contractId(Networks.TESTNET),
+		).toBe(TESTNET_USDC_CONTRACT);
+		expect(env.ORBIT_SPEND_POLICY).toBeUndefined();
+		const commands = h.calls.map((c) => c.args);
+		expect(commands.flat()).not.toContain("spend-policy");
+		expect(commands.flat()).not.toContain("initialize");
+		expect(commands.filter((args) => args[1] === "deploy")).toHaveLength(1);
+		const deploy = commands.find((args) => args.includes("--token")) ?? [];
+		expect(deploy[deploy.indexOf("--token") + 1]).toBe(TESTNET_USDC_CONTRACT);
+		const line = `USDC:${TESTNET_USDC_ISSUER}`;
+		const trust = [
+			"tx",
+			"new",
+			"change-trust",
+			"--line",
+			line,
+			"--network",
+			"testnet",
+		];
+		const tx = h.calls.filter((c) => c.args[0] === "tx");
+		expect(tx.map((c) => c.args)).toEqual([
+			trust,
+			trust,
+			[
+				"tx",
+				"new",
+				"path-payment-strict-receive",
+				"--send-asset",
+				"native",
+				"--send-max",
+				"100000",
+				"--destination",
+				deploy[deploy.indexOf("--from") + 1],
+				"--dest-asset",
+				line,
+				"--dest-amount",
+				"10000",
+				"--network",
+				"testnet",
+			],
+		]);
+		expect(h.calls.indexOf(tx[2])).toBeLessThan(
+			commands.findIndex((args) => args.includes("--token")),
+		);
+		expect(tx[0].environment?.STELLAR_ACCOUNT === env.ORBIT_SECRET_KEY).toBe(
+			true,
+		);
+		expect(
+			tx[1].environment?.STELLAR_ACCOUNT === env.ORBIT_PROVIDER_SECRET,
+		).toBe(true);
+		expect(tx[2].environment?.STELLAR_ACCOUNT === env.ORBIT_SECRET_KEY).toBe(
+			true,
+		);
+		expect(
+			commands
+				.flat()
+				.some(
+					(arg) =>
+						arg === env.ORBIT_SECRET_KEY || arg === env.ORBIT_PROVIDER_SECRET,
+				),
+		).toBe(false);
+	} finally {
+		log.mockRestore();
+		await h.cleanup();
+	}
+});
+
+test.each([
+	{ step: "buyer trustline", position: 1 },
+	{ step: "provider trustline", position: 2 },
+	{ step: "buyer path payment", position: 3 },
+])("USDC setup aborts on failed $step", async ({ step, position }) => {
+	const h = await harness();
+	const execute = h.dependencies.execute as RunCommand;
+	const error = vi.spyOn(console, "error").mockImplementation(() => {});
+	let count = 0;
+	try {
+		const code = await main([...h.args, "--asset", "usdc"], {
+			...h.dependencies,
+			execute: async (command, args, cwd, env) => {
+				if (args[0] === "tx" && ++count === position)
+					throw Error("mock failure");
+				return execute(command, args, cwd, env);
+			},
+		});
+		expect(code).toBe(1);
+		expect(error).toHaveBeenCalledWith(
+			expect.stringContaining(`USDC ${step} failed`),
+		);
+		expect(h.calls.some((c) => c.args.includes("deploy"))).toBe(false);
+		expect(h.writes.some((w) => w.path === h.output)).toBe(false);
+	} finally {
+		error.mockRestore();
+		await h.cleanup();
+	}
+});
+
+test("invalid asset fails before funding or writing configuration", async () => {
+	const h = await harness();
+	const error = vi.spyOn(console, "error").mockImplementation(() => {});
+	try {
+		expect(await main([...h.args, "--asset", "other"], h.dependencies)).toBe(1);
+		expect(error).toHaveBeenCalledWith(
+			expect.stringContaining("--asset must be xlm or usdc"),
+		);
+		expect(h.events).toEqual([]);
+		expect(h.writes).toHaveLength(0);
+	} finally {
+		error.mockRestore();
+		await h.cleanup();
+	}
+});
+
+test("without a channel the policy allows only the provider and initialization must succeed", async () => {
+	const h = await harness();
+	const execute = h.dependencies.execute as RunCommand;
+	const error = vi.spyOn(console, "error").mockImplementation(() => {});
+	try {
+		const code = await main([...h.args, "--no-channel"], {
+			...h.dependencies,
+			execute: async (command, args, cwd, env) => {
+				if (args.includes("initialize")) {
+					const config = parseEnvFile(h.writes[0].text);
+					expect(args.at(-1)).toBe(JSON.stringify([config.ORBIT_PAY_TO]));
+					throw Error("mock initialization failure");
+				}
+				return execute(command, args, cwd, env);
+			},
+		});
+		expect(code).toBe(1);
+		expect(error).toHaveBeenCalledWith(
+			expect.stringContaining("mock initialization failure"),
+		);
+		expect(h.writes.some((w) => w.path === h.output)).toBe(false);
+	} finally {
+		error.mockRestore();
+		await h.cleanup();
+	}
+});

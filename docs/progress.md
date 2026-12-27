@@ -324,7 +324,7 @@ A fresh recorded rehearsal used buyer `GAG5XKO2FU4YHE5M66UIB5EC2YGAUIIACTNOYCZZB
 - escrow acceptance `95077ea16b2391e895294c26a02f5a794ad665560883dbdab00f3e5e02e9605f` — 1 stroop from escrow to provider;
 - aggregate channel close `58269582e70bef7ba8a912d76a2cd2adcbfaacc23ee0ece30c2f341ef67773d9` — 4 stroops from channel to provider and 96 stroops returned to buyer.
 
-The terminal recording is committed at `docs/evidence/testnet-demo.cast`, and a judge-facing evidence page is at `docs/index.html`. No secret was printed in the recording. The first recording attempt exposed a real reliability defect: the facilitator/provider could return an invalid paid response before any transaction was broadcast, causing the guided job to stop even though the signed payload was still recoverable. `Orbit.pay` now retries a failed paid response once with exactly the same signed payload; it never signs a second payment for that retry. The regression test was red before the fix and green after it, while the overlapping-payment test now pins that repeated attempts use one payload rather than merely counting HTTP requests. The retry remains bounded by the existing draft settlement and release recovery path when both attempts fail.
+The terminal recording is committed at `docs/evidence/testnet-demo.cast`, and a judge-facing evidence page was committed at `docs/index.html` (since moved to https://orbit.calpa.me/). No secret was printed in the recording. The first recording attempt exposed a real reliability defect: the facilitator/provider could return an invalid paid response before any transaction was broadcast, causing the guided job to stop even though the signed payload was still recoverable. `Orbit.pay` now retries a failed paid response once with exactly the same signed payload; it never signs a second payment for that retry. The regression test was red before the fix and green after it, while the overlapping-payment test now pins that repeated attempts use one payload rather than merely counting HTTP requests. The retry remains bounded by the existing draft settlement and release recovery path when both attempts fail.
 
 Setup now checks for the Stellar CLI and Rust `wasm32v1-none` target before funding accounts, and the deployer secret is passed to the Stellar CLI through process environment rather than as a command-line argument. A separate full setup command after that change completed successfully and produced channel `CCIJ65OSV274AV4AVMDK5C6V7GMPHF2ISKNJEI2JCP55UXIHFLDSZN2S`; that environment was only a setup smoke test and is not part of the evidence table. Local `pnpm verify` passed TypeScript, Biome, 74 Vitest tests and the Rust lifecycle matrix. Testnet RPC verified **68 successful transactions plus one expected failure, with 61 of 61 transfers matched**.
 
@@ -480,4 +480,75 @@ After all code and documentation edits, `pnpm verify` exited 0 on 2026-12-24: Ty
 
 ## Hosted Luxor CI on pull request 1
 
-On 2026-12-24 HKT, pull request 1 at head `d7e207ffd6bc369fd393ebaba2919a71c53da2d3` reported two hosted checks: GitGuardian Security Checks passed and Luxor CI passed in 1 m 28 s (run `11efa82a-f1b9-5711-99f8-ce25f368dcb6`). The hosted run covered install, typecheck, lint, Vitest and Rust tests on Node 24. Local `pnpm check`, `pnpm lint`, `pnpm test` (145 tests in 13 files) and `cargo test --locked -j1` (3 tests) were re-run on the same head and passed. No Testnet transaction, evidence table entry or contract changed. PR 1 remains open; merging it and any hosted run on `main` after the merge remain owner actions.
+On 2026-12-24 HKT, pull request 1 at head `4a237674a477815ba5755abf6485ced2bb77ea39` reported two hosted checks: GitGuardian Security Checks passed and Luxor CI passed in 1 m 28 s (run `11efa82a-f1b9-5711-99f8-ce25f368dcb6`). The hosted run covered install, typecheck, lint, Vitest and Rust tests on Node 24. Local `pnpm check`, `pnpm lint`, `pnpm test` (145 tests in 13 files) and `cargo test --locked -j1` (3 tests) were re-run on the same head and passed. No Testnet transaction, evidence table entry or contract changed. PR #1 was merged into `main` as `eb96d57` the same day.
+
+## Evidence verifier after the Soroban RPC retention window
+
+On 2026-12-26 HKT, `pnpm verify` on main `70e23b8` failed at `scripts/verify.ts` before checking transfers. The expected-failure transaction `c7eb5a4b210b0bc3bb1113057f7a0dee6441be1d8f7475c6bcdbc5b755f448a1` is at ledger 6327716, while the public Soroban RPC reported `oldestLedger` 6333646 with a retention window of 120,960 ledgers (about seven days), so `getTransaction` answered `NOT_FOUND`. 56 of the 88 recorded hashes (55 successful transactions and the expected failure) are older than that window; Horizon still returns all of them with HTTP 200.
+
+`scripts/verify.ts` now treats `NOT_FOUND` from the Soroban RPC as aged out of the retention window: it skips that hash, prints `OUTSIDE_RETENTION <hash>`, and still asserts the exact transfer lists in `scripts/transfers.ts` for every transaction the RPC can still see. When the expected-failure transaction is outside the window it is reported and skipped rather than asserted; when it is inside, it must still be `FAILED`. The static check that the hashes in `docs/progress.md` and the keys of `scripts/transfers.ts` agree is unchanged.
+
+Run from a clean checkout on 2026-12-26: TypeScript, Biome (56 files), Vitest (145 tests in 13 files), the locked Rust contract tests and the local secret audit passed; the independent verifier reported 32 successful transactions verified, 55 outside the Soroban RPC retention window, one expected failure, and 30 of 30 expected transfers matched in the verified window (79 expected transfers in total). No new Testnet transaction was created and no evidence table entry changed.
+
+## Evidence page moved to orbit.calpa.me
+
+On 2026-12-26 HKT the evidence page was rebuilt with Vue 3, Vue Router, Tailwind CSS 4 and Vite under `site/`, following the design system in `site/DESIGN.md` (white paper, black ink, one blue, flat 1px border cards; no gradients, glows, grids or neon). It is deployed as the Cloudflare Worker `orbit-site` with static assets and the custom domain `orbit.calpa.me`; the old GitHub Pages copy at `docs/index.html` now redirects there.
+
+The page shows the same evidence as this build log: the 2026-12-23 guided run's seven transactions, contract `CDJXXCUOSKDMA24B6BWH67GOOALQOGJ3NEMR3XI3MX6ZYLXKQ7H6EWBF`, the 145-test suite, and the retention-aware verifier result of 2026-12-26 (32 verified, 55 outside the Soroban RPC retention window, 30 of 30 in-window transfers). No Testnet transaction, evidence table entry or contract changed.
+
+## PolicyVault local verification
+
+On 2026-12-27 HKT, added [PolicyVault](decisions/011-policy-vault.md). Locked Rust workspace tests passed with 10 vault, 2 spend-policy and 1 escrow test. Strict workspace Clippy and formatting passed. The Stellar build produced a 21,496-byte optimized Wasm with 16 exports. A separate local test harness registered that Wasm in Soroban testutils and passed the same 10 vault tests, including unauthorized calls, rollover, failed-transfer rollback, emergency withdrawal, ownership transfer and events. Tests used a local Stellar Asset Contract and mock authorizations.
+
+OpenZeppelin 0.8.0 requires SDK 28 upstream. Local manifests compile its unchanged Ownable, role transfer and Pausable modules with SDK 30.1.0. All 25 upstream module tests passed separately in a temporary local workspace. The vault has no independent audit, deployment, Testnet evidence or CLI integration. Next steps are review of the compatibility build and custody controls before any live use.
+
+## Verifier aged-out integrity review
+
+On 2026-12-27 HKT a review of the aged-out rule found a hole: a hash that was never on chain also answers `NOT_FOUND`, so it was counted as outside retention and `scripts/verify.ts` still exited 0. `scripts/verify-window.ts` now asks Horizon for every hash the RPC no longer has, and Horizon answers 404 for a hash that was never on chain and reports a failed transaction as such; either fails the script. The summary line also no longer says the expected failure was verified once it has aged out. What the envelope of an aged-out transaction proves is printed per hash and counted apart: a plain transfer whose sender, recipient and amount match the record, a call to an Orbit contract, a WASM upload or deployment the build log records, or nothing that ties it to Orbit (its transfers are not re-checked in any case outside the window). Local checks after the last code edit: TypeScript, Biome (58 files), Vitest (160 tests in 14 files) passed. From a clean checkout the independent verifier reported 32 transactions inside the window verified against their recorded transfers (30 of 30 matched), 13 plain transfers matched on Horizon, 40 tied to Orbit by their envelope, 2 not tied, and the expected failure confirmed failed on Horizon; exit 0. The same run with one fabricated hash and one fabricated transfer added to `scripts/transfers.ts` and this log exited 1 with `is not on chain: the Soroban RPC does not have it and Horizon answers 404`. No new Testnet transaction was created and no evidence table entry changed.
+
+## Enterprise upgrade: USDC, on-chain SpendPolicy, PolicyVault, audit anchor and Noir
+
+On 2026-12-27 HKT (00:28–00:41) the enterprise upgrade ran end to end on public Stellar Testnet.
+
+- `scripts/setup-testnet.ts --asset usdc` passed with a fresh buyer/provider pair (`GDLWYLRU...`, `GCPZ5QUJ...`), a new channel (`CCHEGZIF...`), the USDC SAC (`CBIELTK6...`) and a DEX path payment. It deployed the upgraded on-chain SpendPolicy (`CAVRDZJT...`) and initialized it with owner, caps 10/100 atomic units and the provider + channel allowlist. Path payment: `87a782c85613a8d5d0b5c62632792649d75fe477f0f622d4d77c75cdecf5ab88`. Channel deploy + 100 base-unit fund: `1e4d8fa46e968ef41e4cd786f86df8b0cb6f314c3397c0d5781b2a79f0762d59`. SpendPolicy Wasm upload: `f140b20a72df7068e10240449f8df82e15a4d8a169e14a69e9eb65d71d7da0ed`; deploy: `f58d97ee64af89bedb2327aca0c18b212ee0d7cfed8eae4808e36d6ab201b4e4`; initialize: `180b38e85d67fc00eaf758ab155c5bc438071b984fc5e326ce1e75c287e08540`.
+- `scripts/demo-testnet.ts` passed with the real x402 provider and escrow: every voucher and payment went through the on-chain SpendPolicy `authorize` first. Policy authorize transactions: x402 inference `2169086189be4ac765b2be6e9d0e167f70d51a6863650cb4ac3e9f837be42529`, x402 API `ae3679602aa852bdee29db876924f506f7a599a6e419fed4b62f127588add893`, escrow hire `188af4fec30d0d66591077f7afee3eee87cb1bafd2a229f838dbb7b14085d713`, vouchers `a42bb5d863f551b1f84559387f22c30b73e0fa1788c400f3cfdc3d8cc3adb0c8`, `6e4c541022782caf499330faf5f32bd66c9b0ba4d26ba15286a9b084b19c1aa7`, `0477537a5092290b8ee4ce9f20e5973a024b4efd7ce1cec033e85253cad31424`, `29f178270652ee12222785bbf77db78c5c0c0085a7365c65936b2205fb96c44b`. Payments and close: x402 inference `fcffa282ae8afa53c509e6d3574cac2aa408eba19ce1166783293dba27a248ef`, x402 API `64800b0e693796de6217fb26bc93e955d4a406f59d37616880d0191753f1197e`, escrow fund `797e92096ce40c0ba26db575a07171c72b8bde26cbc4d29d159973f2180111a7`, deliver `dc9c5460175474361d05d0e23c1b7abb1fe74c9ba180b6d65352dc805df2ec44`, accept `7587eb616296d59a8c54517e49ae67465aac71473a0f1abe963fb18f41e465e3`, channel close `2c25ee8dd7d176cfe531653b5661029ff153043e2b91d7069b78e084a817f3dc`. `orbit policy` reported daily `20261226` spent 7 USDC base units; `orbit reconcile` checked 10 and found no mismatches.
+- PolicyVault (OpenZeppelin v0.8.0 Ownable + Pausable compatibility build, contract `CDBKZJFT...`) was deployed and exercised: Wasm upload `7ac812948f0bf7613002ba45bd143d32b6d49cdf18ed74aad1afec5d2d68bf37`, deploy `7746a950e39df73bbefcddcf3e4089315ff2e10376e8f99f86252161d6e23833`, 5,000-base-unit (0.0005 USDC) deposit `6ed551cbcbd6cb4315c293ffcb01a5a653ebb4f5c615b02af765542433913afa`, operator set_policy `3b6fa9d0afef9f934d06a84a3a53b2984d62292ba41b74b24971e91677ad935d`, operator pay 100 base units `27ac61b37ff1cf4015ef6e863d081e4bd11265343dd0064ee5601c63e72a28dc`, owner withdraw 4,900 base units `0cdaf0fb23af52b789e0c5ae4470a76080004dbe48d51abbbbfeb4759701b848`.
+- The tamper-evident audit export of that run (28 entries, 7 lines, 7 policy checks) was anchored on Testnet in a ManageData transaction: `97ff2e350b8b29e110a1eba3a8f6dc786d4ce64b336d0ee78c74d2844fde68ea`. `--verify --anchor` returned `ok: true`.
+- The Noir UltraHonk verifier contract (`CDR6N6E5...`, UltraKeccakZKFlavor) was deployed in `5a88bed4c75f0f58622d14493babe79833d34b89d29fbf1e8190e29f066aa81f` and accepted a proof in `0d595a231fa0a15e54e77f966891b3ec119814537b92aaf6c4d98ba72d0d240d`. The sample proves four synthetic receipts only; details and limitations are in `docs/zk.md`.
+
+Local checks on the integrated branch after these runs: `pnpm check` passed, `pnpm lint` passed 73 files, `pnpm test` passed 210 tests in 21 files, `cargo test --locked -j1` passed 13 tests, and `pnpm run audit:local` scanned 198 files with no findings. `pnpm verify` exited 0: 59 successful transactions inside the Soroban RPC retention window verified against their recorded transfers (43 of 43 transfers matched); 13 outside plain transfers matched on Horizon; 40 outside tied to Orbit by their envelope; 2 outside unmatched; the expected failure confirmed failed on Horizon and was not re-checked.
+
+
+## Independent review follow-up (2026-12-27)
+
+A read-only review of the enterprise change set on `feat/orbit-glm-followup` corrected what it
+could confirm from the repository and from keyless Testnet queries. No transaction was signed and
+no hash in this log changed.
+
+- Amounts in the README evidence table, the judge notes, the entries above and the site were
+  labelled `USDC` where the chain moved atomic base units (USDC has 7 decimals: 10,000 base units is
+  0.001 USDC). They now state base units.
+- `docs/decisions/011-policy-vault.md` no longer says that `orbit policy <vault>` reads the vault. A
+  read-only simulation of the vault's `policy()` view fails the CLI schema, which expects the
+  `spend-policy` shape; the command reads only the contract in `ORBIT_SPEND_POLICY`.
+- `docs/security.md`, `architecture.md`, `configuration.md`, `mcp.md`, ADR 014 and the header
+  comment in `contracts/policy-vault/src/lib.rs` dropped statements that the USDC and SpendPolicy
+  flows, the vault and its OpenZeppelin build were local-only or unverified, that builds were
+  submitted to Soroban Verifier, and that `spendPolicyConfigured` has no policy option. The threat
+  table now says that no Orbit client path pays from the vault.
+- `docs/verification.md` records the Wasm SHA-256 that `stellar contract build --package
+  policy-vault` produces and that `stellar contract fetch` returns for the deployed vault. The
+  comment-only source change leaves the Wasm byte for byte identical (21,496 bytes).
+- `packages/sdk/audit-export.ts` keeps a stored output literal such as `1e400` as text instead of
+  failing the whole export; one Vitest test covers it. The README section `Quickstart` is now
+  `How to run`, which `AGENTS.md` and three docs already linked to.
+- Not changed, for a later pass: a voucher or escrow hire line whose payment step throws after the
+  reservation stays pending until it is closed by hand; `decimal(0)` in `packages/schemas` throws;
+  two decision records share the number 011; none of the contracts extends storage TTL.
+
+Local checks after these edits: `pnpm check`, `pnpm lint` (73 files), `pnpm test` (211 tests in 21
+files), `pnpm run audit:local` (171 files, 198 after the site build, no findings), and the site
+`npm run check` and `npm run build`. Rust: `cargo test --locked -j1` (10 vault, 2 spend-policy,
+1 escrow) and `cargo clippy --locked --workspace --all-targets -- -D warnings`. The read-only
+`scripts/verify.ts` exited 0: 59 in window, 43 of 43 transfers, 13 plain, 40 envelope-tied,
+2 unmatched. The site was not deployed.

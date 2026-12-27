@@ -5,6 +5,7 @@ import {
 	watchChannels,
 } from "../../packages/channel/watch.ts";
 import { inspect } from "../../packages/rails/index.ts";
+import { readPolicy } from "../../packages/rails/policy.ts";
 import { parse } from "../../packages/schemas/index.ts";
 import {
 	administerChannel,
@@ -59,6 +60,14 @@ export async function cli(args: string[], orbit = new Orbit()) {
 		}
 		case "reconcile":
 			return reconcile(orbit.options);
+		case "policy": {
+			const { sim, spendPolicy, buyer, client } = orbit.options;
+			if (sim) throw Error("SpendPolicy is unavailable in simulation");
+			if (!spendPolicy) throw Error("Set ORBIT_SPEND_POLICY");
+			const source = buyer();
+			if (!source) throw Error("Set ORBIT_BUYER or ORBIT_SECRET_KEY");
+			return readPolicy({ client, contract: spendPolicy, source });
+		}
 		case "doctor":
 			return doctor(orbit.options);
 		case "services": {
@@ -136,7 +145,7 @@ export async function cli(args: string[], orbit = new Orbit()) {
 			return ledger.stats();
 	}
 	throw Error(
-		"Use channels, close-start [CHANNEL], reclaim [CHANNEL], reconcile, doctor, report [--out PATH], services [PATH] [--kind KIND], watch [CHANNEL], serve --backend URL, inspect URL, pay URL --max-cost N, infer [--task TEXT] --budget N, run --task TEXT --budget N, job show ID, receipt ID, settle ID, release ID [--force] or stats",
+		"Use channels, close-start [CHANNEL], reclaim [CHANNEL], reconcile, policy, doctor, report [--out PATH], services [PATH] [--kind KIND], watch [CHANNEL], serve --backend URL, inspect URL, pay URL --max-cost N, infer [--task TEXT] --budget N, run --task TEXT --budget N, job show ID, receipt ID, settle ID, release ID [--force] or stats",
 	);
 }
 if (entrypoint(import.meta.url))

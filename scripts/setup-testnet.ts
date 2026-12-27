@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url";
 import { parseArgs, promisify } from "node:util";
 import { Keypair, StrKey } from "@stellar/stellar-sdk";
 import { closingFee } from "../packages/channel/index.ts";
+import { parse as parseAmount } from "../packages/schemas/index.ts";
 import {
 	assertSecretOutputOutside,
 	CHANNEL_SOURCE_COMMIT,
@@ -19,6 +20,8 @@ import {
 	renderEnv,
 	shellQuote,
 	TESTNET_ESCROW_CONTRACT,
+	TESTNET_USDC_CONTRACT,
+	TESTNET_USDC_ISSUER,
 	TESTNET_XLM_CONTRACT,
 	writeSecretFile,
 } from "../packages/setup/index.ts";
@@ -45,6 +48,8 @@ export type Fetcher = typeof fetch;
 export type SecretWriter = (path: string, text: string) => Promise<void>;
 
 export type SetupOptions = {
+	asset?: "xlm" | "usdc";
+	policy?: boolean;
 	output?: string;
 	db?: string;
 	deposit?: number;
@@ -68,15 +73,16 @@ export type SetupResult = {
 	buyer: string;
 	provider: string;
 	channel?: string;
+	spendPolicy?: string;
 	database: string;
 	output: string;
 };
 
 function usage() {
 	return [
-		"Usage: pnpm setup:testnet [--output PATH] [--db PATH] [--no-channel] [--channel-max-fee STROOPS] [--force]",
+		"Usage: pnpm setup:testnet [--asset xlm|usdc] [--no-policy] [--output PATH] [--db PATH] [--no-channel] [--channel-max-fee STROOPS] [--force]",
 		"Creates fresh throwaway Testnet keys, funds them with Friendbot,",
-		"optionally deploys a one-way MPP channel, and writes mode-0600",
+		"deploys SpendPolicy and a one-way MPP channel by default, and writes mode-0600",
 		"configuration outside this repository. Secrets are never printed.",
 	].join("\n");
 }
@@ -172,21 +178,20 @@ async function ensureChannelSource(directory: string, execute: RunCommand) {
 	await execute("git", ["checkout", "--detach", "FETCH_HEAD"], directory);
 }
 
-async function preflightChannelBuild(execute: RunCommand) {
+async function preflight(execute: RunCommand, buildsContract: boolean) {
 	try {
 		await execute("stellar", ["--version"]);
 	} catch {
-		throw Error(
-			"Stellar CLI is required for channel setup. Install stellar-cli 30.1 or use --no-channel.",
-		);
+		throw Error("Install stellar-cli 30.1 for USDC or contract setup.");
 	}
+	if (!buildsContract) return;
 	try {
 		const targets = await execute("rustup", ["target", "list", "--installed"]);
 		if (!targets.stdout.split(/\s+/).includes("wasm32v1-none"))
 			throw Error("missing target");
 	} catch {
 		throw Error(
-			"Rust with the wasm32v1-none target is required for channel setup. Run rustup target add wasm32v1-none or use --no-channel. This check inspects the toolchain rustup selects; RUSTUP_TOOLCHAIN changes which toolchain that is.",
+			"Rust with the wasm32v1-none target is required for contract setup. Run rustup target add wasm32v1-none. This check inspects the toolchain rustup selects; RUSTUP_TOOLCHAIN changes which toolchain that is.",
 		);
 	}
 }
@@ -197,10 +202,111 @@ function contractIdFrom(output: string) {
 	throw Error(`No valid contract id in stellar deploy output: ${output}`);
 }
 
+function stellarAccount(account: Keypair) {
+	return { STELLAR_ACCOUNT: account.secret(), STELLAR_NO_CACHE: "true" };
+}
+
+async function fundUsdc(
+	buyer: Keypair,
+	provider: Keypair,
+	execute: RunCommand,
+) {
+	const asset = `USDC:${TESTNET_USDC_ISSUER}`;
+	const submit = async (account: Keypair, step: string, args: string[]) => {
+		try {
+			await execute(
+				"stellar",
+				["tx", "new", ...args, "--network", "testnet"],
+				undefined,
+				stellarAccount(account),
+			);
+		} catch (error) {
+			throw Error(
+				`USDC ${step} failed: ${error instanceof Error ? error.message : error}`,
+			);
+		}
+	};
+	await submit(buyer, "buyer trustline", ["change-trust", "--line", asset]);
+	await submit(provider, "provider trustline", [
+		"change-trust",
+		"--line",
+		asset,
+	]);
+	await submit(buyer, "buyer path payment", [
+		"path-payment-strict-receive",
+		"--send-asset",
+		"native",
+		"--send-max",
+		"100000",
+		"--destination",
+		buyer.publicKey(),
+		"--dest-asset",
+		asset,
+		"--dest-amount",
+		"10000",
+	]);
+}
+
+async function deployPolicy(
+	buyer: Keypair,
+	config: {
+		ORBIT_TX_CAP: string;
+		ORBIT_DAY_CAP: string;
+		ORBIT_PROVIDERS: string;
+	},
+	repository: string,
+	execute: RunCommand,
+) {
+	await execute(
+		"stellar",
+		["contract", "build", "--package", "spend-policy"],
+		repository,
+	);
+	const wasm = join(
+		repository,
+		"target/wasm32v1-none/release/spend_policy.wasm",
+	);
+	const signer = stellarAccount(buyer);
+	const deployed = await execute(
+		"stellar",
+		["contract", "deploy", "--quiet", "--wasm", wasm, "--network", "testnet"],
+		repository,
+		signer,
+	);
+	const id = contractIdFrom(deployed.stdout);
+	await execute(
+		"stellar",
+		[
+			"contract",
+			"invoke",
+			"--id",
+			id,
+			"--network",
+			"testnet",
+			"--send",
+			"yes",
+			"--",
+			"initialize",
+			"--owner",
+			buyer.publicKey(),
+			"--transaction_cap",
+			String(parseAmount(config.ORBIT_TX_CAP)),
+			"--daily_cap",
+			String(parseAmount(config.ORBIT_DAY_CAP)),
+			"--allowlist",
+			JSON.stringify(config.ORBIT_PROVIDERS.split(",")),
+		],
+		repository,
+		signer,
+	);
+	return id;
+}
+
 async function deployChannel(
 	buyer: Keypair,
 	provider: Keypair,
 	commitment: Keypair,
+	token: string,
 	deposit: number,
 	waitingPeriod: number,
 	execute: RunCommand,
@@ -228,7 +334,7 @@ async function deployChannel(
 			"testnet",
 			"--",
 			"--token",
-			TESTNET_XLM_CONTRACT,
+			token,
 			"--from",
 			buyer.publicKey(),
 			"--commitment_key",
@@ -241,7 +347,7 @@ async function deployChannel(
 			String(waitingPeriod),
 		],
 		directory,
-		{ STELLAR_ACCOUNT: buyer.secret(), STELLAR_NO_CACHE: "true" },
+		stellarAccount(buyer),
 	);
 	return contractIdFrom(result.stdout);
 }
@@ -254,10 +360,19 @@ async function fileIsDirectory(path: string) {
 	return info?.isDirectory() ?? false;
 }
 
+function parseAsset(value = "xlm") {
+	if (value !== "xlm" && value !== "usdc")
+		throw Error("--asset must be xlm or usdc");
+	return value;
+}
+
 export async function setupTestnet(
 	options: SetupOptions = {},
 	dependencies: SetupDependencies = {},
 ): Promise<SetupResult> {
+	const usdc = parseAsset(options.asset) === "usdc";
+	const token = usdc ? TESTNET_USDC_CONTRACT : TESTNET_XLM_CONTRACT;
+	const includePolicy = options.policy ?? true;
 	const environment = dependencies.environment ?? process.env;
 	const log = dependencies.log ?? ((message: string) => console.log(message));
 	const fetcher = dependencies.fetcher ?? fetch;
@@ -286,11 +401,13 @@ export async function setupTestnet(
 		throw Error(`Ledger output is a directory: ${database}`);
 	await mkdir(dirname(database), { recursive: true });
 	const mppSecret = randomBytes(32).toString("hex");
+	let spendPolicy: string | undefined;
 	const configuration = (channel?: string) => ({
 		ORBIT_SECRET_KEY: buyer.secret(),
 		ORBIT_PROVIDER_SECRET: provider.secret(),
 		ORBIT_PROVIDERS: [provider.publicKey(), channel].filter(Boolean).join(","),
-		ORBIT_ASSET: TESTNET_XLM_CONTRACT,
+		ORBIT_ASSET: token,
+		ORBIT_SPEND_POLICY: spendPolicy,
 		ORBIT_ESCROW: TESTNET_ESCROW_CONTRACT,
 		ORBIT_PAY_TO: provider.publicKey(),
 		ORBIT_TX_CAP: "0.000001",
@@ -316,7 +433,8 @@ export async function setupTestnet(
 		((command, args, cwd, childEnvironment) =>
 			run(command, args, cwd, secrets, childEnvironment));
 	const includeChannel = options.includeChannel ?? true;
-	if (includeChannel) await preflightChannelBuild(execute);
+	if (includeChannel || includePolicy || usdc)
+		await preflight(execute, includeChannel || includePolicy);
 	const recovery = join(
 		dirname(output),
 		`.${basename(output)}.recovery-${randomBytes(8).toString("hex")}`,
@@ -336,11 +454,13 @@ export async function setupTestnet(
 			fundWithFriendbot(buyer.publicKey(), fetcher),
 			fundWithFriendbot(provider.publicKey(), fetcher),
 		]);
+		if (usdc) await fundUsdc(buyer, provider, execute);
 		if (includeChannel)
 			channel = await deployChannel(
 				buyer,
 				provider,
 				commitment,
+				token,
 				deposit,
 				waitingPeriod,
 				execute,
@@ -363,18 +483,30 @@ export async function setupTestnet(
 				`Closing the channel would now cost about ${fee} stroops, within the close ceiling of ${channelMaxFee}`,
 			);
 		}
+		if (includePolicy) {
+			log("Building and initializing a fresh Testnet SpendPolicy");
+			spendPolicy = await deployPolicy(
+				buyer,
+				configuration(channel),
+				repository,
+				execute,
+			);
+		}
 		await writer(output, renderEnv(configuration(channel)));
 	} catch (error) {
-		if (channel)
+		if (channel || spendPolicy)
 			await writer(recovery, renderEnv(configuration(channel))).catch(() => {});
 		const message = error instanceof Error ? error.message : String(error);
-		throw Error(`${message}\nRecovery configuration retained: ${recovery}`);
+		throw Error(
+			`${redactSecrets(message, [...secrets, mppSecret])}\nRecovery configuration retained: ${recovery}`,
+		);
 	}
 	await rm(recovery, { force: true });
 	return {
 		buyer: buyer.publicKey(),
 		provider: provider.publicKey(),
 		channel,
+		spendPolicy,
 		database,
 		output,
 	};
@@ -388,6 +520,8 @@ export async function main(
 	const { values } = parseArgs({
 		args,
 		options: {
+			asset: { type: "string" },
+			"no-policy": { type: "boolean" },
 			output: { type: "string" },
 			db: { type: "string" },
 			channel: { type: "boolean", default: true },
@@ -414,6 +548,8 @@ export async function main(
 			: undefined;
 		const result = await setupTestnet(
 			{
+				asset: parseAsset(values.asset),
+				policy: !values["no-policy"],
 				output: values.output,
 				db: values.db,
 				deposit,
@@ -427,6 +563,7 @@ export async function main(
 		console.log(`Buyer: ${result.buyer}`);
 		console.log(`Provider: ${result.provider}`);
 		if (result.channel) console.log(`Channel: ${result.channel}`);
+		if (result.spendPolicy) console.log(`SpendPolicy: ${result.spendPolicy}`);
 		console.log(`Ledger: ${result.database}`);
 		console.log(`Configuration written with mode 0600: ${result.output}`);
 		console.log(`Next: pnpm demo:testnet --env ${shellQuote(result.output)}`);

@@ -12,9 +12,10 @@ import {
 	decimal,
 	hash,
 	parse as parseAmount,
+	USDC,
 	XLM,
 } from "../packages/schemas/index.ts";
-import { Orbit } from "../packages/sdk/index.ts";
+import { Orbit, type OrbitOptions } from "../packages/sdk/index.ts";
 import {
 	defaultEnvPath,
 	entrypoint,
@@ -35,6 +36,7 @@ function jobView(job: unknown) {
 			id: z.string(),
 			lines: z.array(
 				z.object({
+					id: z.string(),
 					kind: z.string(),
 					actual: z.number().nullable(),
 					refs: z.array(z.string()),
@@ -69,12 +71,20 @@ export async function closeLines(
 	return [`  close: ${explorer(ref)}`, `  close ${await charged(ref)}`];
 }
 
+function assetLabel(token: string) {
+	if (token === USDC) return "USDC";
+	if (token === XLM) return "XLM";
+	throw Error("Expected Testnet XLM or USDC");
+}
+
 export async function printJob(
 	job: unknown,
 	charged: (ref: string) => Promise<string>,
 	log: (text: string) => void = console.log,
+	options?: Pick<OrbitOptions, "ledger" | "token">,
 ) {
 	const view = jobView(job);
+	const label = assetLabel(options?.token ?? XLM);
 	for (const line of view.lines) {
 		const amount = line.actual === null ? "pending" : decimal(line.actual);
 		const refs = line.refs.filter((ref) => hash.safeParse(ref).success);
@@ -83,7 +93,9 @@ export async function printJob(
 		const fee = line.fee_payer
 			? `, fee ${line.fee === null || line.fee === undefined ? "pending" : `${line.fee} stroops`} paid by ${line.fee_payer}`
 			: "";
-		log(`  ${line.kind}: ${amount} XLM${fee}`);
+		log(`  ${line.kind}: ${amount} ${label}${fee}`);
+		const policy = options?.ledger.policyCheck(line.id);
+		if (policy) log(`    policy: ${explorer(policy.ref)}`);
 		for (const ref of refs) {
 			log(`    ${explorer(ref)}`);
 			if (!line.fee_payer) log(`    ${await charged(ref)}`);
@@ -164,7 +176,7 @@ async function main() {
 		await mkdir(dirname(database), { recursive: true });
 	const orbit = new Orbit();
 	const { ledger, token, required } = orbit.options;
-	if (token !== XLM) throw Error("The guided Testnet demo currently uses XLM");
+	const label = assetLabel(token);
 	const scripted = values.backend ? undefined : scriptedBackend();
 	if (scripted) await once(scripted, "listening");
 	const backendUrl = scripted ? url(scripted) : values.backend;
@@ -205,11 +217,11 @@ async function main() {
 		const charged = (ref: string) =>
 			chargedText(ref, orbit.options.client, parties);
 		const job = await orbit.run(values.task, parseAmount(values.budget));
-		const view = await printJob(job, charged);
+		const view = await printJob(job, charged, console.log, orbit.options);
 		const spend = view.lines.reduce((sum, line) => sum + (line.actual ?? 0), 0);
 		const pending = view.lines.filter((line) => line.actual === null).length;
 		console.log(
-			`Job ${view.id}: spend ${decimal(spend)} XLM, pending lines ${pending}`,
+			`Job ${view.id}: spend ${decimal(spend)} ${label}, pending lines ${pending}`,
 		);
 		if (values.stream && !values["no-stream"] && orbit.options.channel) {
 			console.log("2. Streaming inference through the MPP channel");
@@ -226,6 +238,7 @@ async function main() {
 			console.log(
 				`  ${chunks} chunks, ${completionTokens ?? "unknown"} completion tokens, ${streamed.lines.length} cumulative vouchers`,
 			);
+			await printJob(streamed, charged, console.log, orbit.options);
 			if (values.close && !values["no-close"]) {
 				console.log(
 					"3. Closing the channel with the latest cumulative voucher",
@@ -247,6 +260,8 @@ async function main() {
 		}
 		console.log("Next inspection commands:");
 		console.log(`  source ${shellQuote(envPath)} && pnpm orbit stats`);
+		if (orbit.options.spendPolicy)
+			console.log(`  source ${shellQuote(envPath)} && pnpm orbit policy`);
 		console.log(`  source ${shellQuote(envPath)} && pnpm orbit channels`);
 		console.log(`  source ${shellQuote(envPath)} && pnpm orbit reconcile`);
 	} finally {

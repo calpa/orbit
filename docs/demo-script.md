@@ -1,5 +1,9 @@
 # Two-terminal walkthrough (3 minutes)
 
+> **Historical shot list (optional video).** No public demo video URL is recorded in the repository;
+> the committed 73.8 s terminal recording at `docs/evidence/testnet-demo-20261223.cast` is the
+> submitted evidence. This two-terminal walkthrough is kept for reference.
+
 ## Preparation before recording
 
 Use a fresh funded Testnet XLM channel with about a 100-stroop deposit and a short refund waiting period. `pnpm setup:testnet` automates the keys, channel deployment and environment file; this script additionally needs a persistent ledger (`--db`) shared by both terminals and a real model server rather than the scripted backend. The channel must not already be closing. Export the documented environment in both terminals from a file outside the checkout; keep keys, shell history and environment output off screen. Use one persistent ledger for this local two-process walkthrough, a one-stroop chunk price and the native XLM asset. Both terminals start at the repository root.
