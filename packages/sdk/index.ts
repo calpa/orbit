@@ -185,17 +185,19 @@ export class Orbit {
 					started: Date.now(),
 					hint: null,
 				};
+				// On disk before the fee simulation sends it. The sponsored signature is spendable from the
+				// moment the RPC sees it, so from here on a failure leaves a draft to settle or release, not
+				// a reservation to abandon (audit P1-2).
+				ledger.saveDraft(id, payer, payment);
 				const fee = await sponsoredFee(encoded, this.options.client);
 				if (fee !== null && fee > FACILITATOR_FEE_CEILING_STROOPS) {
-					// The facilitator would refuse it, so the sponsored signature
-					// never leaves the process.
+					// The facilitator would refuse it.
 					this.options.warn(
 						`Line ${id}: the simulated settlement fee is ${fee} stroops, above the facilitator ceiling of ${FACILITATOR_FEE_CEILING_STROOPS}. The sponsored payment was not sent; the buyer pays the fee.`,
 					);
-					payload = await this.buyerFee(id, terms, key, payment, false);
+					payload = await this.buyerFee(id, terms, key, payment, true);
 					buyerFee = true;
 				} else {
-					ledger.saveDraft(id, payer, payment);
 					payload = signed;
 					retry = async () => {
 						payload = await this.buyerFee(id, terms, key, payment, true);
@@ -203,8 +205,17 @@ export class Orbit {
 				}
 			}
 		} catch (error) {
-			// No signature has left the process.
-			ledger.abandon(id, undefined);
+			// A signature may have left the process: every simulation from here on sends one. If a draft is on
+			// disk the reservation stays open and the draft is what recovers it; only a failure that happened
+			// before any signature existed releases the reservation. (The old code always abandoned, with the
+			// comment that no signature had left; audit P1-2.)
+			if (ledger.submission(id)) {
+				this.options.warn(
+					`Line ${id}: the payment did not complete and a signed draft is kept. Run orbit settle ${id} or orbit release ${id} after it expires.`,
+				);
+			} else {
+				ledger.abandon(id, undefined);
+			}
 			throw error;
 		}
 		let response: Response | undefined,
@@ -339,27 +350,28 @@ export class Orbit {
 		payment: Submission,
 		swap: boolean,
 	) {
+		const payer = Keypair.fromSecret(key).publicKey();
+		const keep = (encoded: string) => {
+			const next = {
+				...payment,
+				encoded,
+				signed: draft(encoded).signed,
+				hint: null,
+			};
+			if (swap) this.options.ledger.swapDraft(id, next);
+			else this.options.ledger.saveDraft(id, payer, next, "buyer");
+		};
+		// First inside the signer, before its simulation sends the envelope anywhere: from that moment the
+		// signature can be redeemed, so the draft has to be on disk. Then again on its return, which is the
+		// only save when the signer is replaced by a double that does not call the hook.
 		const signed = await signBuyerFee(
 			terms,
 			key,
 			payment.encoded,
 			this.options.client,
+			keep,
 		);
-		const encoded = z.string().parse(signed.payload.transaction);
-		const next = {
-			...payment,
-			encoded,
-			signed: draft(encoded).signed,
-			hint: null,
-		};
-		if (swap) this.options.ledger.swapDraft(id, next);
-		else
-			this.options.ledger.saveDraft(
-				id,
-				Keypair.fromSecret(key).publicKey(),
-				next,
-				"buyer",
-			);
+		keep(z.string().parse(signed.payload.transaction));
 		return signed;
 	}
 	async settle(id: string, waitMs = 0) {

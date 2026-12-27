@@ -983,6 +983,8 @@ async function market(
 		base: url(server),
 		sponsored,
 		buyerFee,
+		// What the mocked buyer-fee signer resolves to: the envelope it hands back.
+		chainTransaction: chain.transaction?.toXDR() ?? "",
 		warn,
 		paid: sent,
 		// The signatures actually sent, in order, as "sponsored" or "buyer".
@@ -1188,7 +1190,10 @@ test("a simulated fee above the ceiling skips the sponsored request", async () =
 			"verify",
 			"settle",
 		]);
-		expect(ledger.submission(line)?.encoded).toBe(signed.toXDR());
+		// The draft on disk is what the buyer-fee signer returned. In this double the sponsored envelope and
+		// the signer's return are the same XDR, so what is pinned here is that the draft follows the signer's
+		// return, not that it differs from the sponsored one.
+		expect(ledger.submission(line)?.encoded).toBe(m.chainTransaction);
 		expect(ledger.refs(line)).toEqual([ref]);
 		expect(ledger.line(line)).toMatchObject({
 			actual: 1,
@@ -1243,7 +1248,8 @@ test("a refused buyer-fee payment is left for orbit settle and nothing else is t
 			"verify",
 		]);
 		expect(ledger.stats()).toMatchObject({ spend: 0, pending: 1, fees: 0 });
-		expect(ledger.submission(line)?.encoded).toBe(signed.toXDR());
+		// The draft follows the buyer-fee signer's return (the same XDR as the sponsored one in this double).
+		expect(ledger.submission(line)?.encoded).toBe(m.chainTransaction);
 		expect(ledger.line(line)).toMatchObject({
 			actual: null,
 			fee_payer: "buyer",
@@ -1437,17 +1443,24 @@ test.each([
 				),
 			).toEqual(requests ? ["sponsored"] : []);
 			if (!requests) {
-				// No signature left the process, so the line is released at once.
+				// The buyer-fee simulation sent the buyer's signature to the RPC before it failed, so the
+				// draft is kept and the line stays pending for `orbit settle` or `orbit release`. The old
+				// expectation here was actual 0 and pending 0: that release is what audit P1-2 is about.
 				expect(error).toBe(
 					"Buyer-paid simulation failed: HostError: Error(Value, InvalidInput)",
 				);
-				expect(ledger.line(line)).toMatchObject({ actual: 0 });
-				expect(ledger.stats()).toMatchObject({ spend: 0, pending: 0 });
+				expect(ledger.submission(line)?.encoded).toBeDefined();
+				expect(ledger.line(line)).toMatchObject({ actual: null });
+				expect(ledger.stats()).toMatchObject({ spend: 0, pending: 1 });
+				expect(m.warn).toHaveBeenCalledWith(
+					`Line ${line}: the payment did not complete and a signed draft is kept. Run orbit settle ${line} or orbit release ${line} after it expires.`,
+				);
 				return;
 			}
-			// The sponsored refusal is reported with the failed retry in the
-			// RPC's own words, and the sponsored draft is what stays for the
-			// recovery commands.
+			// The sponsored refusal is reported with the failed retry in the RPC's own words, and a draft
+			// stays for the recovery commands. Which one depends on how far the retry got: once the buyer-fee
+			// envelope was signed it was saved before its simulation, so that is what stays; only a retry that
+			// failed before signing leaves the sponsored draft in place.
 			expect(error).toBe(
 				`The sponsored payment for line ${line} was refused (${ceiling}) and the retry could not be signed: ${
 					own === "refused"
@@ -1455,11 +1468,25 @@ test.each([
 						: "RPC unavailable"
 				}. Run orbit settle ${line} or orbit release ${line} after expiry.`,
 			);
-			expect(ledger.submission(line)?.encoded).toBe(encoded);
-			expect(ledger.line(line)).toMatchObject({
-				actual: null,
-				fee_payer: "facilitator",
-			});
+			const kept = ledger.submission(line)?.encoded;
+			expect(kept).toBeDefined();
+			if (own === "failed") {
+				// The retry never signed, so the sponsored draft is what stays.
+				expect(kept).toBe(encoded);
+				expect(ledger.line(line)).toMatchObject({
+					actual: null,
+					fee_payer: "facilitator",
+				});
+			} else {
+				// The retry signed and saved its envelope before its own simulation failed, so the buyer-fee
+				// draft is what stays. The signer rejected, so there is no return value to compare with;
+				// what can be checked is that the sponsored draft was replaced and the route is the buyer's.
+				expect(kept).not.toBe(encoded);
+				expect(ledger.line(line)).toMatchObject({
+					actual: null,
+					fee_payer: "buyer",
+				});
+			}
 			expect(ledger.stats()).toMatchObject({ spend: 0, pending: 1 });
 		} finally {
 			m.close();
