@@ -552,3 +552,27 @@ files), `pnpm run audit:local` (171 files, 198 after the site build, no findings
 1 escrow) and `cargo clippy --locked --workspace --all-targets -- -D warnings`. The read-only
 `scripts/verify.ts` exited 0: 59 in window, 43 of 43 transfers, 13 plain, 40 envelope-tied,
 2 unmatched. The site was not deployed.
+
+## The close estimate signs no commitment of the payment channel
+
+On 2026-12-27 HKT an audit finding was fixed in the code. `closingFee` in `packages/channel/index.ts`
+signed a commitment of the payment channel with that channel's own key and sent the signature to the
+RPC to simulate the close, before any payment went through the channel. A signature under the
+channel's key for one stroop less than the deposit lets the recipient close the channel and pay
+itself the deposit, so the RPC received one.
+
+The chain simulates a close only when the channel's own key signed its commitment; the upstream
+contract's `test_invalid_signature` expects any other key to fail. A fee reading that produces no such
+signature therefore cannot run against the payment channel at all. `setup:testnet` now deploys a
+second channel from the same pinned contract, with a fresh throwaway key and a deposit of 2 stroops,
+and reads the close fee on that channel. The simulated close is the same call on the same code, token
+and accounts as before; only the channel differs, and the RPC is never told the payment channel's
+address. The payment channel's key signs nothing until a voucher is paid. The probe channel is left
+open: its 2 stroops are not worth a close.
+
+`closingFee` also checks the commitment bytes the RPC returns against the channel, the amount, the
+network and the domain before it signs them, as the pinned MPP build does before its own signatures.
+
+Covered by tests only. **This has not been run on Testnet**: the guided runs recorded above priced
+the close the old way. The next guided run adds one deployment transaction for the probe channel, to
+be recorded here and in `scripts/transfers.ts`.

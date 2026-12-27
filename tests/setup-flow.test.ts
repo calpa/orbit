@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { Asset, Networks, StrKey } from "@stellar/stellar-sdk";
 import { expect, test, vi } from "vitest";
+import type { closingFee } from "../packages/channel/index.ts";
 import {
 	CHANNEL_SOURCE_COMMIT,
 	parseEnvFile,
@@ -16,6 +17,7 @@ import {
 import {
 	CLOSE_RENT_RETRY_MINUTES,
 	main,
+	PROBE_DEPOSIT,
 	type RunCommand,
 	type SetupDependencies,
 	setupTestnet,
@@ -23,6 +25,8 @@ import {
 } from "../scripts/setup-testnet.ts";
 
 const CONTRACT = "CDJXXCUOSKDMA24B6BWH67GOOALQOGJ3NEMR3XI3MX6ZYLXKQ7H6EWBF";
+// The channel deployed only to read the close fee.
+const PROBE = StrKey.encodeContract(Buffer.alloc(32, 6));
 
 const POLICY = StrKey.encodeContract(Buffer.alloc(32, 5));
 
@@ -43,6 +47,7 @@ async function harness(closeFee = 74_508) {
 	const events: string[] = [];
 	const calls: ExecCall[] = [];
 	const writes: { path: string; text: string }[] = [];
+	const feeCalls: Parameters<typeof closingFee>[] = [];
 	const execute: RunCommand = async (command, args, _cwd, environment) => {
 		events.push(`exec:${command}`);
 		calls.push({ command, args, environment });
@@ -52,7 +57,14 @@ async function harness(closeFee = 74_508) {
 			return { stdout: "aarch64-apple-darwin\nwasm32v1-none\n", stderr: "" };
 		if (command === "stellar" && args[1] === "deploy")
 			return {
-				stdout: `deployed ${args.some((arg) => arg.endsWith("spend_policy.wasm")) ? POLICY : CONTRACT}\n`,
+				// The SpendPolicy, the payment channel, or the payment channel's probe.
+				stdout: `deployed ${
+					args.some((arg) => arg.endsWith("spend_policy.wasm"))
+						? POLICY
+						: args[args.indexOf("--amount") + 1] === String(PROBE_DEPOSIT)
+							? PROBE
+							: CONTRACT
+				}\n`,
 				stderr: "",
 			};
 		return { stdout: "", stderr: "" };
@@ -74,7 +86,10 @@ async function harness(closeFee = 74_508) {
 		cache,
 		environment: {},
 		log: (message) => logs.push(message),
-		closingFee: async () => closeFee,
+		closingFee: async (...args) => {
+			feeCalls.push(args);
+			return closeFee;
+		},
 	};
 	const run = (writer = writeFile) =>
 		setupTestnet(
@@ -84,6 +99,7 @@ async function harness(closeFee = 74_508) {
 	return {
 		events,
 		calls,
+		feeCalls,
 		writes,
 		logs,
 		output,
@@ -176,6 +192,54 @@ test("the guided Testnet configuration raises the close ceiling", async () => {
 		// The close was priced right after the channel was deployed.
 		expect(h.logs).toContain(
 			`Closing the channel would now cost about 74508 stroops, within the close ceiling of ${TESTNET_CHANNEL_MAX_FEE_STROOPS}`,
+		);
+	} finally {
+		await h.cleanup();
+	}
+});
+
+test("the close is priced on a probe channel with a throwaway key, never on the payment channel", async () => {
+	const h = await harness();
+	try {
+		await h.run();
+		const published = h.writes.find((write) => write.path === h.output)?.text;
+		expect(published).toBeDefined();
+		const env = parseEnvFile(published ?? "");
+		const after = (args: string[], flag: string) =>
+			args[args.indexOf(flag) + 1];
+		const deploys = h.calls.filter((call) =>
+			call.args.includes("--commitment_key"),
+		);
+		expect(deploys).toHaveLength(2);
+		const [payment, probe] = deploys.map((call) => call.args);
+		// The same contract, token and accounts; two stroops and a key of its own.
+		for (const flag of [
+			"--wasm",
+			"--token",
+			"--from",
+			"--to",
+			"--refund_waiting_period",
+		])
+			expect(after(probe, flag)).toBe(after(payment, flag));
+		expect(after(probe, "--amount")).toBe(String(PROBE_DEPOSIT));
+		expect(after(probe, "--commitment_key")).not.toBe(
+			after(payment, "--commitment_key"),
+		);
+		// The configuration keeps the payment channel and its key, not the probe.
+		const paymentKey = Buffer.from(
+			StrKey.decodeEd25519PublicKey(env.ORBIT_COMMITMENT_PUBLIC ?? ""),
+		).toString("hex");
+		expect(after(payment, "--commitment_key")).toBe(paymentKey);
+		expect(after(probe, "--commitment_key")).not.toBe(paymentKey);
+		expect(published).not.toContain(PROBE);
+		// The fee was asked of the probe, with the probe's key and its deposit.
+		expect(h.feeCalls).toHaveLength(1);
+		const [priced, recipient, key, deposit] = h.feeCalls[0];
+		expect(priced).toBe(PROBE);
+		expect(recipient.publicKey()).toBe(env.ORBIT_PAY_TO);
+		expect(deposit).toBe(PROBE_DEPOSIT);
+		expect(Buffer.from(key.rawPublicKey()).toString("hex")).toBe(
+			after(probe, "--commitment_key"),
 		);
 	} finally {
 		await h.cleanup();
@@ -316,7 +380,8 @@ test("USDC CLI setup creates both trustlines and buys the buyer's USDC before ch
 		const commands = h.calls.map((c) => c.args);
 		expect(commands.flat()).not.toContain("spend-policy");
 		expect(commands.flat()).not.toContain("initialize");
-		expect(commands.filter((args) => args[1] === "deploy")).toHaveLength(1);
+		// The payment channel and its probe; no SpendPolicy.
+		expect(commands.filter((args) => args[1] === "deploy")).toHaveLength(2);
 		const deploy = commands.find((args) => args.includes("--token")) ?? [];
 		expect(deploy[deploy.indexOf("--token") + 1]).toBe(TESTNET_USDC_CONTRACT);
 		const line = `USDC:${TESTNET_USDC_ISSUER}`;

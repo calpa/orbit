@@ -2,6 +2,7 @@ import { Buffer } from "node:buffer";
 import {
 	Account,
 	Address,
+	hash,
 	Keypair,
 	Networks,
 	nativeToScVal,
@@ -24,15 +25,69 @@ import { XLM } from "../packages/schemas/index.ts";
 const channel = StrKey.encodeContract(Buffer.alloc(32, 1));
 const funder = Keypair.random();
 const recipient = Keypair.random();
+// A second channel, deployed only to read the close fee, and the commitment
+// key of each, as the chain holds them: it simulates a close only when the
+// signature verifies under the key of the channel the close is sent to.
+const probe = StrKey.encodeContract(Buffer.alloc(32, 2));
+const channelKey = Keypair.random();
+const probeKey = Keypair.random();
+const keys: Record<string, Keypair> = {
+	[channel]: channelKey,
+	[probe]: probeKey,
+};
+// What an RPC that is not honest could change in the commitment it answers.
+let lie:
+	| "channel"
+	| "amount"
+	| "network"
+	| "domain"
+	| "undecodable"
+	| undefined;
 const calls: {
 	method: string;
 	name?: string;
+	contract?: string;
 	amount?: bigint;
 	signature?: Uint8Array;
 }[] = [];
 const sent: string[] = [];
 const answers = { resourceFee: "74408" };
-const commitment = Buffer.alloc(48, 7);
+// The commitment as the contract builds it from `prepare_commitment`: a map of
+// amount, channel, domain and network.
+function commitmentFor(contract: string, amount: bigint, change?: string) {
+	return change === "undecodable"
+		? Buffer.alloc(48, 7)
+		: xdr.ScVal.scvMap([
+				new xdr.ScMapEntry({
+					key: nativeToScVal("amount", { type: "symbol" }),
+					val: nativeToScVal(change === "amount" ? amount + 1n : amount, {
+						type: "i128",
+					}),
+				}),
+				new xdr.ScMapEntry({
+					key: nativeToScVal("channel", { type: "symbol" }),
+					val: new Address(
+						change === "channel"
+							? StrKey.encodeContract(Buffer.alloc(32, 3))
+							: contract,
+					).toScVal(),
+				}),
+				new xdr.ScMapEntry({
+					key: nativeToScVal("domain", { type: "symbol" }),
+					val: nativeToScVal(change === "domain" ? "otherdom" : "chancmmt", {
+						type: "symbol",
+					}),
+				}),
+				new xdr.ScMapEntry({
+					key: nativeToScVal("network", { type: "symbol" }),
+					val: xdr.ScVal.scvBytes(
+						change === "network"
+							? Buffer.alloc(32)
+							: hash(Buffer.from(Networks.TESTNET)),
+					),
+				}),
+			]).toXDR();
+}
 const resources = new xdr.SorobanResources({
 	footprint: new xdr.LedgerFootprint({ readOnly: [], readWrite: [] }),
 	instructions: 1000,
@@ -57,7 +112,6 @@ const getters: Record<string, () => xdr.ScVal> = {
 	to: () => address(recipient.publicKey()),
 	withdrawn: () => int(0n),
 	deposited: () => int(100n),
-	prepare_commitment: () => xdr.ScVal.scvBytes(commitment),
 };
 // The channel's instance entry as the pinned build reads it, holding no key yet.
 const instance = {
@@ -98,12 +152,29 @@ vi.spyOn(prototype, "_simulateTransaction").mockImplementation(async (tx) => {
 	const call = callOf(tx as Transaction);
 	const [amount, signature] = call.args;
 	const name = Buffer.from(call.functionName.bytes).toString();
+	const contract = Address.fromScAddress(call.contractAddress).toString();
 	calls.push({
 		method: "simulate",
 		name,
+		contract,
 		amount: amount ? (scValToNative(amount) as bigint) : undefined,
 		signature: signature ? (scValToNative(signature) as Uint8Array) : undefined,
 	});
+	// The chain verifies a close's signature under the key of the channel it
+	// closes, and refuses the call otherwise.
+	if (name === "close") {
+		const key = keys[contract];
+		if (
+			!key?.verify(
+				commitmentFor(contract, scValToNative(amount as xdr.ScVal) as bigint),
+				Buffer.from(scValToNative(signature as xdr.ScVal) as Uint8Array),
+			)
+		)
+			return {
+				error: "HostError: Error(Contract, #5)",
+				latestLedger: "100",
+			} as never;
+	}
 	// The chain authorizes a close by its source account.
 	const auth =
 		name === "close"
@@ -123,16 +194,22 @@ vi.spyOn(prototype, "_simulateTransaction").mockImplementation(async (tx) => {
 				]
 			: [];
 	const resourceFee = name === "close" ? answers.resourceFee : "6367";
+	// The contract builds the commitment it is asked for.
+	const returned =
+		name === "prepare_commitment"
+			? xdr.ScVal.scvBytes(
+					commitmentFor(
+						contract,
+						scValToNative(amount as xdr.ScVal) as bigint,
+						lie,
+					),
+				)
+			: (getters[name]?.() ?? xdr.ScVal.scvVoid());
 	return {
 		transactionData: transactionData(resourceFee),
 		minResourceFee: resourceFee,
 		events: [],
-		results: [
-			{
-				auth,
-				xdr: (getters[name]?.() ?? xdr.ScVal.scvVoid()).toXDR("base64"),
-			},
-		],
+		results: [{ auth, xdr: returned.toXDR("base64") }],
 		latestLedger: 100,
 	} as never;
 });
@@ -157,8 +234,10 @@ afterEach(() => {
 	calls.length = 0;
 	sent.length = 0;
 	answers.resourceFee = "74408";
+	lie = undefined;
 });
-// A ledger holding the channel's latest signed commitment, for four stroops.
+// A ledger holding the channel's latest signed commitment, for four stroops,
+// signed by the channel's own key as the chain requires.
 function ledger() {
 	const l = new Ledger(
 		":memory:",
@@ -166,12 +245,15 @@ function ledger() {
 		XLM,
 	);
 	l.db.exec("CREATE TABLE IF NOT EXISTS kv(k TEXT PRIMARY KEY,v TEXT)");
-	l.db
-		.prepare("INSERT INTO kv VALUES(?,?)")
-		.run(
-			`stellar:channel:cumulative:${channel}`,
-			JSON.stringify({ amount: "4", signature: "ab".repeat(64) }),
-		);
+	l.db.prepare("INSERT INTO kv VALUES(?,?)").run(
+		`stellar:channel:cumulative:${channel}`,
+		JSON.stringify({
+			amount: "4",
+			signature: Buffer.from(
+				channelKey.sign(commitmentFor(channel, 4n)),
+			).toString("hex"),
+		}),
+	);
 	return l;
 }
 const sentCloses = () => calls.filter((call) => call.method === "send");
@@ -237,24 +319,68 @@ test.each([
 	},
 );
 
-test("the fee a close would cost now is simulated, never paid", async () => {
-	const key = Keypair.random();
+test("the fee a close would cost now is read on the probe channel and never paid", async () => {
 	// The simulation's resource fee plus the 100-stroop inclusion fee.
-	expect(await closingFee(channel, recipient, key, 100)).toBe(74_508);
+	expect(await closingFee(probe, recipient, probeKey, 2)).toBe(74_508);
 	const simulated = calls.filter((call) => call.method === "simulate");
 	expect(simulated.map((call) => call.name)).toEqual([
 		"prepare_commitment",
 		"close",
 	]);
+	// The RPC hears of the probe channel only; the one holding the payment is
+	// never named to it.
+	expect(simulated.map((call) => call.contract)).toEqual([probe, probe]);
 	// The commitment leaves one stroop to refund, and the close carries the
-	// commitment key's signature over what the contract handed back.
-	expect(simulated.map((call) => call.amount)).toEqual([99n, 99n]);
-	const signature = simulated[1]?.signature;
+	// probe key's signature over what the contract handed back.
+	expect(simulated.map((call) => call.amount)).toEqual([1n, 1n]);
+	const signature = Buffer.from(simulated[1]?.signature ?? new Uint8Array());
 	expect(signature).toHaveLength(64);
-	expect(
-		key.verify(commitment, Buffer.from(signature ?? new Uint8Array())),
-	).toBe(true);
+	expect(probeKey.verify(commitmentFor(probe, 1n), signature)).toBe(true);
+	// The same signature is worth nothing on the channel that holds the payment:
+	// it verifies under that channel's key for none of its commitments.
+	for (const amount of [1n, 99n, 100n])
+		expect(channelKey.verify(commitmentFor(channel, amount), signature)).toBe(
+			false,
+		);
 	expect(sentCloses()).toEqual([]);
+});
+
+test("a close signed by any key but the channel's own is refused, as the chain refuses it", async () => {
+	// So the fee cannot be read on the channel that holds the payment without
+	// signing a commitment worth that payment. That is what the probe is for.
+	await expect(closingFee(channel, recipient, probeKey, 100)).rejects.toThrow(
+		/Simulating the channel close failed/,
+	);
+	expect(calls.filter((call) => call.name === "close")).toHaveLength(1);
+	expect(sentCloses()).toEqual([]);
+});
+
+// In each of these nothing is signed: the RPC was asked for the commitment and
+// nothing else, so no signature left this process.
+const askedForTheCommitmentOnly = () => {
+	expect(
+		calls.filter((call) => call.method === "simulate").map((call) => call.name),
+	).toEqual(["prepare_commitment"]);
+	expect(sentCloses()).toEqual([]);
+};
+
+test.each(["channel", "amount", "network", "domain"] as const)(
+	"a commitment whose %s is not what was asked for is not signed",
+	async (field) => {
+		lie = field;
+		await expect(closingFee(probe, recipient, probeKey, 2)).rejects.toThrow(
+			/Refusing to sign the simulated commitment/,
+		);
+		askedForTheCommitmentOnly();
+	},
+);
+
+test("a commitment that does not decode is not signed", async () => {
+	lie = "undecodable";
+	await expect(closingFee(probe, recipient, probeKey, 2)).rejects.toThrow(
+		/Refusing to sign the simulated commitment: it does not decode/,
+	);
+	askedForTheCommitmentOnly();
 });
 
 test("settle needs only the signer and the ceiling in its options", async () => {

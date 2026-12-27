@@ -176,26 +176,36 @@ export class Orbit {
 				const key = this.options.required("ORBIT_SECRET_KEY");
 				const payer = Keypair.fromSecret(key).publicKey();
 				const first = (await this.options.client.getLatestLedger()).sequence;
-				const signed = await sign(terms, key);
-				const encoded = z.string().parse(signed.payload.transaction);
-				const payment = {
+				// The signer hands the envelope to this hook after signing it and before its own verifying
+				// simulation, so the sponsored draft is on disk before any signed bytes leave (audit P1-2, W1).
+				const started = Date.now();
+				const draftOf = (encoded: string): Submission => ({
 					encoded,
 					first,
 					signed: draft(encoded).signed,
-					started: Date.now(),
+					started,
 					hint: null,
-				};
+				});
+				// Inside the signer: saved before its verifying simulation sends the envelope anywhere.
+				const signed = await sign(terms, key, (encoded) =>
+					ledger.saveDraft(id, payer, draftOf(encoded)),
+				);
+				const encoded = z.string().parse(signed.payload.transaction);
+				const payment = draftOf(encoded);
+				// On its return: the signer saved it, so this replaces that draft with itself; when the signer
+				// is a double that never calls the hook, nothing was saved and this is the save. saveDraft
+				// refuses a second draft for the same job, so the already-saved case has to go through swap.
+				if (ledger.submission(id)) ledger.swapDraft(id, payment);
+				else ledger.saveDraft(id, payer, payment);
 				const fee = await sponsoredFee(encoded, this.options.client);
 				if (fee !== null && fee > FACILITATOR_FEE_CEILING_STROOPS) {
-					// The facilitator would refuse it, so the sponsored signature
-					// never leaves the process.
+					// The facilitator would refuse it.
 					this.options.warn(
 						`Line ${id}: the simulated settlement fee is ${fee} stroops, above the facilitator ceiling of ${FACILITATOR_FEE_CEILING_STROOPS}. The sponsored payment was not sent; the buyer pays the fee.`,
 					);
-					payload = await this.buyerFee(id, terms, key, payment, false);
+					payload = await this.buyerFee(id, terms, key, payment, true);
 					buyerFee = true;
 				} else {
-					ledger.saveDraft(id, payer, payment);
 					payload = signed;
 					retry = async () => {
 						payload = await this.buyerFee(id, terms, key, payment, true);
@@ -203,8 +213,17 @@ export class Orbit {
 				}
 			}
 		} catch (error) {
-			// No signature has left the process.
-			ledger.abandon(id, undefined);
+			// A signature may have left the process: every simulation from here on sends one. If a draft is on
+			// disk the reservation stays open and the draft is what recovers it; only a failure that happened
+			// before any signature existed releases the reservation. (The old code always abandoned, with the
+			// comment that no signature had left; audit P1-2.)
+			if (ledger.submission(id)) {
+				this.options.warn(
+					`Line ${id}: the payment did not complete and a signed draft is kept. Run orbit settle ${id} or orbit release ${id} after it expires.`,
+				);
+			} else {
+				ledger.abandon(id, undefined);
+			}
 			throw error;
 		}
 		let response: Response | undefined,
@@ -339,27 +358,28 @@ export class Orbit {
 		payment: Submission,
 		swap: boolean,
 	) {
+		const payer = Keypair.fromSecret(key).publicKey();
+		const keep = (encoded: string) => {
+			const next = {
+				...payment,
+				encoded,
+				signed: draft(encoded).signed,
+				hint: null,
+			};
+			if (swap) this.options.ledger.swapDraft(id, next);
+			else this.options.ledger.saveDraft(id, payer, next, "buyer");
+		};
+		// First inside the signer, before its simulation sends the envelope anywhere: from that moment the
+		// signature can be redeemed, so the draft has to be on disk. Then again on its return, which is the
+		// only save when the signer is replaced by a double that does not call the hook.
 		const signed = await signBuyerFee(
 			terms,
 			key,
 			payment.encoded,
 			this.options.client,
+			keep,
 		);
-		const encoded = z.string().parse(signed.payload.transaction);
-		const next = {
-			...payment,
-			encoded,
-			signed: draft(encoded).signed,
-			hint: null,
-		};
-		if (swap) this.options.ledger.swapDraft(id, next);
-		else
-			this.options.ledger.saveDraft(
-				id,
-				Keypair.fromSecret(key).publicKey(),
-				next,
-				"buyer",
-			);
+		keep(z.string().parse(signed.payload.transaction));
 		return signed;
 	}
 	async settle(id: string, waitMs = 0) {

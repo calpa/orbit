@@ -76,6 +76,11 @@ export async function signBuyerFee(
 	key: string,
 	sponsored: string,
 	client = server(),
+	// Called with the signed envelope before any simulation sees it. A simulation sends the envelope, signature
+	// and all, to the RPC; from that moment the signature can be redeemed, so the draft has to be on disk first.
+	// Without this hook the caller saved the draft only after a successful simulation, and a failed one left a
+	// spendable signature at the RPC with the reservation released (audit P1-2).
+	persist?: (encoded: string) => void,
 ) {
 	const buyer = Keypair.fromSecret(key);
 	const draft = TransactionBuilder.fromXDR(sponsored, Networks.TESTNET);
@@ -95,7 +100,10 @@ export async function signBuyerFee(
 		.build();
 	const prepared = await client.prepareTransaction(unsigned);
 	prepared.sign(buyer);
-	// An authorization that no longer verifies fails here, where nothing is lost.
+	const encoded = prepared.toXDR();
+	persist?.(encoded);
+	// An authorization that no longer verifies fails here. The signature has left by now, which is why the
+	// draft was saved above; what is lost on a failure here is nothing, because the draft is what recovers it.
 	const check = await client.simulateTransaction(prepared);
 	if (!rpc.Api.isSimulationSuccess(check))
 		throw Error(

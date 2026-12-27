@@ -31,22 +31,43 @@ const textExtensions: Record<string, true> = {
 	".html": true,
 	".css": true,
 };
-const secretPatterns = [
-	/(?<![A-Z2-7])S[A-Z2-7]{55}(?![A-Z2-7])/g,
-	/\bsk-[A-Za-z0-9_-]{20,}\b/g,
-	/\bgh[pousr]_[A-Za-z0-9]{20,}\b/g,
-	/\bAKIA[0-9A-Z]{16}\b/g,
-	/-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/g,
+// Each pattern is paired with the kind of secret it matches, so a finding can say what was found
+// without carrying the secret itself.
+const secretPatterns: { kind: string; pattern: RegExp }[] = [
+	{ kind: "ed25519 seed", pattern: /(?<![A-Z2-7])S[A-Z2-7]{55}(?![A-Z2-7])/g },
+	{ kind: "provider token", pattern: /\bsk-[A-Za-z0-9_-]{20,}\b/g },
+	{ kind: "github token", pattern: /\bgh[pousr]_[A-Za-z0-9]{20,}\b/g },
+	{ kind: "aws access key id", pattern: /\bAKIA[0-9A-Z]{16}\b/g },
+	{
+		kind: "private key",
+		pattern: /-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/g,
+	},
 ];
 
-export function findSecrets(text: string) {
-	return secretPatterns.flatMap((pattern) =>
-		[...text.matchAll(pattern)].map((match) => match[0]),
+/** What the scanner reports for one match: the kind and the length, never the bytes. */
+export interface SecretFinding {
+	kind: string;
+	/** `<kind>, N characters`, so two findings can be told apart without revealing either. */
+	redacted: string;
+}
+
+/**
+ * Finds secret-shaped values in `text` and describes them. It does not return the values: this scanner runs
+ * inside `verify` and prints what it finds, so returning the match would put the secret in the log it was
+ * looking for it in. Tests assert on `kind` and on the secret being absent from every field.
+ */
+export function findSecrets(text: string): SecretFinding[] {
+	return secretPatterns.flatMap(({ kind, pattern }) =>
+		[...text.matchAll(pattern)].map((match) => ({
+			kind,
+			redacted: `${kind}, ${match[0].length} characters`,
+		})),
 	);
 }
 
 export async function scanRepository(root = process.cwd()) {
-	const findings: { path: string; match: string }[] = [];
+	// `redacted`, not `match`: the entrypoint prints this list, and a finding must never carry the secret.
+	const findings: { path: string; redacted: string }[] = [];
 	let filesScanned = 0;
 	const walk = async (directory: string) => {
 		for (const entry of await readdir(directory, { withFileTypes: true })) {
@@ -63,14 +84,14 @@ export async function scanRepository(root = process.cwd()) {
 				entry.name === ".env" ||
 				(entry.name.startsWith(".env.") && entry.name !== ".env.example")
 			) {
-				findings.push({ path: relativePath, match: "secret env file" });
+				findings.push({ path: relativePath, redacted: "secret env file" });
 				continue;
 			}
 			if (!(extname(entry.name) in textExtensions)) continue;
 			const text = await readFile(path, "utf8");
 			filesScanned++;
-			for (const match of findSecrets(text)) {
-				findings.push({ path: relativePath, match });
+			for (const finding of findSecrets(text)) {
+				findings.push({ path: relativePath, redacted: finding.redacted });
 			}
 		}
 	};

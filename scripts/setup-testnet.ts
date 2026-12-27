@@ -36,6 +36,9 @@ export const TESTNET_CHANNEL_MAX_FEE_STROOPS = 50_000_000;
 // How long to wait before running setup again when Testnet's rent puts a close
 // above the ceiling. Rent moved back within hours that night; it moves again.
 export const CLOSE_RENT_RETRY_MINUTES = 15;
+// What the probe channel holds, in stroops: one to pay out and one to refund
+// in the simulated close, the path a close of the payment channel takes.
+export const PROBE_DEPOSIT = 2;
 
 export type CommandResult = { stdout: string; stderr: string };
 export type RunCommand = (
@@ -82,8 +85,9 @@ function usage() {
 	return [
 		"Usage: pnpm setup:testnet [--asset xlm|usdc] [--no-policy] [--output PATH] [--db PATH] [--no-channel] [--channel-max-fee STROOPS] [--force]",
 		"Creates fresh throwaway Testnet keys, funds them with Friendbot,",
-		"deploys SpendPolicy and a one-way MPP channel by default, and writes mode-0600",
-		"configuration outside this repository. Secrets are never printed.",
+		"deploys SpendPolicy and a one-way MPP channel by default plus a two-stroop",
+		"probe channel to price its close, and writes mode-0600 configuration outside",
+		"this repository. Secrets are never printed.",
 	].join("\n");
 }
 
@@ -302,16 +306,9 @@ async function deployPolicy(
 	return id;
 }
 
-async function deployChannel(
-	buyer: Keypair,
-	provider: Keypair,
-	commitment: Keypair,
-	token: string,
-	deposit: number,
-	waitingPeriod: number,
-	execute: RunCommand,
-	cache?: string,
-) {
+// Builds the pinned one-way channel contract once. Every channel this run
+// deploys comes from that build.
+async function buildChannel(execute: RunCommand, cache?: string) {
 	const directory = cache ?? cacheDirectory();
 	await ensureChannelSource(directory, execute);
 	console.log("Building the pinned one-way channel contract");
@@ -320,8 +317,22 @@ async function deployChannel(
 		["contract", "build", "--package", "channel"],
 		directory,
 	);
-	const wasm = join(directory, "target/wasm32v1-none/release/channel.wasm");
-	console.log("Deploying a fresh Testnet channel");
+	return {
+		directory,
+		wasm: join(directory, "target/wasm32v1-none/release/channel.wasm"),
+	};
+}
+
+async function deployChannel(
+	build: { directory: string; wasm: string },
+	buyer: Keypair,
+	provider: Keypair,
+	commitment: Keypair,
+	token: string,
+	deposit: number,
+	waitingPeriod: number,
+	execute: RunCommand,
+) {
 	const result = await execute(
 		"stellar",
 		[
@@ -329,7 +340,7 @@ async function deployChannel(
 			"deploy",
 			"--quiet",
 			"--wasm",
-			wasm,
+			build.wasm,
 			"--network",
 			"testnet",
 			"--",
@@ -346,7 +357,7 @@ async function deployChannel(
 			"--refund_waiting_period",
 			String(waitingPeriod),
 		],
-		directory,
+		build.directory,
 		stellarAccount(buyer),
 	);
 	return contractIdFrom(result.stdout);
@@ -395,6 +406,9 @@ export async function setupTestnet(
 	const buyer = Keypair.random();
 	const provider = Keypair.random();
 	const commitment = Keypair.random();
+	// The probe channel's key. It is thrown away with the run, and it is the
+	// only key that signs a commitment the RPC reads to price the close.
+	const probeCommitment = Keypair.random();
 	const database =
 		dbPath ?? defaultDbPath(environment, undefined, buyer.publicKey());
 	if (await fileIsDirectory(database))
@@ -427,7 +441,12 @@ export async function setupTestnet(
 				}
 			: {}),
 	});
-	const secrets = [buyer.secret(), provider.secret(), commitment.secret()];
+	const secrets = [
+		buyer.secret(),
+		provider.secret(),
+		commitment.secret(),
+		probeCommitment.secret(),
+	];
 	const execute: RunCommand =
 		dependencies.execute ??
 		((command, args, cwd, childEnvironment) =>
@@ -448,6 +467,7 @@ export async function setupTestnet(
 		}),
 	);
 	let channel: string | undefined;
+	let probe: string | undefined;
 	try {
 		log("Creating and funding two throwaway Testnet accounts");
 		await Promise.all([
@@ -455,8 +475,11 @@ export async function setupTestnet(
 			fundWithFriendbot(provider.publicKey(), fetcher),
 		]);
 		if (usdc) await fundUsdc(buyer, provider, execute);
-		if (includeChannel)
+		if (includeChannel) {
+			const build = await buildChannel(execute, dependencies.cache);
+			console.log("Deploying a fresh Testnet channel");
 			channel = await deployChannel(
+				build,
 				buyer,
 				provider,
 				commitment,
@@ -464,16 +487,34 @@ export async function setupTestnet(
 				deposit,
 				waitingPeriod,
 				execute,
-				dependencies.cache,
 			);
-		if (channel) {
+			// The RPC that simulates a close reads the commitment signature, and
+			// the chain takes only the channel's own key. So the close is priced
+			// on a second channel from the same contract with a throwaway key,
+			// and the payment channel's key signs nothing until a voucher is
+			// paid. The probe is left open; its two stroops are not worth a close.
+			console.log(
+				`Deploying a ${PROBE_DEPOSIT}-stroop probe channel to price the close`,
+			);
+			probe = await deployChannel(
+				build,
+				buyer,
+				provider,
+				probeCommitment,
+				token,
+				PROBE_DEPOSIT,
+				waitingPeriod,
+				execute,
+			);
+		}
+		if (channel && probe) {
 			// Before anything is paid through it: a close the ceiling would
 			// refuse ends the run here, with nothing left to recover by hand.
 			const fee = await (dependencies.closingFee ?? closingFee)(
-				channel,
+				probe,
 				provider,
-				commitment,
-				deposit,
+				probeCommitment,
+				PROBE_DEPOSIT,
 			);
 			if (fee > channelMaxFee)
 				throw Error(

@@ -7,14 +7,16 @@ import {
 } from "@stellar/mpp/channel/server";
 import {
 	Contract,
+	hash,
 	Keypair,
 	Networks,
 	nativeToScVal,
 	rpc,
 	StrKey,
 	scValToNative,
+	type Transaction,
 	TransactionBuilder,
-	type xdr,
+	xdr,
 } from "@stellar/stellar-sdk";
 import type { Store } from "mppx";
 import { Mppx as Client } from "mppx/client";
@@ -369,11 +371,77 @@ function recordChannelClose(
 	});
 }
 
+// The domain the one-way channel contract writes into every commitment it
+// verifies, its `symbol_short!("chancmmt")`.
+const COMMITMENT_DOMAIN = "chancmmt";
+
+// Refuses commitment bytes unless they are the commitment for this channel,
+// this amount and this network under the channel's own domain. A simulation is
+// not authenticated, so an RPC can hand back any bytes; none are signed before
+// they are checked. The pinned MPP build makes the same check before it signs,
+// and does not export it.
+function assertCommitmentBinds(
+	bytes: Uint8Array,
+	channel: string,
+	amount: bigint,
+	passphrase: string,
+) {
+	let decoded: unknown;
+	try {
+		decoded = scValToNative(xdr.ScVal.fromXDR(Buffer.from(bytes)));
+	} catch (error) {
+		throw Error(
+			`Refusing to sign the simulated commitment: it does not decode (${
+				error instanceof Error ? error.message : String(error)
+			})`,
+		);
+	}
+	if (decoded === null || typeof decoded !== "object" || Array.isArray(decoded))
+		throw Error("Refusing to sign the simulated commitment: it is not one");
+	const commitment = decoded as Record<string, unknown>;
+	if (commitment.domain !== COMMITMENT_DOMAIN)
+		throw Error(
+			"Refusing to sign the simulated commitment: its domain is not the channel's",
+		);
+	if (commitment.channel !== channel)
+		throw Error(
+			"Refusing to sign the simulated commitment: it is for another channel",
+		);
+	let bound: bigint;
+	try {
+		bound = BigInt(commitment.amount as string | number | bigint);
+	} catch {
+		throw Error(
+			"Refusing to sign the simulated commitment: its amount is not an integer",
+		);
+	}
+	if (bound !== amount)
+		throw Error(
+			`Refusing to sign the simulated commitment: it is for ${bound}, not ${amount}`,
+		);
+	if (
+		!(commitment.network instanceof Uint8Array) ||
+		!Buffer.from(commitment.network).equals(hash(Buffer.from(passphrase)))
+	)
+		throw Error(
+			"Refusing to sign the simulated commitment: it is for another network",
+		);
+}
+
 // What closing the channel would cost now, in stroops, computed as the pinned
 // MPP build computes it before it signs: the simulation's resource fee plus the
 // 100-stroop inclusion fee. The commitment is for one stroop less than the
 // deposit, so the simulated close pays the recipient and refunds the funder,
-// like the close a demo makes. Nothing is signed for the chain or sent.
+// like the close a demo makes. Nothing is sent, but one signature does leave
+// this process: the RPC reads it to simulate the close.
+//
+// The chain simulates a close only when the channel's own key signed its
+// commitment, so a fee read on a channel that holds a payment would hand the
+// RPC a signature worth that payment. `channel` and `commitment` must therefore
+// be a channel deployed for this reading alone, with a throwaway key;
+// `setup:testnet` deploys one of two stroops. The bytes the RPC returns are
+// checked against the channel, the amount, the network and the domain before
+// anything is signed over them.
 export async function closingFee(
 	channel: string,
 	recipient: Keypair,
@@ -390,31 +458,31 @@ export async function closingFee(
 			.addOperation(contract.call(name, ...args))
 			.setTimeout(180)
 			.build();
-	const amount = nativeToScVal(BigInt(Math.max(deposit - 1, 0)), {
-		type: "i128",
-	});
-	const prepared = await client.simulateTransaction(
-		await unsigned("prepare_commitment", amount),
-	);
-	if (!rpc.Api.isSimulationSuccess(prepared))
-		throw Error(
-			`Simulating the channel close failed: ${"error" in prepared ? prepared.error : "unknown error"}`,
-		);
-	const commitmentBytes = prepared.result?.retval;
+	// A failed simulation carries no fee, so it is an error and not a number.
+	const simulate = async (transaction: Transaction) => {
+		const simulated = await client.simulateTransaction(transaction);
+		if (!rpc.Api.isSimulationSuccess(simulated))
+			throw Error(
+				`Simulating the channel close failed: ${"error" in simulated ? simulated.error : "unknown error"}`,
+			);
+		return simulated;
+	};
+	const bound = BigInt(Math.max(deposit - 1, 0));
+	const amount = nativeToScVal(bound, { type: "i128" });
+	const commitmentBytes = (
+		await simulate(await unsigned("prepare_commitment", amount))
+	).result?.retval;
 	if (!commitmentBytes)
 		throw Error("Simulating the channel close returned no commitment");
-	const signature = nativeToScVal(
-		Buffer.from(
-			commitment.sign(
-				Buffer.from(scValToNative(commitmentBytes) as Uint8Array),
-			),
-		),
-		{ type: "bytes" },
+	const message = Buffer.from(scValToNative(commitmentBytes) as Uint8Array);
+	assertCommitmentBinds(message, channel, bound, Networks.TESTNET);
+	const signature = nativeToScVal(Buffer.from(commitment.sign(message)), {
+		type: "bytes",
+	});
+	const close = await unsigned("close", amount, signature);
+	return Number(
+		rpc.assembleTransaction(close, await simulate(close)).build().fee,
 	);
-	const simulated = await client.prepareTransaction(
-		await unsigned("close", amount, signature),
-	);
-	return Number(simulated.fee);
 }
 
 // Everything a close needs besides the ledger and the channel. Only the
