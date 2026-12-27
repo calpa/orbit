@@ -64,6 +64,11 @@ secret is typed or printed; the guided path uses throwaway Friendnet keys only. 
 Mainnet keys in that file. `ORBIT_SPEND_POLICY` turns on on-chain authorization; `--no-policy` skips
 the SpendPolicy deployment for older Testnet runs.
 
+Setup also deploys a probe channel, from the same contract, holding 2 stroops with a throwaway key,
+and reads the close fee on it: the RPC that simulates a close reads the commitment's signature, and
+the payment channel's own key signs nothing until a voucher is paid. The probe deployment is covered
+by tests only and has not yet been run on Testnet.
+
 ## Evidence
 
 Enterprise run of 2026-12-27 (USDC, on-chain SpendPolicy, PolicyVault, audit anchor, Noir): 27 new
