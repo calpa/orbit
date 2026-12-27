@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import IconGlyph from "../components/IconGlyph.vue";
 import PageHero from "../components/PageHero.vue";
 import { usePageMotion } from "../lib/motion";
 import {
@@ -20,10 +21,10 @@ import {
 usePageMotion();
 
 const contracts = [
-  { label: "task-escrow", id: CONTRACT_ID },
-  { label: "spend-policy", id: SPEND_POLICY_ID },
-  { label: "policy-vault", id: POLICY_VAULT_ID },
-  { label: "Noir verifier", id: ZK_VERIFIER_ID },
+  { label: "task-escrow", id: CONTRACT_ID, icon: "handshake" },
+  { label: "spend-policy", id: SPEND_POLICY_ID, icon: "shield" },
+  { label: "policy-vault", id: POLICY_VAULT_ID, icon: "vault" },
+  { label: "Noir verifier", id: ZK_VERIFIER_ID, icon: "proof" },
 ];
 </script>
 
@@ -37,7 +38,10 @@ const contracts = [
   >
     <div class="grid gap-3 sm:grid-cols-3">
       <div class="stat-card p-5">
-        <p class="label">Verified · {{ VERIFY_RESULT.date }}</p>
+        <div class="flex items-center justify-between gap-3">
+          <p class="label">Verified · {{ VERIFY_RESULT.date }}</p>
+          <IconGlyph name="shield" class="size-4 shrink-0 text-brand" />
+        </div>
         <p class="mt-2 font-display text-[30px] leading-none font-bold tracking-[-0.02em] tabular-nums text-ink">
           <span :data-count="VERIFY_RESULT.verified">{{ VERIFY_RESULT.verified }}</span>
           <span class="text-[17px] font-semibold text-muted">/ {{ VERIFY_RESULT.totalRecorded }}</span>
@@ -45,7 +49,10 @@ const contracts = [
         <p class="mt-2 text-[12.5px] leading-[1.5] text-muted">recorded txs inside RPC retention</p>
       </div>
       <div class="stat-card p-5">
-        <p class="label">Transfers matched</p>
+        <div class="flex items-center justify-between gap-3">
+          <p class="label">Transfers matched</p>
+          <IconGlyph name="send" class="size-4 shrink-0 text-accent-deep" />
+        </div>
         <p class="mt-2 font-display text-[30px] leading-none font-bold tracking-[-0.02em] tabular-nums text-ink">
           {{ VERIFY_RESULT.transfersInWindow }}
         </p>
@@ -54,7 +61,10 @@ const contracts = [
         </p>
       </div>
       <div class="stat-card p-5">
-        <p class="label">Automated tests</p>
+        <div class="flex items-center justify-between gap-3">
+          <p class="label">Automated tests</p>
+          <IconGlyph name="flask" class="size-4 shrink-0 text-[#a55a00]" />
+        </div>
         <p class="mt-2 font-display text-[30px] leading-none font-bold tracking-[-0.02em] tabular-nums text-ink">
           <span :data-count="VERIFY_RESULT.tests">{{ VERIFY_RESULT.tests }}</span>
         </p>
@@ -101,7 +111,9 @@ const contracts = [
           :key="c.id"
           class="rounded-[12px] border border-line bg-surface px-5 py-4 shadow-sm"
         >
-          <p class="label">{{ c.label }}</p>
+          <p class="label flex items-center gap-1.5">
+            <IconGlyph :name="c.icon" class="size-3.5 text-brand-deep" />{{ c.label }}
+          </p>
           <p class="mt-1 font-mono text-[12px] break-all text-ink">{{ c.id }}</p>
           <p class="mt-1 text-[12px] text-dim">
             <a
@@ -187,24 +199,33 @@ const contracts = [
       <h2 class="h2">Check it yourself</h2>
       <div class="mt-10 grid gap-4 md:grid-cols-3">
         <article class="card p-6">
-          <span class="font-mono text-[12px] font-medium text-brand">01</span>
-          <h3 class="mt-2 text-[15.5px] font-semibold">Open a transaction</h3>
+          <div class="flex items-center justify-between gap-3">
+            <span class="icon-tile"><IconGlyph name="eye" class="size-5" /></span>
+            <span class="font-mono text-[12px] font-medium text-brand">01</span>
+          </div>
+          <h3 class="mt-4 text-[15.5px] font-semibold">Open a transaction</h3>
           <p class="mt-2 text-[14px] leading-[1.55] text-muted">
             Compare transfer events with
             <code class="font-mono text-[12.5px]">scripts/transfers.ts</code>.
           </p>
         </article>
         <article class="card p-6">
-          <span class="font-mono text-[12px] font-medium text-brand">02</span>
-          <h3 class="mt-2 text-[15.5px] font-semibold">Re-run the verifier</h3>
+          <div class="flex items-center justify-between gap-3">
+            <span class="icon-tile"><IconGlyph name="terminal" class="size-5" /></span>
+            <span class="font-mono text-[12px] font-medium text-brand">02</span>
+          </div>
+          <h3 class="mt-4 text-[15.5px] font-semibold">Re-run the verifier</h3>
           <p class="mt-2 text-[14px] leading-[1.55] text-muted">
             <code class="font-mono text-[12.5px]">pnpm verify</code> checks every in-window hash and
             exact transfer.
           </p>
         </article>
         <article class="card p-6">
-          <span class="font-mono text-[12px] font-medium text-brand">03</span>
-          <h3 class="mt-2 text-[15.5px] font-semibold">Read the build log</h3>
+          <div class="flex items-center justify-between gap-3">
+            <span class="icon-tile"><IconGlyph name="book" class="size-5" /></span>
+            <span class="font-mono text-[12px] font-medium text-brand">03</span>
+          </div>
+          <h3 class="mt-4 text-[15.5px] font-semibold">Read the build log</h3>
           <p class="mt-2 text-[14px] leading-[1.55] text-muted">
             <a
               class="font-medium text-brand hover:text-brand-deep"

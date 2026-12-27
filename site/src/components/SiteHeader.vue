@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { RouterLink } from "vue-router";
+import IconGlyph from "./IconGlyph.vue";
 
 const links = [
   { to: "/", label: "Overview" },
@@ -44,13 +45,13 @@ const links = [
           <span class="live-dot size-1.5 rounded-full bg-accent"></span> TESTNET LIVE
         </span>
         <a
-          class="hidden text-[13.5px] font-medium text-muted transition-colors hover:text-ink sm:inline"
+          class="hidden items-center gap-1 text-[13.5px] font-medium text-muted transition-colors hover:text-ink sm:inline-flex"
           href="https://github.com/calpa/orbit"
-        >GitHub ↗</a>
+        >GitHub <IconGlyph name="arrow-up-right" class="size-3.5" /></a>
         <RouterLink
-          class="inline-flex h-9 items-center rounded-lg bg-brand px-3.5 text-[13.5px] font-semibold text-white shadow-[0_6px_20px_rgba(99,91,255,0.22)] transition-colors hover:bg-brand-deep"
+          class="inline-flex h-9 items-center gap-1.5 rounded-lg bg-brand px-3.5 text-[13.5px] font-semibold text-white shadow-[0_6px_20px_rgba(99,91,255,0.22)] transition-colors hover:bg-brand-deep"
           to="/run"
-        >Run the demo</RouterLink>
+        ><IconGlyph name="play" class="size-3.5" />Run the demo</RouterLink>
       </div>
     </div>
     <div

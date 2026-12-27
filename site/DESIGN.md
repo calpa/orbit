@@ -86,6 +86,9 @@ the page.
 - **Terminal / proof panels**: white cards with light-gray title bars and soft elevation; colored
   status dots and mono accents, never a dark surface.
 - **Badges**: pill, 12px 600; success (teal soft) / brand (violet soft).
+- **Icons**: Lucide via `@lucide/vue`, mapped through `IconGlyph.vue` with semantic names (`shield`, `vault`,
+  `rails`, `audit`, `proof`, `mcp`, `warning`, …). 1.7px stroke, `currentColor`; cards and section
+  headings use a 40px `icon-tile` so every page has a consistent visual rhythm.
 - **Rails diagram**: three slim cards (x402, MPP channel, Soroban escrow) between buyer and settlement
   cards; one violet dot loops per rail; lines are `line` borders; node copy is one short line.
 - **Footer**: white surface, 1px top border, short "Testnet-only, not audited" line with a live teal

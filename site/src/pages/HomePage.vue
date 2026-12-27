@@ -177,7 +177,9 @@ const limited = [
             <RouterLink class="btn-primary" to="/evidence">
               See Testnet evidence <IconGlyph name="arrow" class="size-4" />
             </RouterLink>
-            <a class="btn-secondary" href="https://github.com/calpa/orbit">Read the README</a>
+            <a class="btn-secondary" href="https://github.com/calpa/orbit">
+              <IconGlyph name="book" class="size-4" />Read the README
+            </a>
           </div>
           <ul class="hero-enter enter-5 mt-8 flex flex-wrap gap-x-5 gap-y-2.5 text-[12.5px] text-muted">
             <li v-for="item in highlights" :key="item" class="flex items-center gap-1.5">
