@@ -66,6 +66,12 @@ vi.mock("@stellar/stellar-sdk", async (original) => {
 							tx.simulation = failVerification
 								? { error: "nope" }
 								: { transactionData: {}, minResourceFee: "100", events: [] };
+							// A successful simulation rewrites `built` with the simulated fee: the SDK does
+							// `this.built = assembleTransaction(this.built, this.simulation).build()`. The
+							// double gives the rewritten one a different XDR, so returning the pre-simulation
+							// envelope is a failure the test can see.
+							if (!failVerification)
+								tx.built = { toXDR: () => "ENVELOPE-FINAL" };
 						},
 					};
 					return tx;
@@ -95,7 +101,7 @@ const client = { getLatestLedger: async () => ({ sequence: 10 }) } as never;
 const secret = Keypair.random().secret();
 
 describe("sign: the envelope is saved before the verifying simulation", () => {
-	it("calls persist after signing and before simulate, and returns the same envelope", async () => {
+	it("saves the signature before the simulation sends it, then saves and returns the rewritten envelope", async () => {
 		const { sign } = await import("../packages/rails/index.ts");
 		const saved: string[] = [];
 		const result = await sign(
@@ -107,16 +113,19 @@ describe("sign: the envelope is saved before the verifying simulation", () => {
 			},
 			client,
 		);
+		// The signature is on disk before the simulation sends it; after the simulation the rewritten
+		// envelope, the one the facilitator accepts, replaces it.
 		expect(log).toEqual([
 			"needs",
 			"signAuthEntries",
 			"sign",
 			"persist",
 			"simulate",
+			"persist",
 			"needs",
 		]);
-		expect(saved).toEqual(["ENVELOPE"]);
-		expect(result.payload.transaction).toBe("ENVELOPE");
+		expect(saved).toEqual(["ENVELOPE", "ENVELOPE-FINAL"]);
+		expect(result.payload.transaction).toBe("ENVELOPE-FINAL");
 		expect(result.x402Version).toBe(2);
 	});
 

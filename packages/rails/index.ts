@@ -71,8 +71,7 @@ export async function sign(
 	});
 	// Signed from here on. On disk before the envelope goes anywhere else.
 	if (!tx.built) throw new Error("signing produced no envelope");
-	const encoded = tx.built.toXDR();
-	persist(encoded);
+	persist(tx.built.toXDR());
 	await tx.simulate();
 	const check = tx.simulation;
 	if (!check) throw new Error("Sponsored payment simulation returned nothing");
@@ -81,6 +80,13 @@ export async function sign(
 			`Sponsored payment failed simulation: ${"error" in check ? check.error : "no result"}`,
 		);
 	}
+	// A successful simulation rewrites `built` with the simulated resource fee and Soroban data
+	// (AssembledTransaction.simulate: `this.built = assembleTransaction(...)`), keeping the signatures.
+	// The envelope saved before the simulation proves the signature existed; this one is what the
+	// facilitator will accept, so it replaces it on disk and is what gets returned.
+	if (!tx.built) throw new Error("simulation left no envelope");
+	const encoded = tx.built.toXDR();
+	persist(encoded);
 	const still = tx.needsNonInvokerSigningBy();
 	if (still.length > 0) {
 		throw new Error(`unexpected signer(s) required: [${still.join(", ")}]`);
